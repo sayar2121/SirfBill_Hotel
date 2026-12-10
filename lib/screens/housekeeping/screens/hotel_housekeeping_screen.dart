@@ -67,50 +67,61 @@ class _HotelHousekeepingScreenState extends State<HotelHousekeepingScreen> {
   }
 
   Widget _buildHeader(bool isDark) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 10,
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.cleaning_services_rounded, size: 22, color: Color(0xFF1D4ED8)),
-            ),
-            const SizedBox(width: 12),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Housekeeping Management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                Text('Daily schedule, room assignment, inspection & inventory', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-              ],
-            ),
-          ],
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: const Color(0xFF16A34A).withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.25)),
-          ),
-          child: const Row(
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.sync_rounded, size: 15, color: Color(0xFF16A34A)),
-              SizedBox(width: 6),
-              Text('Real-time Reception Sync Active', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.cleaning_services_rounded, size: 22, color: Color(0xFF1D4ED8)),
+              ),
+              const SizedBox(width: 12),
+              const Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Housekeeping Management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    Text('Daily schedule, room assignment, inspection & inventory', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  ],
+                ),
+              ),
             ],
           ),
-        ),
-      ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFF16A34A).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.25)),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.sync_rounded, size: 15, color: Color(0xFF16A34A)),
+                SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    'Real-time Reception Sync Active',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF16A34A)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -210,63 +221,70 @@ class _HotelHousekeepingScreenState extends State<HotelHousekeepingScreen> {
             }).toList(),
           ),
           const SizedBox(height: 14),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-              headingRowHeight: 42,
-              dataRowMinHeight: 54,
-              dataRowMaxHeight: 54,
-              columns: const [
-                DataColumn(label: Text('ROOM', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('CLEANING TYPE', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('ASSIGNED STAFF', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('STATUS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('CHECKLIST', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('WORKFLOW ACTION', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-              ],
-              rows: items.map((t) {
-                final color = _statusColor(t.status);
-                final idx = _workflow.indexOf(t.status);
-                final next = (idx >= 0 && idx < _workflow.length - 1) ? _workflow[idx + 1] : null;
-                return DataRow(cells: [
-                  DataCell(Text('${t.room} (${t.roomType})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
-                  DataCell(Text(t.cleaningType, style: const TextStyle(fontSize: 12.5))),
-                  DataCell(Text(t.staff, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500))),
-                  DataCell(Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                    child: Text(t.status, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
-                  )),
-                  DataCell(OutlinedButton.icon(
-                    onPressed: () => _openChecklist(t),
-                    icon: const Icon(Icons.checklist_rounded, size: 15),
-                    label: const Text('Checklist', style: TextStyle(fontSize: 11.5)),
-                  )),
-                  DataCell(next == null
-                      ? const Text('Ready at Reception', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF16A34A)))
-                      : ElevatedButton(
-                          onPressed: () {
-                            setState(() {
-                              if (next == 'Assigned' && t.staff == 'Unassigned') t.staff = 'Ramesh K.';
-                              t.status = next;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Room ${t.room} → $next (Synced to Reception)')),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F172A),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                          child: Text('Move to $next', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+          LayoutBuilder(
+            builder: (context, tableConstraints) {
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: tableConstraints.maxWidth),
+                  child: DataTable(
+                    headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
+                    headingRowHeight: 42,
+                    dataRowMinHeight: 54,
+                    dataRowMaxHeight: 54,
+                    columns: const [
+                      DataColumn(label: Text('ROOM', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('CLEANING TYPE', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('ASSIGNED STAFF', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('STATUS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('CHECKLIST', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('WORKFLOW ACTION', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                    ],
+                    rows: items.map((t) {
+                      final color = _statusColor(t.status);
+                      final idx = _workflow.indexOf(t.status);
+                      final next = (idx >= 0 && idx < _workflow.length - 1) ? _workflow[idx + 1] : null;
+                      return DataRow(cells: [
+                        DataCell(Text('${t.room} (${t.roomType})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
+                        DataCell(Text(t.cleaningType, style: const TextStyle(fontSize: 12.5))),
+                        DataCell(Text(t.staff, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500))),
+                        DataCell(Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                          child: Text(t.status, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
                         )),
-                ]);
-              }).toList(),
-            ),
+                        DataCell(OutlinedButton.icon(
+                          onPressed: () => _openChecklist(t),
+                          icon: const Icon(Icons.checklist_rounded, size: 15),
+                          label: const Text('Checklist', style: TextStyle(fontSize: 11.5)),
+                        )),
+                        DataCell(next == null
+                            ? const Text('Ready at Reception', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF16A34A)))
+                            : ElevatedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    if (next == 'Assigned' && t.staff == 'Unassigned') t.staff = 'Ramesh K.';
+                                    t.status = next;
+                                  });
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Room ${t.room} → $next (Synced to Reception)')),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF0F172A),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                child: Text('Move to $next', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                              )),
+                      ]);
+                    }).toList(),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

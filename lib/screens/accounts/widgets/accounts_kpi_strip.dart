@@ -17,7 +17,8 @@ class AccountsKpiStrip extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w = ((constraints.maxWidth - 36) / 4).clamp(180.0, 320.0);
+        final cols = constraints.maxWidth >= 900 ? 4 : (constraints.maxWidth >= 480 ? 2 : 1);
+        final w = (constraints.maxWidth - 12 * (cols - 1)) / cols;
         return Wrap(
           spacing: 12,
           runSpacing: 12,

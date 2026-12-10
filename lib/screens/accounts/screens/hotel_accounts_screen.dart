@@ -85,43 +85,48 @@ class _HotelAccountsScreenState extends State<HotelAccountsScreen> {
   }
 
   Widget _buildHeader() {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 10,
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFF1D4ED8).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.account_balance_rounded, size: 22, color: Color(0xFF1D4ED8)),
-            ),
-            const SizedBox(width: 12),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Accounts & Finance', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                Text('Ledgers, cashbook, tax reports, statements & live revenue integrations', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-              ],
-            ),
-          ],
-        ),
-        ElevatedButton.icon(
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Exported $_modules[$_selectedModule]'))),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0F172A),
-            foregroundColor: Colors.white,
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: const Color(0xFF1D4ED8).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.account_balance_rounded, size: 22, color: Color(0xFF1D4ED8)),
+              ),
+              const SizedBox(width: 12),
+              const Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Accounts & Finance', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    Text('Ledgers, cashbook, tax reports, statements & live revenue integrations', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  ],
+                ),
+              ),
+            ],
           ),
-          icon: const Icon(Icons.download_rounded, size: 17),
-          label: const Text('Export Statement', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-        ),
-      ],
+          ElevatedButton.icon(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Exported ${_modules[_selectedModule]}'))),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0F172A),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            icon: const Icon(Icons.download_rounded, size: 17),
+            label: const Text('Export Statement', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -136,34 +141,41 @@ class _HotelAccountsScreenState extends State<HotelAccountsScreen> {
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-              headingRowHeight: 40,
-              dataRowMinHeight: 48,
-              dataRowMaxHeight: 48,
-              columns: const [
-                DataColumn(label: Text('REF / ACCOUNT', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('PARTICULARS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('CATEGORY', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('AMOUNT', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                DataColumn(label: Text('STATUS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-              ],
-              rows: rows
-                  .map((r) => DataRow(cells: [
-                        DataCell(Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
-                        DataCell(Text(r.$2, style: const TextStyle(fontSize: 12.5))),
-                        DataCell(Text(r.$3, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
-                        DataCell(Text(r.$4, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
-                        DataCell(Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: const Color(0xFF16A34A).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                          child: Text(r.$5, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
-                        )),
-                      ]))
-                  .toList(),
-            ),
+          LayoutBuilder(
+            builder: (context, tableConstraints) {
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: tableConstraints.maxWidth),
+                  child: DataTable(
+                    headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
+                    headingRowHeight: 40,
+                    dataRowMinHeight: 48,
+                    dataRowMaxHeight: 48,
+                    columns: const [
+                      DataColumn(label: Text('REF / ACCOUNT', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('PARTICULARS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('CATEGORY', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('AMOUNT', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      DataColumn(label: Text('STATUS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                    ],
+                    rows: rows
+                        .map((r) => DataRow(cells: [
+                              DataCell(Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
+                              DataCell(Text(r.$2, style: const TextStyle(fontSize: 12.5))),
+                              DataCell(Text(r.$3, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
+                              DataCell(Text(r.$4, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
+                              DataCell(Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(color: const Color(0xFF16A34A).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                                child: Text(r.$5, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
+                              )),
+                            ]))
+                        .toList(),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

@@ -32,66 +32,80 @@ class _HousekeepingLinenMinibarTabState extends State<HousekeepingLinenMinibarTa
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _panel(
-            title: 'Linen Management',
-            icon: Icons.dry_cleaning_rounded,
-            child: Column(
-              children: _linen.map((l) {
-                final low = l.$4 == 'Low Stock';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
+    final linenPanel = _panel(
+      title: 'Linen Management',
+      icon: Icons.dry_cleaning_rounded,
+      child: Column(
+        children: _linen.map((l) {
+          final low = l.$4 == 'Low Stock';
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(l.$1, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                            Text('Clean: ${l.$2}  •  Laundry: ${l.$3}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                          ],
-                        ),
-                      ),
-                      _badge(l.$4, low ? const Color(0xFFD97706) : const Color(0xFF16A34A)),
+                      Text(l.$1, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                      Text('Clean: ${l.$2}  •  Laundry: ${l.$3}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
                     ],
                   ),
-                );
-              }).toList(),
+                ),
+                _badge(l.$4, low ? const Color(0xFFD97706) : const Color(0xFF16A34A)),
+              ],
             ),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _panel(
-            title: 'Minibar Checking',
-            icon: Icons.local_bar_rounded,
-            child: Column(
-              children: _minibarChecks.map((m) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
+          );
+        }).toList(),
+      ),
+    );
+
+    final minibarPanel = _panel(
+      title: 'Minibar Checking',
+      icon: Icons.local_bar_rounded,
+      child: Column(
+        children: _minibarChecks.map((m) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Room ${m.$1}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                            Text('${m.$2} (${m.$3})', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                          ],
-                        ),
-                      ),
-                      _badge(m.$4, const Color(0xFF1D4ED8)),
+                      Text('Room ${m.$1}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                      Text('${m.$2} (${m.$3})', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
                     ],
                   ),
-                );
-              }).toList(),
+                ),
+                _badge(m.$4, const Color(0xFF1D4ED8)),
+              ],
             ),
-          ),
-        ),
-      ],
+          );
+        }).toList(),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 650) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              linenPanel,
+              const SizedBox(height: 14),
+              minibarPanel,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: linenPanel),
+            const SizedBox(width: 16),
+            Expanded(child: minibarPanel),
+          ],
+        );
+      },
     );
   }
 
@@ -152,27 +166,40 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _card(
-            title: 'Lost & Found Log',
-            icon: Icons.inventory_2_outlined,
-            accent: const Color(0xFF7C3AED),
-            items: _lostItems,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _card(
-            title: 'Damage Reporting',
-            icon: Icons.report_problem_outlined,
-            accent: const Color(0xFFDC2626),
-            items: _damages,
-          ),
-        ),
-      ],
+    final lostCard = _card(
+      title: 'Lost & Found Log',
+      icon: Icons.inventory_2_outlined,
+      accent: const Color(0xFF7C3AED),
+      items: _lostItems,
+    );
+    final damageCard = _card(
+      title: 'Damage Reporting',
+      icon: Icons.report_problem_outlined,
+      accent: const Color(0xFFDC2626),
+      items: _damages,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 650) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              lostCard,
+              const SizedBox(height: 14),
+              damageCard,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: lostCard),
+            const SizedBox(width: 16),
+            Expanded(child: damageCard),
+          ],
+        );
+      },
     );
   }
 
