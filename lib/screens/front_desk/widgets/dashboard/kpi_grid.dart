@@ -33,7 +33,7 @@ class KPIGrid extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            mainAxisExtent: 156,
+            mainAxisExtent: 132,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
           ),

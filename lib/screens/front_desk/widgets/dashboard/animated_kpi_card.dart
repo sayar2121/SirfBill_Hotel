@@ -182,96 +182,9 @@ class _AnimatedKPICardState extends State<AnimatedKPICard>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 9, color: widget.textSecondary),
             ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 22,
-              child: CustomPaint(
-                painter: _SparklinePainter(
-                  data: widget.kpi.sparkline,
-                  color: widget.kpi.color,
-                  isDark: widget.isDark,
-                ),
-                size: const Size(double.infinity, 22),
-              ),
-            ),
           ],
         ),
       ),
     );
   }
-}
-
-class _SparklinePainter extends CustomPainter {
-  final List<double> data;
-  final Color color;
-  final bool isDark;
-
-  _SparklinePainter({required this.data, required this.color, required this.isDark});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (data.isEmpty) return;
-
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path();
-    final width = size.width;
-    final height = size.height;
-    final stepX = width / (data.length - 1);
-    final minVal = data.reduce((a, b) => a < b ? a : b);
-    final maxVal = data.reduce((a, b) => a > b ? a : b);
-    final range = maxVal - minVal == 0 ? 1 : maxVal - minVal;
-
-    for (int i = 0; i < data.length; i++) {
-      final x = i * stepX;
-      final y = height - ((data[i] - minVal) / range) * height * 0.8 - height * 0.1;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-
-    // Gradient area
-    final areaPath = Path.from(path);
-    areaPath.lineTo(width, height);
-    areaPath.lineTo(0, height);
-    areaPath.close();
-
-    final gradient = LinearGradient(
-      colors: [
-        color.withValues(alpha: 0.3),
-        color.withValues(alpha: 0.05),
-      ],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-    );
-
-    final rect = Rect.fromLTWH(0, 0, width, height);
-    canvas.drawPath(areaPath, Paint()..shader = gradient.createShader(rect));
-    canvas.drawPath(path, paint);
-
-    // Draw dots
-    for (int i = 0; i < data.length; i++) {
-      final x = i * stepX;
-      final y = height - ((data[i] - minVal) / range) * height * 0.8 - height * 0.1;
-      canvas.drawCircle(
-        Offset(x, y),
-        3,
-        Paint()..color = Colors.white,
-      );
-      canvas.drawCircle(
-        Offset(x, y),
-        2,
-        Paint()..color = color,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
