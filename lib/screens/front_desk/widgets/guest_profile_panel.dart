@@ -361,27 +361,34 @@ class GuestProfilePanel extends StatelessWidget {
   }
 
   Widget _bookingTable() {
-    return SizedBox(
-      width: double.infinity,
-      child: DataTable(
-        headingRowHeight: 34,
-        dataRowMinHeight: 36,
-        dataRowMaxHeight: 36,
-        columnSpacing: 18,
-        columns: const [
-          DataColumn(label: Text('Booking #', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-          DataColumn(label: Text('Check In', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-          DataColumn(label: Text('Check Out', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-          DataColumn(label: Text('Room', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-          DataColumn(label: Text('Amount', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-          DataColumn(label: Text('Status', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-        ],
-        rows: [
-          _historyRow('BK-1024', '12 Nov 2026', '14 Nov 2026', '304', '₹12,000'),
-          _historyRow('BK-0987', '01 Sep 2026', '03 Sep 2026', '201', '₹14,500'),
-          _historyRow('BK-0876', '15 Jun 2026', '18 Jun 2026', '105', '₹18,000'),
-        ],
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: DataTable(
+              headingRowHeight: 34,
+              dataRowMinHeight: 36,
+              dataRowMaxHeight: 36,
+              columnSpacing: 18,
+              columns: const [
+                DataColumn(label: Text('Booking #', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                DataColumn(label: Text('Check In', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                DataColumn(label: Text('Check Out', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                DataColumn(label: Text('Room', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                DataColumn(label: Text('Amount', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                DataColumn(label: Text('Status', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+              ],
+              rows: [
+                _historyRow('BK-1024', '12 Nov 2026', '14 Nov 2026', '304', '₹12,000'),
+                _historyRow('BK-0987', '01 Sep 2026', '03 Sep 2026', '201', '₹14,500'),
+                _historyRow('BK-0876', '15 Jun 2026', '18 Jun 2026', '105', '₹18,000'),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

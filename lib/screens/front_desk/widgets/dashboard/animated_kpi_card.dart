@@ -104,32 +104,38 @@ class _AnimatedKPICardState extends State<AnimatedKPICard>
                   child: Icon(widget.kpi.icon, color: widget.kpi.color, size: 15),
                 ),
                 const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: widget.kpi.isPositive
-                        ? const Color(0xFF16A34A).withValues(alpha: 0.15)
-                        : const Color(0xFFDC2626).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        widget.kpi.isPositive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-                        size: 8,
-                        color: widget.kpi.isPositive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: widget.kpi.isPositive
+                            ? const Color(0xFF16A34A).withValues(alpha: 0.15)
+                            : const Color(0xFFDC2626).withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(5),
                       ),
-                      const SizedBox(width: 1),
-                      Text(
-                        widget.kpi.trend,
-                        style: TextStyle(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w700,
-                          color: widget.kpi.isPositive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            widget.kpi.isPositive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                            size: 8,
+                            color: widget.kpi.isPositive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            widget.kpi.trend,
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                              color: widget.kpi.isPositive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
@@ -154,12 +160,17 @@ class _AnimatedKPICardState extends State<AnimatedKPICard>
                 } else {
                   displayValue = animatedValue.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
                 }
-                return Text(
-                  displayValue,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: widget.textPrimary,
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    displayValue,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: widget.textPrimary,
+                    ),
                   ),
                 );
               },

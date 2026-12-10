@@ -26,13 +26,14 @@ class KPIGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 1000 ? 8 : (constraints.maxWidth > 600 ? 4 : 2);
+        final width = constraints.maxWidth;
+        final crossAxisCount = width >= 1050 ? 4 : (width >= 340 ? 2 : 1);
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            childAspectRatio: 1.35,
+            mainAxisExtent: 156,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
           ),
