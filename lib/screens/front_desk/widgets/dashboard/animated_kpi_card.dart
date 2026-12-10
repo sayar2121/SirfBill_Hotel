@@ -96,49 +96,10 @@ class _AnimatedKPICardState extends State<AnimatedKPICard>
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 15,
-                  backgroundColor: widget.kpi.color.withValues(alpha: 0.12),
-                  child: Icon(widget.kpi.icon, color: widget.kpi.color, size: 15),
-                ),
-                const Spacer(),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: widget.kpi.isPositive
-                            ? const Color(0xFF16A34A).withValues(alpha: 0.15)
-                            : const Color(0xFFDC2626).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            widget.kpi.isPositive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-                            size: 8,
-                            color: widget.kpi.isPositive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            widget.kpi.trend,
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w700,
-                              color: widget.kpi.isPositive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            CircleAvatar(
+              radius: 15,
+              backgroundColor: widget.kpi.color.withValues(alpha: 0.12),
+              child: Icon(widget.kpi.icon, color: widget.kpi.color, size: 15),
             ),
             const SizedBox(height: 8),
             Text(
