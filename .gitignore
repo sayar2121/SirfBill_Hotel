@@ -89,3 +89,6 @@ app.*.map.json
 
 # Widget Preview & Temporary Tools
 .widget_preview/
+
+# agent
+.planning
