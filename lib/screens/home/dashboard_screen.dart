@@ -143,6 +143,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       );
     } else {
       if (mounted) {
+        // TODO: Re-enable Hotel Admin / Owner login flow before production (temporary bypass).
+        if (module.indexText == '01') {
+          context.push(module.nextRoute);
+          return;
+        }
         final encodedRole = Uri.encodeComponent(module.title);
         final encodedRoute = Uri.encodeComponent(module.nextRoute);
         context.push(
