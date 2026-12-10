@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import '../../../models/hotel_role.dart';
+
+class ModuleNavItem {
+  final String code, title;
+  final IconData icon;
+  const ModuleNavItem(this.code, this.title, this.icon);
+}
+
+const List<ModuleNavItem> hotelModuleNavItems = [
+  ModuleNavItem('01', 'Hotel Dashboard', Icons.dashboard_rounded),
+  ModuleNavItem('02', 'Reservations', Icons.calendar_month_rounded),
+  ModuleNavItem('03', 'Front Office', Icons.support_agent_rounded),
+  ModuleNavItem('04', 'Rooms & Property', Icons.bed_rounded),
+  ModuleNavItem('05', 'Guest CRM', Icons.people_alt_rounded),
+  ModuleNavItem('06', 'Housekeeping', Icons.cleaning_services_rounded),
+  ModuleNavItem('07', 'Restaurant POS', Icons.restaurant_rounded),
+  ModuleNavItem('08', 'Room Service', Icons.room_service_rounded),
+  ModuleNavItem('09', 'Banquet & Events', Icons.celebration_rounded),
+  ModuleNavItem('10', 'Inventory', Icons.inventory_2_rounded),
+  ModuleNavItem('11', 'Purchase & Vendors', Icons.local_shipping_rounded),
+  ModuleNavItem('12', 'Accounts & Finance', Icons.account_balance_rounded),
+  ModuleNavItem('13', 'Staff & HR', Icons.badge_rounded),
+  ModuleNavItem('14', 'Channel Manager', Icons.sync_alt_rounded),
+  ModuleNavItem('15', 'Direct Booking', Icons.language_rounded),
+  ModuleNavItem('16', 'Maintenance', Icons.build_rounded),
+  ModuleNavItem('17', 'Reports & Analytics', Icons.bar_chart_rounded),
+  ModuleNavItem('18', 'Settings & Admin', Icons.settings_rounded),
+  ModuleNavItem('19', 'Subscription', Icons.workspace_premium_rounded),
+];
+
+const List<String> hotelSettingsSubLabels = [
+  'Hotel Profile',
+  'Property Configuration',
+  'Multiple Branches',
+  'Multiple Buildings',
+  'Multiple Floors',
+  'Room Types',
+  'Tax Configuration',
+  'Invoice Templates',
+  'Payment Modes',
+  'Cancellation Policies',
+  'Check-In / Check-Out',
+  'User Roles',
+  'Permissions',
+  'Audit Logs',
+  'Notification Settings',
+  'Backup Settings',
+  'Integration Settings',
+];
+
+int? hotelIndexForTab(String? tab) {
+  return switch (tab) {
+    'overview' => 0,
+    'reservations' => 1,
+    'front-office' => 2,
+    'rooms' => 3,
+    'guests' => 4,
+    'housekeeping' => 5,
+    'pos' => 6,
+    'room-service' => 7,
+    'banquet' => 8,
+    'inventory' => 9,
+    'purchase' => 10,
+    'accounts' => 11,
+    'hr' => 12,
+    'channel' => 13,
+    'booking-engine' => 14,
+    'maintenance' => 15,
+    'reports' => 16,
+    'settings' => 17,
+    'subscription' => 18,
+    _ => null,
+  };
+}
+
+String hotelTabForIndex(int index) {
+  return switch (index) {
+    0 => 'overview',
+    1 => 'reservations',
+    2 => 'front-office',
+    3 => 'rooms',
+    4 => 'guests',
+    5 => 'housekeeping',
+    6 => 'pos',
+    7 => 'room-service',
+    8 => 'banquet',
+    9 => 'inventory',
+    10 => 'purchase',
+    11 => 'accounts',
+    12 => 'hr',
+    13 => 'channel',
+    14 => 'booking-engine',
+    15 => 'maintenance',
+    16 => 'reports',
+    17 => 'settings',
+    18 => 'subscription',
+    _ => 'overview',
+  };
+}
+
+int hotelDefaultModuleIndexForRole(HotelRole role) {
+  return switch (role) {
+    HotelRole.admin => 0,
+    HotelRole.reception => 2,
+    HotelRole.housekeeping => 5,
+    HotelRole.restaurantPos => 6,
+    HotelRole.accounts => 11,
+    HotelRole.inventory => 9,
+  };
+}
+
+List<int> hotelAllowedModuleIndicesForRole(HotelRole role) {
+  return switch (role) {
+    HotelRole.admin => const [0, 16, 17, 18],
+    HotelRole.reception => const [2, 1, 3, 4, 7, 8],
+    HotelRole.housekeeping => const [3, 5, 15],
+    HotelRole.restaurantPos => const [6, 7],
+    HotelRole.accounts => const [0, 11, 16],
+    HotelRole.inventory => const [9, 10],
+  };
+}
