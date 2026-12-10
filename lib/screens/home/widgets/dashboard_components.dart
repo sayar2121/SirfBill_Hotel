@@ -206,22 +206,13 @@ class DashboardHeader extends StatelessWidget {
       children: [
         // SirfBill Branded Logo (Enlarged and Clear)
         Center(
-          child: ClipRect(
-            child: Align(
-              alignment: Alignment.center,
-              heightFactor: isMobile ? 0.85 : 0.72,
-              child: Image.asset(
+          child: Image.asset(
             isDark ? 'assets/LOGO_DM.png' : 'assets/LOGO.png',
             height: isMobile
-                ? 72
+                ? 56
                 : (isTablet
-                    ? (isCompactHeight ? 110 : 135)
-                    : (isCompactHeight ? 240 : 340)),
-            width: isMobile
-                ? 200
-                : (isTablet
-                    ? (isCompactHeight ? 280 : 340)
-                    : (isCompactHeight ? 560 : 800)),
+                    ? (isCompactHeight ? 80 : 100)
+                    : (isCompactHeight ? 130 : 170)),
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => Column(
               children: [
@@ -241,9 +232,7 @@ class DashboardHeader extends StatelessWidget {
                 ),
               ],
             ),
-            ),
           ),
-        ),
         ),
 
         // Welcome Badge

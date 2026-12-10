@@ -97,7 +97,7 @@ class _HotelLoginScreenState extends State<HotelLoginScreen> {
               const SizedBox(height: 16),
               Image.asset(
                 'assets/LOGO_DM.png',
-                height: 120,
+                height: 90,
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const SizedBox.shrink(),
               ),

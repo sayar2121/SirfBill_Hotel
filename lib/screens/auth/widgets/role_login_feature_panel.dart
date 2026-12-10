@@ -19,22 +19,13 @@ class RoleLoginFeaturePanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Transform.translate(
-          offset: const Offset(-28, 0),
-          child: ClipRect(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              widthFactor: 0.82,
-              heightFactor: 0.65,
-              child: Image.asset(
-                isDark ? 'assets/LOGO_DM.png' : 'assets/LOGO.png',
-                height: 180,
-                cacheHeight: 500,
-              ),
-            ),
-          ),
+        Image.asset(
+          isDark ? 'assets/LOGO_DM.png' : 'assets/LOGO.png',
+          height: 110,
+          fit: BoxFit.contain,
+          alignment: Alignment.centerLeft,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         Text(
           'Welcome to',
           style: TextStyle(fontSize: 24, color: subtitleColor),
