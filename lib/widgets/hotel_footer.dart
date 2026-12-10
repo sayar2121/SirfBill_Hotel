@@ -27,13 +27,13 @@ class HotelFooter extends StatelessWidget {
             'SirfBill Hotel v1.0.0  •  Powered by Naiyo24',
             style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: textColor),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Privacy Policy', style: TextStyle(fontSize: 11.5, color: textColor)),
-              const SizedBox(width: 14),
               Text('Terms & Conditions', style: TextStyle(fontSize: 11.5, color: textColor)),
-              const SizedBox(width: 14),
               const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

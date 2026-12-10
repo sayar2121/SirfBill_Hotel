@@ -5,6 +5,7 @@ import 'package:sirfbill_hotel/screens/home/dashboard_screen.dart';
 import 'package:sirfbill_hotel/screens/home/widgets/bento_dashboard_cards.dart';
 import 'package:sirfbill_hotel/screens/home/widgets/dashboard_components.dart';
 import 'package:sirfbill_hotel/shared/widgets/app_bar.dart';
+import 'package:sirfbill_hotel/widgets/hotel_footer.dart';
 
 void main() {
   Widget buildTestableDashboard({required Size size}) {
@@ -163,5 +164,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DashboardFooter), findsOneWidget);
+  });
+
+  testWidgets('HotelFooter wraps cleanly on 360px mobile without overflow', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              width: 360,
+              child: HotelFooter(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('All Systems Operational'), findsOneWidget);
   });
 }
