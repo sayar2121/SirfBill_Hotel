@@ -5,6 +5,7 @@ class ModuleCardData {
   final String indexText;
   final String title;
   final String description;
+  final List<String> tags;
   final IconData icon;
   final Color primaryColor;
   final String nextRoute;
@@ -14,6 +15,7 @@ class ModuleCardData {
     required this.indexText,
     required this.title,
     required this.description,
+    this.tags = const [],
     required this.icon,
     required this.primaryColor,
     required this.nextRoute,

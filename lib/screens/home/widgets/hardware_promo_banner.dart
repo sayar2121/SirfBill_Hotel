@@ -14,7 +14,7 @@ class HardwarePromoBanner extends StatelessWidget {
     this.isCompactHeight = false,
   });
 
-  Future<void> _openWhatsApp() async {
+  static Future<void> openWhatsApp() async {
     final message = Uri.encodeComponent(
       'Hello SirfBill Hardware Team, I am interested in purchasing restaurant hardware (Printers/POS/Cash Drawers). Please share catalog and pricing.',
     );
@@ -139,7 +139,7 @@ class HardwarePromoBanner extends StatelessWidget {
         ),
         const SizedBox(width: 16),
         OutlinedButton.icon(
-          onPressed: _openWhatsApp,
+          onPressed: openWhatsApp,
           icon: const Icon(Icons.chat_rounded, size: 14),
           label: const Text('WhatsApp Inquiry'),
           style: OutlinedButton.styleFrom(
@@ -216,7 +216,7 @@ class HardwarePromoBanner extends StatelessWidget {
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: _openWhatsApp,
+                onPressed: openWhatsApp,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF10B981),
                   side: BorderSide(color: const Color(0xFF10B981).withValues(alpha: 0.5)),

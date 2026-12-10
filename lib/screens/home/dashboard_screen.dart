@@ -6,8 +6,8 @@ import '../../providers/theme_provider.dart';
 import '../../services/windows_auto_updater.dart';
 import '../../widgets/restaurant_module_card.dart';
 import '../../widgets/exit_confirmation_dialog.dart';
+import 'widgets/bento_dashboard_cards.dart';
 import 'widgets/dashboard_components.dart';
-import 'widgets/hardware_promo_banner.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -46,6 +46,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       indexText: '01',
       title: 'Hotel Admin / Owner',
       description: 'Dashboard, rooms, bookings, pricing, staff & analytics.',
+      tags: ['Dashboard', 'Rooms', 'Bookings', 'Staff & Analytics'],
       icon: Icons.admin_panel_settings_rounded,
       primaryColor: Color(0xFF1E3A8A), // Deep Navy
       nextRoute: '/hotel-dashboard',
@@ -54,6 +55,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       indexText: '02',
       title: 'Front Desk / Reception',
       description: 'Reservations, check-in/out, room allocation & billing.',
+      tags: ['Check-In/Out', 'Reservations', 'Billing'],
       icon: Icons.support_agent_rounded,
       primaryColor: Color(0xFF0F766E), // Teal
       nextRoute: '/hotel-dashboard',
@@ -62,25 +64,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       indexText: '03',
       title: 'Housekeeping',
       description: 'Room cleaning, room status, inspections & maintenance.',
+      tags: ['Room Status', 'Inspections', 'Maintenance'],
       icon: Icons.cleaning_services_rounded,
       primaryColor: Color(0xFFD97706), // Amber
       nextRoute: '/hotel-dashboard',
     ),
     ModuleCardData(
       indexText: '04',
-      title: 'Accounts / Finance',
-      description: 'Guest folios, charges, payments, refunds & reports.',
-      icon: Icons.account_balance_wallet_rounded,
-      primaryColor: Color(0xFF7C3AED), // Royal purple
-      nextRoute: '/hotel-dashboard',
-    ),
-    ModuleCardData(
-      indexText: '05',
       title: 'Inventory / Storekeeper',
       description: 'Multi-store stock, batch & expiry, transfers, audits & consumption.',
+      tags: ['Multi-Store Stock', 'Batch & Expiry', 'Transfers', 'Audits'],
       icon: Icons.inventory_2_rounded,
       primaryColor: Color(0xFF0284C7), // Sky blue
       nextRoute: '/inventory',
+    ),
+    ModuleCardData(
+      indexText: '05',
+      title: 'Accounts / Finance',
+      description: 'Guest folios, charges, payments, refunds & reports.',
+      tags: ['Guest Folios', 'Charges', 'Payments', 'Reports'],
+      icon: Icons.account_balance_wallet_rounded,
+      primaryColor: Color(0xFF7C3AED), // Royal purple
+      nextRoute: '/hotel-dashboard',
     ),
   ];
 
@@ -188,154 +193,243 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               builder: (context, constraints) {
                 final screenWidth = constraints.maxWidth;
                 final screenHeight = constraints.maxHeight;
-                final isWeb = screenWidth > 900;
-                final isMobile = screenWidth < 500;
-                final isTablet = screenWidth >= 500 && screenWidth <= 1100;
+                final isDesktop = screenWidth >= 960 && screenWidth >= screenHeight;
+                final isMobile = screenWidth < 600;
                 final isCompactHeight = screenHeight < 720;
+                final horizontalPad = isDesktop ? 36.0 : (isMobile ? 14.0 : 24.0);
 
-                return SingleChildScrollView(
-                  physics: (isMobile || isCompactHeight || screenWidth < 700)
-                      ? const ClampingScrollPhysics()
-                      : const NeverScrollableScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: screenHeight),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // 1. Top Bar: Update button + Server config + Theme toggle
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isWeb ? 48.0 : (isMobile ? 12.0 : 16.0),
-                            vertical: isMobile ? 4.0 : (isTablet ? 6.0 : (isCompactHeight ? 6.0 : 12.0)),
-                          ),
-                          child: DashboardTopBar(
-                            isDark: isDark,
-                            isMobile: isMobile,
-                            isCheckingUpdate: _isCheckingUpdate,
-                            onCheckUpdate: _manualCheckUpdate,
-                            onToggleTheme: () => ref.read(themeProvider.notifier).toggleTheme(),
-                          ),
-                        ),
+                final adminModule = _modules[0];
+                final frontDesk = _modules[1];
+                final housekeeping = _modules[2];
+                final inventory = _modules[3];
+                final accounts = _modules[4];
 
-                        // 2. Center Content: Logo, Welcome Title & 6-Module Grid
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isWeb ? 36.0 : (isMobile ? 12.0 : 16.0),
-                            vertical: isMobile ? 2.0 : (isTablet ? 4.0 : (isCompactHeight ? 8.0 : 16.0)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              DashboardHeader(
-                                isDark: isDark,
-                                isMobile: isMobile,
-                                isTablet: isTablet,
-                                isWeb: isWeb,
-                                isCompactHeight: isCompactHeight,
-                              ),
-                              SizedBox(height: isMobile ? 10 : (isTablet ? (isCompactHeight ? 12 : 18) : (isCompactHeight ? 24 : 36))),
+                final desktopBentoRow = Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Left Largest Card: Hotel Admin / Owner with Logo
+                    Expanded(
+                      flex: 4,
+                      child: AdminHeroCard(
+                        data: adminModule,
+                        isDark: isDark,
+                        isMobile: false,
+                        isCompactLayout: isCompactHeight,
+                        activeModuleCount: _modules.length,
+                        onTap: () => _onModuleSelected(adminModule, isDark),
+                      ),
+                    ),
+                    const SizedBox(width: 18),
 
-                              // Responsive Cards Grid: 6 Cards in 1 Row on Desktop, 3x2 on Tablet, 2x3 on Mobile
-                              Center(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 1560),
-                                  child: LayoutBuilder(
-                                    builder: (context, cardConstraints) {
-                                      final width = cardConstraints.maxWidth;
-
-                                      if (width < 580) {
-                                        final singleColumn = width < 310;
-                                        const gap = 8.0;
-                                        final cardW = singleColumn ? width : (width - gap) / 2;
-                                        return Wrap(
-                                          spacing: gap,
-                                          runSpacing: gap,
-                                          children: _modules.map((module) {
-                                            return SizedBox(
-                                              width: cardW,
-                                              child: ConstrainedBox(
-                                                constraints: const BoxConstraints(minHeight: 142),
-                                                child: RestaurantModuleCard(
-                                                  data: module,
-                                                  onTap: () => _onModuleSelected(module, isDark),
-                                                  isDark: isDark,
-                                                ),
-                                              ),
-                                            );
-                                          }).toList(),
-                                        );
-                                      }
-
-                                      final int crossAxisCount;
-                                      final double childAspectRatio;
-
-                                      if (width >= 1050) {
-                                        crossAxisCount = 5;
-                                        final colWidth = (width - 60) / 6;
-                                        final targetHeight = isCompactHeight ? 200.0 : 225.0;
-                                        childAspectRatio = colWidth / targetHeight;
-                                      } else {
-                                        crossAxisCount = 3;
-                                        final colWidth = (width - 24) / 3;
-                                        final targetHeight = isCompactHeight ? 185.0 : 205.0;
-                                        childAspectRatio = colWidth / targetHeight;
-                                      }
-
-                                      return GridView.builder(
-                                        shrinkWrap: true,
-                                        clipBehavior: Clip.none,
-                                        physics: const NeverScrollableScrollPhysics(),
-                                        itemCount: _modules.length,
-                                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: crossAxisCount,
-                                          crossAxisSpacing: 12,
-                                          mainAxisSpacing: 12,
-                                          childAspectRatio: childAspectRatio,
-                                        ),
-                                        itemBuilder: (context, index) {
-                                          final module = _modules[index];
-                                          return RestaurantModuleCard(
-                                            data: module,
-                                            onTap: () => _onModuleSelected(module, isDark),
-                                            isDark: isDark,
-                                          );
-                                        },
-                                      );
-                                    },
+                    // Right Column: 2x2 Square Grid + Bottom Horizontal Hardware Card
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: BentoModuleCard(
+                                    data: frontDesk,
+                                    isDark: isDark,
+                                    onTap: () => _onModuleSelected(frontDesk, isDark),
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: BentoModuleCard(
+                                    data: housekeeping,
+                                    isDark: isDark,
+                                    onTap: () => _onModuleSelected(housekeeping, isDark),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-
-                        // 3. Hardware Store Promo Banner
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isWeb ? 36.0 : (isMobile ? 12.0 : 16.0),
-                            vertical: isMobile ? 4.0 : (isCompactHeight ? 4.0 : 8.0),
+                          const SizedBox(height: 11),
+                          Expanded(
+                            flex: 3,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: BentoModuleCard(
+                                    data: inventory,
+                                    isDark: isDark,
+                                    onTap: () => _onModuleSelected(inventory, isDark),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: BentoModuleCard(
+                                    data: accounts,
+                                    isDark: isDark,
+                                    onTap: () => _onModuleSelected(accounts, isDark),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          child: HardwarePromoBanner(
-                            isDark: isDark,
-                            isMobile: isMobile,
-                            isCompactHeight: isCompactHeight,
-                          ),
-                        ),
-
-                        // 4. Footer Branding
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            vertical: isMobile ? 6 : (isTablet ? (isCompactHeight ? 6 : 10) : (isCompactHeight ? 10 : 18)),
-                          ),
-                          child: DashboardFooter(
-                            isDark: isDark,
-                            isMobile: isMobile,
-                          ),
-                        ),
-                      ],
+                          const SizedBox(height: 11),
+                          BentoHardwareCard(isDark: isDark),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
+                );
+
+                return Column(
+                  children: [
+                    // 1. Top Bar: Logo on top-left, Buy Hardware + Update checker + Theme toggle at top-right corner
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPad,
+                        vertical: isMobile ? 4.0 : 6.0,
+                      ),
+                      child: DashboardTopBar(
+                        isDark: isDark,
+                        isMobile: isMobile,
+                        isCheckingUpdate: _isCheckingUpdate,
+                        onCheckUpdate: _manualCheckUpdate,
+                        onToggleTheme: () => ref.read(themeProvider.notifier).toggleTheme(),
+                      ),
+                    ),
+
+                    // 2. Bento Grid Content (Desktop fits viewport with no scroll; Tablet/Mobile scrolls)
+                    if (isDesktop && !isCompactHeight)
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: horizontalPad,
+                            vertical: 8.0,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: 1440,
+                                maxHeight: 760,
+                              ),
+                              child: desktopBentoRow,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const ClampingScrollPhysics(),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: horizontalPad,
+                            vertical: isMobile ? 6.0 : 12.0,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1440),
+                              child: isDesktop
+                                  ? SizedBox(height: 680, child: desktopBentoRow)
+                                  : Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        AdminHeroCard(
+                                          data: adminModule,
+                                          isDark: isDark,
+                                          isMobile: isMobile,
+                                          isCompactLayout: isMobile,
+                                          showBottomLogo: false,
+                                          activeModuleCount: _modules.length,
+                                          onTap: () => _onModuleSelected(adminModule, isDark),
+                                        ),
+                                        SizedBox(height: isMobile ? 14 : 18),
+                                        if (screenWidth >= 460) ...[
+                                          IntrinsicHeight(
+                                            child: Row(
+                                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                                              children: [
+                                                Expanded(
+                                                  child: BentoModuleCard(
+                                                    data: frontDesk,
+                                                    isDark: isDark,
+                                                    isMobile: isMobile,
+                                                    onTap: () => _onModuleSelected(frontDesk, isDark),
+                                                  ),
+                                                ),
+                                                SizedBox(width: isMobile ? 12 : 16),
+                                                Expanded(
+                                                  child: BentoModuleCard(
+                                                    data: housekeeping,
+                                                    isDark: isDark,
+                                                    isMobile: isMobile,
+                                                    onTap: () => _onModuleSelected(housekeeping, isDark),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          SizedBox(height: isMobile ? 12 : 16),
+                                          IntrinsicHeight(
+                                            child: Row(
+                                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                                              children: [
+                                                Expanded(
+                                                  child: BentoModuleCard(
+                                                    data: inventory,
+                                                    isDark: isDark,
+                                                    isMobile: isMobile,
+                                                    onTap: () => _onModuleSelected(inventory, isDark),
+                                                  ),
+                                                ),
+                                                SizedBox(width: isMobile ? 12 : 16),
+                                                Expanded(
+                                                  child: BentoModuleCard(
+                                                    data: accounts,
+                                                    isDark: isDark,
+                                                    isMobile: isMobile,
+                                                    onTap: () => _onModuleSelected(accounts, isDark),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ] else ...[
+                                          for (final mod in [frontDesk, housekeeping, inventory, accounts]) ...[
+                                            BentoModuleCard(
+                                              data: mod,
+                                              isDark: isDark,
+                                              isMobile: true,
+                                              onTap: () => _onModuleSelected(mod, isDark),
+                                            ),
+                                            const SizedBox(height: 12),
+                                          ],
+                                        ],
+                                        SizedBox(height: isMobile ? 14 : 16),
+                                        BentoHardwareCard(
+                                          isDark: isDark,
+                                          isMobile: isMobile,
+                                        ),
+                                        const SizedBox(height: 12),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    // 3. Footer Branding inside SafeArea
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        vertical: isMobile ? 8 : (isCompactHeight ? 8 : 12),
+                        horizontal: horizontalPad,
+                      ),
+                      child: DashboardFooter(
+                        isDark: isDark,
+                        isMobile: isMobile,
+                      ),
+                    ),
+                  ],
                 );
               },
             ),

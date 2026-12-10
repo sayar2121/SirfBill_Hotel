@@ -50,9 +50,41 @@ class DashboardTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        // Buy Hardware Product Button
+        // SirfBill brand logo on the top-left (tightly cropped asset)
+        Flexible(
+          child: Image.asset(
+            isDark ? 'assets/LOGO_DM.png' : 'assets/LOGO.png',
+            height: isMobile ? 42 : 54,
+            fit: BoxFit.contain,
+            alignment: Alignment.centerLeft,
+            errorBuilder: (context, error, stackTrace) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.hotel_rounded,
+                  color: const Color(0xFF10B981),
+                  size: isMobile ? 26 : 30,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'sirfbill',
+                  style: TextStyle(
+                    fontSize: isMobile ? 20 : 24,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Buy Hardware Product Button
         isMobile
             ? IconButton(
                 tooltip: 'Buy Hardware Products',
@@ -141,6 +173,8 @@ class DashboardTopBar extends StatelessWidget {
             color: isDark ? Colors.white : const Color(0xFF1E293B),
             size: isMobile ? 20 : 22,
           ),
+        ),
+          ],
         ),
       ],
     );
@@ -288,26 +322,35 @@ class DashboardFooter extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Container(
-          width: isMobile ? 20 : 32,
-          height: 1,
-          color: isDark ? Colors.white.withValues(alpha: 0.15) : const Color(0xFFCBD5E1),
-        ),
-        SizedBox(width: isMobile ? 8 : 12),
-        Text(
-          'SirfBill Restaurant • Naiyo24',
-          style: TextStyle(
-            color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-            fontSize: isMobile ? 10.5 : 11.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.3,
+        Flexible(
+          child: Container(
+            constraints: BoxConstraints(maxWidth: isMobile ? 20 : 32),
+            height: 1,
+            color: isDark ? Colors.white.withValues(alpha: 0.15) : const Color(0xFFCBD5E1),
           ),
         ),
         SizedBox(width: isMobile ? 8 : 12),
-        Container(
-          width: isMobile ? 20 : 32,
-          height: 1,
-          color: isDark ? Colors.white.withValues(alpha: 0.15) : const Color(0xFFCBD5E1),
+        Flexible(
+          flex: 4,
+          child: Text(
+            'SirfBill Restaurant • Naiyo24',
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style: TextStyle(
+              color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+              fontSize: isMobile ? 10.5 : 11.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ),
+        SizedBox(width: isMobile ? 8 : 12),
+        Flexible(
+          child: Container(
+            constraints: BoxConstraints(maxWidth: isMobile ? 20 : 32),
+            height: 1,
+            color: isDark ? Colors.white.withValues(alpha: 0.15) : const Color(0xFFCBD5E1),
+          ),
         ),
       ],
     );
