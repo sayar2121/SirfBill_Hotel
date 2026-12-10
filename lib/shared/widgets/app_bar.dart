@@ -46,48 +46,129 @@ class AppHeader extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final headerBg = backgroundColor ?? (isDark ? const Color(0xFF1E293B) : Colors.white);
     final border = borderColor ?? (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0));
-    final effectiveHeight = height ?? (isDesktop ? 80 : 60);
-    final effectivePadding = padding ?? EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 12);
+    final effectiveHeight = height ?? (isDesktop ? 72 : 60);
+    final effectivePadding = padding ?? EdgeInsets.symmetric(horizontal: isDesktop ? 20 : 12);
+    final itemGap = isDesktop ? 10.0 : 8.0;
+
+    final rightItems = <Widget>[
+      if (actions != null) ...actions!,
+      if (currentTime != null) _DateTimePill(currentTime: currentTime!, isDesktop: isDesktop),
+      if (shopName != null) _ShopNamePill(shopName: shopName!, isDesktop: isDesktop),
+      if (onLogout != null) _ProfilePill(shopName: shopName, onLogout: onLogout!, isDesktop: isDesktop),
+    ];
+
+    final hasCenterTitle = title != null || centerWidget != null;
+    final hasShortcuts = shortcuts != null && shortcuts!.isNotEmpty && isDesktop;
 
     return Container(
       height: effectiveHeight,
       padding: effectivePadding,
-      decoration: BoxDecoration(color: headerBg, border: Border(bottom: BorderSide(color: border, width: 1))),
+      decoration: BoxDecoration(
+        color: headerBg,
+        border: Border(bottom: BorderSide(color: border, width: 1)),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (showBackButton && onBack != null)
             AppIconButton(icon: Icons.arrow_back_rounded, onPressed: onBack, tooltip: 'Back')
           else if (onMenuPressed != null)
             AppIconButton(icon: Icons.menu_rounded, onPressed: onMenuPressed, tooltip: 'Toggle Navigation Menu'),
-          SizedBox(width: isDesktop ? 16 : 10),
-          if (title != null)
+          if (hasCenterTitle) ...[
+            SizedBox(width: itemGap),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+              child: title != null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: isDesktop ? 20 : 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1E293B),
+                          ),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: isDesktop ? 13 : 11,
+                              color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                            ),
+                          ),
+                      ],
+                    )
+                  : centerWidget!,
+            ),
+          ] else if (hasShortcuts) ...[
+            SizedBox(width: itemGap),
+            Expanded(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    child: Wrap(
+                      spacing: 12,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.keyboard,
+                          size: 16,
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF1E293B),
+                        ),
+                        ...shortcuts!,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: itemGap),
+          ] else ...[
+            const Spacer(),
+          ],
+          if (hasCenterTitle && hasShortcuts) ...[
+            SizedBox(width: itemGap),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Wrap(
+                spacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(title!, style: TextStyle(fontSize: isDesktop ? 20 : 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1E293B))),
-                  if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: isDesktop ? 13 : 11, color: isDark ? Colors.white70 : const Color(0xFF64748B))),
+                  Icon(
+                    Icons.keyboard,
+                    size: 16,
+                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF1E293B),
+                  ),
+                  ...shortcuts!,
                 ],
               ),
-            )
-          else if (centerWidget != null)
-            Expanded(child: centerWidget!),
-          if (shortcuts != null && shortcuts!.isNotEmpty && isDesktop)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2E8F0))),
-              child: Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [const Icon(Icons.keyboard, size: 16, color: Color(0xFF1E293B)), ...shortcuts!]),
-            )
-          else if (actions == null || actions!.isEmpty)
-            const Spacer(),
-          if (actions != null && actions!.isNotEmpty) ...[
-            ...actions!.map((a) => Padding(padding: const EdgeInsets.only(left: 8), child: a)),
+            ),
           ],
-          if (shopName != null || currentTime != null || onLogout != null) ...[
-            if (currentTime != null) _DateTimePill(currentTime: currentTime!, isDesktop: isDesktop),
-            if (shopName != null) _ShopNamePill(shopName: shopName!, isDesktop: isDesktop),
-            if (onLogout != null) _ProfilePill(shopName: shopName, onLogout: onLogout!, isDesktop: isDesktop),
+          for (int i = 0; i < rightItems.length; i++) ...[
+            if (i > 0 || hasCenterTitle) SizedBox(width: itemGap),
+            rightItems[i],
           ],
         ],
       ),

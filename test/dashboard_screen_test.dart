@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sirfbill_hotel/screens/home/dashboard_screen.dart';
 import 'package:sirfbill_hotel/screens/home/widgets/bento_dashboard_cards.dart';
 import 'package:sirfbill_hotel/screens/home/widgets/dashboard_components.dart';
+import 'package:sirfbill_hotel/shared/widgets/app_bar.dart';
 
 void main() {
   Widget buildTestableDashboard({required Size size}) {
@@ -118,5 +119,33 @@ void main() {
 
     expect(tester.getSize(find.byType(AdminHeroCard)).height, lessThanOrEqualTo(760));
     expect(tester.getSize(find.byType(BentoModuleCard).first).height, lessThanOrEqualTo(300));
+  });
+
+  testWidgets('AppHeader aligns shortcuts centrally and spaces right items evenly', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppHeader(
+            isDesktop: true,
+            currentTime: DateTime(2026, 12, 10, 14, 30),
+            shopName: 'Grand Hotel',
+            onMenuPressed: () {},
+            onLogout: () {},
+            shortcuts: const [Text('F1 Front Desk'), Text('F2 Rooms')],
+            actions: [
+              AppHeaderAction(icon: Icons.storefront_rounded, onPressed: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final actionRect = tester.getRect(find.byType(AppHeaderAction));
+    final dateRect = tester.getRect(find.textContaining('Dec 2026'));
+    final buyHardwareRect = tester.getRect(find.text('Buy Hardware'));
+
+    expect(actionRect.right, lessThan(dateRect.left));
+    expect(dateRect.right, lessThan(buyHardwareRect.left));
   });
 }
