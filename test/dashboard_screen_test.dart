@@ -148,4 +148,20 @@ void main() {
     expect(actionRect.right, lessThan(dateRect.left));
     expect(dateRect.right, lessThan(buyHardwareRect.left));
   });
+
+  testWidgets('DashboardScreen handles 1x1 transient resize and 320px narrow mobile without overflow', (tester) async {
+    tester.view.physicalSize = const Size(1, 1);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildTestableDashboard(size: const Size(1, 1)));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(320, 568);
+    await tester.pumpWidget(buildTestableDashboard(size: const Size(320, 568)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DashboardFooter), findsOneWidget);
+  });
 }

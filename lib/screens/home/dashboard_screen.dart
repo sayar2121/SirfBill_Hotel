@@ -198,6 +198,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               builder: (context, constraints) {
                 final screenWidth = constraints.maxWidth;
                 final screenHeight = constraints.maxHeight;
+                if (screenWidth < 200 || screenHeight < 140) {
+                  return const SizedBox.shrink();
+                }
                 final isDesktop = screenWidth >= 960 && screenWidth >= screenHeight;
                 final isMobile = screenWidth < 600;
                 final isCompactHeight = screenHeight < 720;

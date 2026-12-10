@@ -81,9 +81,13 @@ class DashboardTopBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
             // Buy Hardware Product Button
         isMobile
             ? IconButton(
@@ -174,7 +178,9 @@ class DashboardTopBar extends StatelessWidget {
             size: isMobile ? 20 : 22,
           ),
         ),
-          ],
+              ],
+            ),
+          ),
         ),
       ],
     );
