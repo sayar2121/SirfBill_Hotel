@@ -12,13 +12,14 @@ class HotelDashboardOverview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dashState = ref.watch(hotelDashboardProvider);
     final d = dashState.data;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (dashState.isLoading) const LinearProgressIndicator(minHeight: 2),
-          _sectionTitle('Room Status Overview'),
+          _sectionTitle('Room Status Overview', isDark),
           const SizedBox(height: 12),
           _buildKpiWrap([
             _KpiData('Total Rooms', '${d.totalRooms}', Icons.hotel_rounded, const Color(0xFF1E3A8A)),
@@ -27,18 +28,18 @@ class HotelDashboardOverview extends ConsumerWidget {
             _KpiData('Reserved', '${d.reservedRooms}', Icons.bookmark_added_outlined, const Color(0xFF7C3AED)),
             _KpiData('Dirty', '${d.dirtyRooms}', Icons.cleaning_services_outlined, const Color(0xFFD97706)),
             _KpiData('Maintenance', '${d.maintenanceRooms}', Icons.build_circle_outlined, const Color(0xFFDC2626)),
-          ]),
+          ], isDark),
           const SizedBox(height: 24),
-          _sectionTitle("Today's Front Office Movement"),
+          _sectionTitle("Today's Front Office Movement", isDark),
           const SizedBox(height: 12),
           _buildKpiWrap([
             _KpiData("Today's Check-ins", '${d.todaysCheckins}', Icons.login_rounded, const Color(0xFF0F766E)),
             _KpiData("Today's Check-outs", '${d.todaysCheckouts}', Icons.logout_rounded, const Color(0xFFEA580C)),
             _KpiData('Expected Arrivals', '${d.expectedArrivals}', Icons.flight_land_rounded, const Color(0xFF0284C7)),
             _KpiData('Expected Departures', '${d.expectedDepartures}', Icons.flight_takeoff_rounded, const Color(0xFF9333EA)),
-          ]),
+          ], isDark),
           const SizedBox(height: 24),
-          _sectionTitle('Revenue, Collection & Performance'),
+          _sectionTitle('Revenue, Collection & Performance', isDark),
           const SizedBox(height: 12),
           _buildKpiWrap([
             _KpiData('Room Revenue', _fmt(d.roomRevenue), Icons.king_bed_outlined, const Color(0xFF1E3A8A)),
@@ -49,9 +50,9 @@ class HotelDashboardOverview extends ConsumerWidget {
             _KpiData('Occupancy %', '${d.occupancyPercentage.toStringAsFixed(1)}%', Icons.pie_chart_outline, const Color(0xFF0F766E)),
             _KpiData('ADR', _fmt(d.adr), Icons.trending_up_rounded, const Color(0xFF2563EB)),
             _KpiData('RevPAR', _fmt(d.revpar), Icons.analytics_outlined, const Color(0xFF4F46E5)),
-          ]),
+          ], isDark),
           const SizedBox(height: 28),
-          _sectionTitle('Analytics & Trends'),
+          _sectionTitle('Analytics & Trends', isDark),
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -61,18 +62,18 @@ class HotelDashboardOverview extends ConsumerWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: _buildDailyRevenueChart()),
+                        Expanded(child: _buildDailyRevenueChart(isDark)),
                         const SizedBox(width: 16),
-                        Expanded(child: _buildOccupancyTrendChart()),
+                        Expanded(child: _buildOccupancyTrendChart(isDark)),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: _buildBookingSourcesChart()),
+                        Expanded(child: _buildBookingSourcesChart(isDark)),
                         const SizedBox(width: 16),
-                        Expanded(child: _buildRoomTypePerformanceCard()),
+                        Expanded(child: _buildRoomTypePerformanceCard(isDark)),
                       ],
                     ),
                   ],
@@ -80,13 +81,13 @@ class HotelDashboardOverview extends ConsumerWidget {
               }
               return Column(
                 children: [
-                  _buildDailyRevenueChart(),
+                  _buildDailyRevenueChart(isDark),
                   const SizedBox(height: 16),
-                  _buildOccupancyTrendChart(),
+                  _buildOccupancyTrendChart(isDark),
                   const SizedBox(height: 16),
-                  _buildBookingSourcesChart(),
+                  _buildBookingSourcesChart(isDark),
                   const SizedBox(height: 16),
-                  _buildRoomTypePerformanceCard(),
+                  _buildRoomTypePerformanceCard(isDark),
                 ],
               );
             },
@@ -96,11 +97,23 @@ class HotelDashboardOverview extends ConsumerWidget {
     );
   }
 
-  Widget _sectionTitle(String title) {
-    return Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)));
+  Widget _sectionTitle(String title, bool isDark) {
+    return Text(
+      title,
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.bold,
+        color: isDark ? Colors.white : const Color(0xFF1E293B),
+      ),
+    );
   }
 
-  Widget _buildKpiWrap(List<_KpiData> items) {
+  Widget _buildKpiWrap(List<_KpiData> items, bool isDark) {
+    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final valueColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final labelColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
     return Wrap(
       spacing: 12,
       runSpacing: 12,
@@ -109,17 +122,21 @@ class HotelDashboardOverview extends ConsumerWidget {
           width: 210,
           child: Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: borderColor),
+            ),
             child: Row(
               children: [
-                CircleAvatar(radius: 20, backgroundColor: item.color.withValues(alpha: 0.12), child: Icon(item.icon, color: item.color, size: 20)),
+                CircleAvatar(radius: 20, backgroundColor: item.color.withValues(alpha: isDark ? 0.2 : 0.12), child: Icon(item.icon, color: item.color, size: 20)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                      Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      Text(item.value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: valueColor)),
+                      Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: labelColor)),
                     ],
                   ),
                 ),
@@ -131,18 +148,35 @@ class HotelDashboardOverview extends ConsumerWidget {
     );
   }
 
-  Widget _buildDailyRevenueChart() {
+  Widget _buildDailyRevenueChart(bool isDark) {
+    final gridColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final axisColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     return _chartCard(
+      isDark: isDark,
       title: 'Daily Revenue (Last 7 Days)',
       subtitle: 'Rooms + Restaurant + Banquet (₹ in thousands)',
       height: 240,
       child: BarChart(
         BarChartData(
           borderData: FlBorderData(show: false),
-          gridData: const FlGridData(show: true, drawVerticalLine: false),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            getDrawingHorizontalLine: (_) => FlLine(color: gridColor, strokeWidth: 1),
+          ),
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 36,
+                getTitlesWidget: (val, meta) => Text(
+                  meta.formattedValue,
+                  style: TextStyle(fontSize: 10, color: axisColor),
+                ),
+              ),
+            ),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
@@ -151,31 +185,44 @@ class HotelDashboardOverview extends ConsumerWidget {
                   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
                   final idx = val.toInt();
                   if (idx < 0 || idx >= days.length) return const SizedBox.shrink();
-                  return Text(days[idx], style: const TextStyle(fontSize: 11));
+                  return Text(days[idx], style: TextStyle(fontSize: 11, color: axisColor));
                 },
               ),
             ),
           ),
           barGroups: [
-            _barGroup(0, 145),
-            _barGroup(1, 162),
-            _barGroup(2, 138),
-            _barGroup(3, 190),
-            _barGroup(4, 240),
-            _barGroup(5, 285),
-            _barGroup(6, 276),
+            _barGroup(0, 145, isDark),
+            _barGroup(1, 162, isDark),
+            _barGroup(2, 138, isDark),
+            _barGroup(3, 190, isDark),
+            _barGroup(4, 240, isDark),
+            _barGroup(5, 285, isDark),
+            _barGroup(6, 276, isDark),
           ],
         ),
       ),
     );
   }
 
-  BarChartGroupData _barGroup(int x, double y) {
-    return BarChartGroupData(x: x, barRods: [BarChartRodData(toY: y, color: const Color(0xFF1E3A8A), width: 18, borderRadius: const BorderRadius.vertical(top: Radius.circular(6)))]);
+  BarChartGroupData _barGroup(int x, double y, bool isDark) {
+    return BarChartGroupData(
+      x: x,
+      barRods: [
+        BarChartRodData(
+          toY: y,
+          color: isDark ? const Color(0xFF3B82F6) : const Color(0xFF1E3A8A),
+          width: 18,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+        ),
+      ],
+    );
   }
 
-  Widget _buildOccupancyTrendChart() {
+  Widget _buildOccupancyTrendChart(bool isDark) {
+    final gridColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final axisColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     return _chartCard(
+      isDark: isDark,
       title: 'Occupancy Trend (%)',
       subtitle: '7-day occupancy percentage',
       height: 240,
@@ -184,10 +231,24 @@ class HotelDashboardOverview extends ConsumerWidget {
           minY: 0,
           maxY: 100,
           borderData: FlBorderData(show: false),
-          gridData: const FlGridData(show: true, drawVerticalLine: false),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            getDrawingHorizontalLine: (_) => FlLine(color: gridColor, strokeWidth: 1),
+          ),
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 32,
+                getTitlesWidget: (val, meta) => Text(
+                  meta.formattedValue,
+                  style: TextStyle(fontSize: 10, color: axisColor),
+                ),
+              ),
+            ),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
@@ -196,7 +257,7 @@ class HotelDashboardOverview extends ConsumerWidget {
                   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
                   final idx = val.toInt();
                   if (idx < 0 || idx >= days.length) return const SizedBox.shrink();
-                  return Text(days[idx], style: const TextStyle(fontSize: 11));
+                  return Text(days[idx], style: TextStyle(fontSize: 11, color: axisColor));
                 },
               ),
             ),
@@ -204,10 +265,10 @@ class HotelDashboardOverview extends ConsumerWidget {
           lineBarsData: [
             LineChartBarData(
               isCurved: true,
-              color: const Color(0xFF0F766E),
+              color: const Color(0xFF14B8A6),
               barWidth: 3,
               dotData: const FlDotData(show: true),
-              belowBarData: BarAreaData(show: true, color: const Color(0xFF0F766E).withValues(alpha: 0.12)),
+              belowBarData: BarAreaData(show: true, color: const Color(0xFF14B8A6).withValues(alpha: 0.14)),
               spots: const [FlSpot(0, 62), FlSpot(1, 68), FlSpot(2, 65), FlSpot(3, 74), FlSpot(4, 84), FlSpot(5, 92), FlSpot(6, 78)],
             ),
           ],
@@ -216,8 +277,9 @@ class HotelDashboardOverview extends ConsumerWidget {
     );
   }
 
-  Widget _buildBookingSourcesChart() {
+  Widget _buildBookingSourcesChart(bool isDark) {
     return _chartCard(
+      isDark: isDark,
       title: 'Booking Sources & Payment Mix',
       subtitle: 'Direct, Walk-in, OTA & Corporate share',
       height: 220,
@@ -256,7 +318,7 @@ class HotelDashboardOverview extends ConsumerWidget {
     );
   }
 
-  Widget _buildRoomTypePerformanceCard() {
+  Widget _buildRoomTypePerformanceCard(bool isDark) {
     const categories = [
       ('Standard', '₹1,500', 0.85, Color(0xFF1E3A8A)),
       ('Deluxe', '₹2,500', 0.78, Color(0xFF0F766E)),
@@ -265,7 +327,12 @@ class HotelDashboardOverview extends ConsumerWidget {
       ('Suite', '₹7,000', 0.50, Color(0xFF7C3AED)),
     ];
 
+    final trackBg = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final labelColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final metricColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569);
+
     return _chartCard(
+      isDark: isDark,
       title: 'Room Type Performance',
       subtitle: 'Occupancy & base tariff by category',
       height: 220,
@@ -274,10 +341,10 @@ class HotelDashboardOverview extends ConsumerWidget {
         children: categories.map((cat) {
           return Row(
             children: [
-              SizedBox(width: 96, child: Text(cat.$1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500))),
-              Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: cat.$3, minHeight: 10, backgroundColor: const Color(0xFFE2E8F0), color: cat.$4))),
+              SizedBox(width: 96, child: Text(cat.$1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: labelColor))),
+              Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: cat.$3, minHeight: 10, backgroundColor: trackBg, color: cat.$4))),
               const SizedBox(width: 12),
-              Text('${(cat.$3 * 100).round()}% • ${cat.$2}', style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+              Text('${(cat.$3 * 100).round()}% • ${cat.$2}', style: TextStyle(fontSize: 12, color: metricColor)),
             ],
           );
         }).toList(),
@@ -285,16 +352,21 @@ class HotelDashboardOverview extends ConsumerWidget {
     );
   }
 
-  Widget _chartCard({required String title, required String subtitle, required double height, required Widget child}) {
+  Widget _chartCard({required bool isDark, required String title, required String subtitle, required double height, required Widget child}) {
+    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final subtitleColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+          Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: titleColor)),
           const SizedBox(height: 2),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+          Text(subtitle, style: TextStyle(fontSize: 12, color: subtitleColor)),
           const SizedBox(height: 16),
           SizedBox(height: height, child: child),
         ],
@@ -317,12 +389,19 @@ class _LegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 8),
-        Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155),
+          ),
+        ),
       ],
     );
   }
