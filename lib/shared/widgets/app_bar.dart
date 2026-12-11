@@ -74,6 +74,34 @@ class AppHeader extends StatelessWidget {
             AppIconButton(icon: Icons.arrow_back_rounded, onPressed: onBack, tooltip: 'Back')
           else if (onMenuPressed != null)
             AppIconButton(icon: Icons.menu_rounded, onPressed: onMenuPressed, tooltip: 'Toggle Navigation Menu'),
+          if (!hasCenterTitle) ...[
+            SizedBox(width: itemGap),
+            Image.asset(
+              isDark ? 'assets/LOGO_DM.png' : 'assets/LOGO.png',
+              height: isDesktop ? 40 : 30,
+              fit: BoxFit.contain,
+              alignment: Alignment.centerLeft,
+              errorBuilder: (context, error, stackTrace) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.hotel_rounded,
+                    color: const Color(0xFF10B981),
+                    size: isDesktop ? 22 : 18,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'sirfbill',
+                    style: TextStyle(
+                      fontSize: isDesktop ? 17 : 15,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (hasCenterTitle) ...[
             SizedBox(width: itemGap),
             Expanded(
@@ -166,9 +194,24 @@ class AppHeader extends StatelessWidget {
               ),
             ),
           ],
-          for (int i = 0; i < rightItems.length; i++) ...[
-            if (i > 0 || hasCenterTitle) SizedBox(width: itemGap),
-            rightItems[i],
+          if (rightItems.isNotEmpty) ...[
+            if (hasCenterTitle) SizedBox(width: itemGap),
+            Flexible(
+              fit: FlexFit.loose,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (int i = 0; i < rightItems.length; i++) ...[
+                      if (i > 0) SizedBox(width: itemGap),
+                      rightItems[i],
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ],
         ],
       ),

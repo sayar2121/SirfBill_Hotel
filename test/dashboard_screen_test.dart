@@ -150,6 +150,32 @@ void main() {
     expect(dateRect.right, lessThan(buyHardwareRect.left));
   });
 
+  testWidgets('AppHeader renders logo beside menu button on 360px mobile without overflow', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            child: AppHeader(
+              isDesktop: false,
+              currentTime: DateTime(2026, 12, 10, 14, 30),
+              shopName: 'Grand Hotel',
+              onMenuPressed: () {},
+              onLogout: () {},
+              actions: [
+                AppHeaderAction(icon: Icons.storefront_rounded, onPressed: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
   testWidgets('DashboardScreen handles 1x1 transient resize and 320px narrow mobile without overflow', (tester) async {
     tester.view.physicalSize = const Size(1, 1);
     tester.view.devicePixelRatio = 1.0;
