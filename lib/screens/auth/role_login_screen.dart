@@ -55,8 +55,11 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
   }
 
   Future<void> _login(String rawEmail, String rawPass) async {
-    final isAdminRole = widget.roleName.toLowerCase().contains('admin');
-    if (!isAdminRole &&
+    final nameLower = widget.roleName.toLowerCase();
+    final isBackendRole = nameLower.contains('admin') ||
+        nameLower.contains('front') ||
+        nameLower.contains('reception');
+    if (!isBackendRole &&
         (widget.nextRoute == '/hotel-dashboard' ||
             widget.nextRoute == '/inventory')) {
       final name = widget.roleName.toLowerCase();
@@ -90,7 +93,13 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
       final success = await AuthService.loginForModule(rawEmail, rawPass, widget.roleName);
       if (success && mounted) {
         AppSessionManager.invalidateProviders(ref: ref);
-        context.go(widget.nextRoute);
+        final isFrontDesk = nameLower.contains('front') || nameLower.contains('reception');
+        final role = isFrontDesk ? HotelRole.reception : HotelRole.admin;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('selected_hotel_role', role.id);
+        if (mounted) {
+          context.go(isFrontDesk ? '/front-desk' : '/admin', extra: role);
+        }
       }
     } catch (e) {
       if (mounted) {

@@ -34,9 +34,13 @@ class AuthService {
     final cleanPass = password.trim();
 
     try {
+      final isHotelStaffLogin = moduleTitle.toLowerCase().contains('front') ||
+          moduleTitle.toLowerCase().contains('reception');
       final response = await ApiClient().dio.post(
-        '/api/auth/admin-login',
-        data: {'email': cleanEmail, 'password': cleanPass},
+        isHotelStaffLogin ? '/api/auth/hotel/login' : '/api/auth/admin-login',
+        data: isHotelStaffLogin
+            ? {'phone': cleanEmail, 'password': cleanPass}
+            : {'email': cleanEmail, 'password': cleanPass},
       );
 
       if (response.statusCode == 200) {
@@ -183,8 +187,18 @@ class AuthService {
     final u = (username ?? '').toLowerCase();
 
     // Universal super access for owners/super admins
-    if (r == 'ADMIN' || r == 'HOTEL_ADMIN' || r == 'OWNER' || r == 'SUPER_ADMIN' || r == 'SUPERADMIN') {
+    if (r == 'ADMIN' ||
+        r == 'HOTEL_ADMIN' ||
+        r == 'ORG_ADMIN' ||
+        r == 'OWNER' ||
+        r == 'SUPER_ADMIN' ||
+        r == 'SUPERADMIN') {
       return true;
+    }
+
+    // Strict check for Admin / Owner login: only admin/owner roles allowed
+    if (m.contains('admin') || m.contains('owner')) {
+      return false;
     }
 
     // Inspect ONLY username (not restaurant display name, which may contain words like 'Kitchen')
@@ -194,7 +208,14 @@ class AuthService {
     final isWaiterUser = u.contains('_waiter') || u.startsWith('waiter_') || u.contains('captain') || u.contains('server');
     final isCrmUser = u.contains('_crm') || u.startsWith('crm_') || u.contains('report') || u.contains('loyalty');
 
-    if (m.contains('pos') || m.contains('billing')) {
+    if (m.contains('front') || m.contains('reception')) {
+      return r == 'RECEPTION' ||
+          r == 'FRONT_DESK' ||
+          r == 'FRONTDESK' ||
+          r == 'BUILDING_MANAGER' ||
+          r == 'MANAGER' ||
+          r == 'STAFF';
+    } else if (m.contains('pos') || m.contains('billing')) {
       if (isInventoryUser || isKitchenUser || isWaiterUser || isCrmUser) return false;
       return r == 'CASHIER' || r == 'POS' || (r == 'MANAGER' && !isInventoryUser && !isCrmUser);
     } else if (m.contains('kitchen') || m.contains('chef') || m.contains('kds')) {
