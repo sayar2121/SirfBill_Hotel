@@ -146,14 +146,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     } else {
       if (mounted) {
         // TODO: Re-enable Hotel Admin / Owner login flow before production (temporary bypass).
-        if (module.indexText == '01') {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('selected_hotel_role', HotelRole.admin.id);
-          if (mounted) {
-            context.push(module.nextRoute, extra: HotelRole.admin);
-          }
-          return;
-        }
+        // if (module.indexText == '01') {
+        //   final prefs = await SharedPreferences.getInstance();
+        //   await prefs.setString('selected_hotel_role', HotelRole.admin.id);
+        //   if (mounted) {
+        //     context.push(module.nextRoute, extra: HotelRole.admin);
+        //   }
+        //   return;
+        // }
         final encodedRole = Uri.encodeComponent(module.title);
         final encodedRoute = Uri.encodeComponent(module.nextRoute);
         context.push(

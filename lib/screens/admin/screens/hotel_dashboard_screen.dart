@@ -22,7 +22,9 @@ import '../../banquet/screens/hotel_banquet_screen.dart';
 import '../widgets/admin_subscription_tab.dart';
 import '../widgets/hotel_exit_dialog.dart';
 import '../widgets/hotel_module_config.dart';
+import '../widgets/hotel_sidebar_tiles.dart';
 import 'hotel_remaining_modules.dart';
+import 'hotel_buildings_screen.dart';
 import 'hotel_settings_screen.dart';
 import '../../front_desk/screens/hotel_reservation_dashboard_screen.dart';
 import '../../front_desk/screens/hotel_reservation_screen.dart';
@@ -211,6 +213,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                             isDark ? Colors.white : const Color(0xFF0F172A),
                         subtitleColor: const Color(0xFF64748B),
                       ),
+                    19 => const HotelBuildingsScreen(),
                     _ => const HotelDashboardOverview(),
                   },
                 ),
@@ -429,82 +432,28 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
   }
 
   Widget _subMenuTile(String label, bool active, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: active
-              ? const Color(0xFF0F766E).withValues(alpha: 0.14)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.circle,
-                size: 6,
-                color:
-                    active ? const Color(0xFF0F766E) : const Color(0xFF94A3B8)),
-            const SizedBox(width: 10),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-                    color: active
-                        ? const Color(0xFF0F766E)
-                        : const Color(0xFF64748B))),
-          ],
-        ),
-      ),
-    );
+    return HotelSubMenuTile(label: label, active: active, onTap: onTap);
   }
 
-  Widget _sidebarTile(
-      {required IconData icon,
-      required String label,
-      required bool isSelected,
-      required bool showText,
-      required Color color,
-      required Color selectedBg,
-      Widget? trailing,
-      required VoidCallback onTap}) {
-    return InkWell(
+  Widget _sidebarTile({
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+    required bool showText,
+    required Color color,
+    required Color selectedBg,
+    Widget? trailing,
+    required VoidCallback onTap,
+  }) {
+    return HotelSidebarTile(
+      icon: icon,
+      label: label,
+      isSelected: isSelected,
+      showText: showText,
+      color: color,
+      selectedBg: selectedBg,
+      trailing: trailing,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        height: 40,
-        padding: EdgeInsets.symmetric(horizontal: showText ? 12 : 0),
-        decoration: BoxDecoration(
-            color: isSelected ? selectedBg : Colors.transparent,
-            borderRadius: BorderRadius.circular(10)),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final canShowText = showText && constraints.maxWidth >= 60;
-            return Row(
-              mainAxisAlignment:
-                  canShowText ? MainAxisAlignment.start : MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 20, color: color),
-                if (canShowText) ...[
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: Text(label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight:
-                                  isSelected ? FontWeight.w600 : FontWeight.w500,
-                              color: color))),
-                  if (trailing != null) trailing,
-                ],
-              ],
-            );
-          },
-        ),
-      ),
     );
   }
 }

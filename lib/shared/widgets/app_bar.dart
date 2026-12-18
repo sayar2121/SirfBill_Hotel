@@ -67,7 +67,10 @@ class AppHeader extends StatelessWidget {
         color: headerBg,
         border: Border(bottom: BorderSide(color: border, width: 1)),
       ),
-      child: Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final useFlexibleRight = !isDesktop || constraints.maxWidth < 900;
+          return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (showBackButton && onBack != null)
@@ -196,24 +199,37 @@ class AppHeader extends StatelessWidget {
           ],
           if (rightItems.isNotEmpty) ...[
             if (hasCenterTitle) SizedBox(width: itemGap),
-            Flexible(
-              fit: FlexFit.loose,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (int i = 0; i < rightItems.length; i++) ...[
-                      if (i > 0) SizedBox(width: itemGap),
-                      rightItems[i],
-                    ],
+            if (!useFlexibleRight)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (int i = 0; i < rightItems.length; i++) ...[
+                    if (i > 0) SizedBox(width: itemGap),
+                    rightItems[i],
                   ],
+                ],
+              )
+            else
+              Flexible(
+                fit: FlexFit.loose,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (int i = 0; i < rightItems.length; i++) ...[
+                        if (i > 0) SizedBox(width: itemGap),
+                        rightItems[i],
+                      ],
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ],
+      );
+        },
       ),
     );
   }
