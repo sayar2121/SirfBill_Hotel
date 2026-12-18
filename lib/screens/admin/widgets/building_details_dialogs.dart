@@ -4,6 +4,7 @@ import '../models/hotel_building_model.dart';
 
 class BuildingDetailsDialog extends StatelessWidget {
   final HotelBuilding building;
+  final String propertyName;
   final List<BuildingRoleLogin> logins;
   final VoidCallback onEdit;
   final VoidCallback onEditLicenses;
@@ -13,6 +14,7 @@ class BuildingDetailsDialog extends StatelessWidget {
   const BuildingDetailsDialog({
     super.key,
     required this.building,
+    this.propertyName = '',
     required this.logins,
     required this.onEdit,
     required this.onEditLicenses,
@@ -107,8 +109,8 @@ class BuildingDetailsDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     _detailRow('Building ID', building.id, textPrimary, textSecondary),
-                    if (building.propertyId.isNotEmpty)
-                      _detailRow('Property ID', building.propertyId, textPrimary, textSecondary),
+                    if (propertyName.trim().isNotEmpty)
+                      _detailRow('Property', propertyName.trim(), textPrimary, textSecondary),
                     if (building.tenantId != null && building.tenantId!.isNotEmpty)
                       _detailRow('Tenant ID', building.tenantId!, textPrimary, textSecondary),
                     _detailRow('Address', building.address.isEmpty ? '—' : building.address, textPrimary, textSecondary),

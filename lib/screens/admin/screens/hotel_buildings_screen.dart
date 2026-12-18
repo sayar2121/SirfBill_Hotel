@@ -22,6 +22,7 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   String _defaultPropertyId = '';
+  String _defaultPropertyName = '';
   String _searchQuery = '';
   String _statusFilter = 'All';
 
@@ -42,14 +43,15 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
     _defaultPropertyId = propId;
 
     try {
-      final items = propId.isNotEmpty
-          ? await HotelBuildingService.fetchBuildings(propertyId: propId)
-          : <HotelBuilding>[];
+      final result = propId.isNotEmpty
+          ? await HotelBuildingService.fetchBuildingsWithProperty(propertyId: propId)
+          : (propertyName: '', buildings: <HotelBuilding>[]);
       if (!mounted) return;
       setState(() {
+        _defaultPropertyName = result.propertyName;
         _buildings
           ..clear()
-          ..addAll(items);
+          ..addAll(result.buildings);
         _isLoading = false;
       });
     } catch (e) {
@@ -86,6 +88,7 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
       barrierDismissible: false,
       builder: (ctx) => BuildingFormDialog(
         defaultPropertyId: _defaultPropertyId,
+        defaultPropertyName: _defaultPropertyName,
         onCreated: (result) {
           setState(() {
             _buildings.insert(0, result.building);
@@ -123,6 +126,7 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
       builder: (ctx) => BuildingFormDialog(
         existing: building,
         defaultPropertyId: _defaultPropertyId,
+        defaultPropertyName: _defaultPropertyName,
         onUpdated: (updated) {
           setState(() {
             for (var i = 0; i < _buildings.length; i++) {
@@ -219,6 +223,7 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
       context: context,
       builder: (_) => BuildingDetailsDialog(
         building: building,
+        propertyName: _defaultPropertyName,
         logins: _sessionLogins[building.id] ?? const <BuildingRoleLogin>[],
         onEdit: () => _openEditBuilding(building),
         onEditLicenses: () => _openLicensesDialog(building),
@@ -254,27 +259,11 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
           _buildSearchAndFilter(cardBg, borderColor, textPrimary, textSecondary),
           const SizedBox(height: 16),
           if (_isLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
           else if (_errorMessage != null && _buildings.isEmpty)
-            BuildingErrorState(
-              errorMessage: _errorMessage!,
-              cardBg: cardBg,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-              onRetry: _loadInitial,
-              onCreate: _openCreateBuilding,
-            )
+            BuildingErrorState(errorMessage: _errorMessage!, cardBg: cardBg, textPrimary: textPrimary, textSecondary: textSecondary, onRetry: _loadInitial, onCreate: _openCreateBuilding)
           else if (filtered.isEmpty)
-            BuildingEmptyState(
-              hasAnyBuildings: _buildings.isNotEmpty,
-              cardBg: cardBg,
-              borderColor: borderColor,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            )
+            BuildingEmptyState(hasAnyBuildings: _buildings.isNotEmpty, cardBg: cardBg, borderColor: borderColor, textPrimary: textPrimary, textSecondary: textSecondary)
           else
             LayoutBuilder(
               builder: (context, constraints) {

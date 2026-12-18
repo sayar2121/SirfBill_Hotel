@@ -34,21 +34,35 @@ class HotelBuildingService {
   }
 
   /// GET /api/hotel/properties/{property_id}/full-details
-  static Future<List<HotelBuilding>> fetchBuildings({required String propertyId}) async {
-    if (propertyId.trim().isEmpty) return const [];
+  static Future<({String propertyName, List<HotelBuilding> buildings})> fetchBuildingsWithProperty({
+    required String propertyId,
+  }) async {
+    if (propertyId.trim().isEmpty) {
+      return (propertyName: '', buildings: const <HotelBuilding>[]);
+    }
     final res = await _dio.get('/api/hotel/properties/$propertyId/full-details');
     final data = res.data;
     if (data is Map<String, dynamic>) {
+      final propMap = data['property'];
+      final propName = propMap is Map ? (propMap['name']?.toString() ?? '') : '';
       final rawList = data['buildings'];
       if (rawList is List) {
         final buildings = rawList
             .whereType<Map<String, dynamic>>()
             .map((e) => HotelBuilding.fromJson(e, fallbackPropertyId: propertyId))
             .toList();
-        return Future.wait(buildings.map(_mergeCachedLogins));
+        final merged = await Future.wait(buildings.map(_mergeCachedLogins));
+        return (propertyName: propName, buildings: merged);
       }
+      return (propertyName: propName, buildings: const <HotelBuilding>[]);
     }
-    return const [];
+    return (propertyName: '', buildings: const <HotelBuilding>[]);
+  }
+
+  /// GET /api/hotel/properties/{property_id}/full-details
+  static Future<List<HotelBuilding>> fetchBuildings({required String propertyId}) async {
+    final result = await fetchBuildingsWithProperty(propertyId: propertyId);
+    return result.buildings;
   }
 
   static Future<void> saveBuildingLogins(

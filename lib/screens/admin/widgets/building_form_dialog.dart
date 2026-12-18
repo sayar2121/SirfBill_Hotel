@@ -9,6 +9,7 @@ import 'building_amenities_picker.dart';
 class BuildingFormDialog extends StatefulWidget {
   final HotelBuilding? existing;
   final String defaultPropertyId;
+  final String defaultPropertyName;
   final ValueChanged<CreateBuildingResult>? onCreated;
   final ValueChanged<HotelBuilding>? onUpdated;
 
@@ -16,6 +17,7 @@ class BuildingFormDialog extends StatefulWidget {
     super.key,
     this.existing,
     required this.defaultPropertyId,
+    this.defaultPropertyName = '',
     this.onCreated,
     this.onUpdated,
   });
@@ -27,7 +29,7 @@ class BuildingFormDialog extends StatefulWidget {
 class _BuildingFormDialogState extends State<BuildingFormDialog> {
   final _formKey = GlobalKey<FormState>();
 
-  late final TextEditingController _propertyIdCtrl;
+  late final String _effectivePropertyId;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _codeCtrl;
   late final TextEditingController _floorsCtrl;
@@ -58,9 +60,7 @@ class _BuildingFormDialogState extends State<BuildingFormDialog> {
   void initState() {
     super.initState();
     final b = widget.existing;
-    _propertyIdCtrl = TextEditingController(
-      text: b?.propertyId.isNotEmpty == true ? b!.propertyId : widget.defaultPropertyId,
-    );
+    _effectivePropertyId = b?.propertyId.isNotEmpty == true ? b!.propertyId : widget.defaultPropertyId;
     _nameCtrl = TextEditingController(text: b?.name ?? '');
     _codeCtrl = TextEditingController(text: b?.code ?? '');
     _floorsCtrl = TextEditingController(text: '${b?.totalFloors ?? 1}');
@@ -83,7 +83,6 @@ class _BuildingFormDialogState extends State<BuildingFormDialog> {
 
   @override
   void dispose() {
-    _propertyIdCtrl.dispose();
     _nameCtrl.dispose();
     _codeCtrl.dispose();
     _floorsCtrl.dispose();
@@ -135,7 +134,7 @@ class _BuildingFormDialogState extends State<BuildingFormDialog> {
       if (widget.existing == null) {
         final payload = <String, dynamic>{
           'name': _nameCtrl.text.trim(),
-          'property_id': _nullIfEmpty(_propertyIdCtrl.text),
+          'property_id': _nullIfEmpty(_effectivePropertyId),
           'total_floors': totalFloors,
           'address': _nullIfEmpty(_addressCtrl.text),
           'description': _nullIfEmpty(_descCtrl.text),
@@ -243,11 +242,28 @@ class _BuildingFormDialogState extends State<BuildingFormDialog> {
                         ),
                         const SizedBox(height: 14),
                       ],
-                      if (!isEdit) ...[
-                        _field(
-                          controller: _propertyIdCtrl,
-                          label: 'Property ID (optional if user has outlet_id)',
-                          hint: 'UUID of the hotel property',
+                      if (widget.defaultPropertyName.trim().isNotEmpty) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: borderColor),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.apartment_rounded, size: 17, color: textSecondary),
+                              const SizedBox(width: 8),
+                              Text('Property: ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textSecondary)),
+                              Expanded(
+                                child: Text(
+                                  widget.defaultPropertyName.trim(),
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textPrimary),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 12),
                       ],
