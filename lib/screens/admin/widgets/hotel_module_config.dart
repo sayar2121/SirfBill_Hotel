@@ -25,14 +25,12 @@ const List<ModuleNavItem> hotelModuleNavItems = [
   ModuleNavItem('15', 'Direct Booking', Icons.language_rounded),
   ModuleNavItem('16', 'Maintenance', Icons.build_rounded),
   ModuleNavItem('17', 'Reports & Analytics', Icons.bar_chart_rounded),
-  ModuleNavItem('18', 'Settings & Admin', Icons.settings_rounded),
-  ModuleNavItem('19', 'Subscription', Icons.workspace_premium_rounded),
-  ModuleNavItem('20', 'Buildings', Icons.domain_rounded),
-  ModuleNavItem('21', 'Floor Management', Icons.layers_rounded),
-  ModuleNavItem('22', 'Room Categories', Icons.category_rounded),
-  ModuleNavItem('23', 'Room Management', Icons.meeting_room_rounded),
-  ModuleNavItem('24', 'Hardware Store', Icons.devices_other_rounded),
-  ModuleNavItem('25', 'Attendance', Icons.badge_rounded),
+  ModuleNavItem('18', 'Buildings', Icons.domain_rounded),
+  ModuleNavItem('19', 'Floor Management', Icons.layers_rounded),
+  ModuleNavItem('20', 'Room Categories', Icons.category_rounded),
+  ModuleNavItem('21', 'Room Management', Icons.meeting_room_rounded),
+  ModuleNavItem('22', 'Hardware Store', Icons.devices_other_rounded),
+  ModuleNavItem('23', 'Attendance', Icons.badge_rounded),
 ];
 
 const List<String> hotelSettingsSubLabels = [
@@ -74,11 +72,12 @@ int? hotelIndexForTab(String? tab) {
     'booking-engine' => 14,
     'maintenance' => 15,
     'reports' => 16,
-    'settings' => 17,
-    'subscription' => 18,
-    'buildings' => 19,
-    'floors' => 20,
-    'room-categories' => 21,
+    'buildings' => 17,
+    'floors' => 18,
+    'room-categories' => 19,
+    'room-management' => 20,
+    'hardware-store' => 21,
+    'attendance' => 22,
     _ => null,
   };
 }
@@ -102,14 +101,12 @@ String hotelTabForIndex(int index) {
     14 => 'booking-engine',
     15 => 'maintenance',
     16 => 'reports',
-    17 => 'settings',
-    18 => 'subscription',
-    19 => 'buildings',
-    20 => 'floors',
-    21 => 'room-categories',
-    22 => 'room-management',
-    23 => 'hardware-store',
-    24 => 'attendance',
+    17 => 'buildings',
+    18 => 'floors',
+    19 => 'room-categories',
+    20 => 'room-management',
+    21 => 'hardware-store',
+    22 => 'attendance',
     _ => 'overview',
   };
 }
@@ -161,8 +158,8 @@ int hotelDefaultModuleIndexForRole(HotelRole role) {
 
 List<int> hotelAllowedModuleIndicesForRole(HotelRole role) {
   return switch (role) {
-    HotelRole.admin => const [0, 19, 20, 21, 22, 23, 24, 16, 17, 18],
-    HotelRole.reception => const [2, 1, 3, 20, 21, 4, 7, 8],
+    HotelRole.admin => const [0, 17, 18, 19, 20, 21, 22, 16],
+    HotelRole.reception => const [2, 1, 3, 18, 19, 4, 7, 8],
     HotelRole.housekeeping => const [3, 5, 15],
     HotelRole.restaurantPos => const [6, 7],
     HotelRole.accounts => const [0, 11, 16],
