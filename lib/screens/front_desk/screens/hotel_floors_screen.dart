@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/responsive_detail_panel.dart';
+import '../../../widgets/search_and_filter_bar.dart';
 import '../../admin/models/hotel_building_model.dart';
 import '../models/hotel_floor_model.dart';
 import '../services/hotel_floor_room_service.dart';
@@ -306,14 +307,13 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
             isDark: isDark,
           ),
           const SizedBox(height: 16),
-          FloorSearchAndFilter(
+          SearchAndFilterBar(
+            searchHint: 'Search floor name or number...',
             onSearchChanged: (v) => setState(() => _searchQuery = v),
-            statusFilter: _statusFilter,
+            filters: const ['All', 'Active', 'Inactive'],
+            selectedFilter: _statusFilter,
             onFilterChanged: (f) => setState(() => _statusFilter = f),
-            cardBg: cardBg,
-            borderColor: borderColor,
-            textPrimary: textPrimary,
-            textSecondary: textSecondary,
+            cardBg: cardBg, borderColor: borderColor, textPrimary: textPrimary, textSecondary: textSecondary,
           ),
           const SizedBox(height: 16),
           if (_isLoading || _isLoadingFloors)

@@ -17,7 +17,7 @@ import '../../front_desk/screens/hotel_guest_crm_screen.dart';
 import '../../housekeeping/screens/hotel_housekeeping_screen.dart';
 import '../../restaurant_pos/screens/hotel_pos_integration_screen.dart';
 import '../../front_desk/screens/hotel_pricing_rules_screen.dart';
-import '../../front_desk/screens/hotel_property_setup_screen.dart';
+import '../screens/hotel_property_details_screen.dart';
 import '../../accounts/screens/hotel_accounts_screen.dart';
 import '../../banquet/screens/hotel_banquet_screen.dart';
 import '../widgets/admin_subscription_tab.dart';
@@ -249,12 +249,9 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                         2 => const HotelRoomAmenitiesScreen(),
                         3 => const HotelRoomConfigScreen(),
                         4 => const HotelPricingRulesScreen(),
-                        5 => const HotelPropertySetupScreen(
-                            key: ValueKey('prop'), initialSection: 0),
-                        6 => const HotelPropertySetupScreen(
-                            key: ValueKey('bldg'), initialSection: 1),
-                        7 => const HotelPropertySetupScreen(
-                            key: ValueKey('floor'), initialSection: 2),
+                        5 => const HotelPropertyDetailsScreen(key: ValueKey('prop')),
+                        6 => const HotelBuildingsScreen(key: ValueKey('bldg')),
+                        7 => const HotelFloorsScreen(key: ValueKey('floor')),
                         _ => const HotelRoomsScreen(),
                       },
                     4 => const HotelGuestCrmScreen(),

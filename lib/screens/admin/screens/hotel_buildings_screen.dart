@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/responsive_detail_panel.dart';
+import '../../../widgets/search_and_filter_bar.dart';
 import '../models/hotel_building_model.dart';
 import '../services/hotel_building_service.dart';
 import '../widgets/building_department_users_dialog.dart';
@@ -266,7 +267,17 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
           const SizedBox(height: 16),
           _buildKpiStrip(activeCount, mainCount, totalFloors, cardBg, borderColor, textPrimary, textSecondary, isDark),
           const SizedBox(height: 16),
-          _buildSearchAndFilter(cardBg, borderColor, textPrimary, textSecondary),
+          SearchAndFilterBar(
+            searchHint: 'Search by name, code, GST, address...',
+            onSearchChanged: (v) => setState(() => _searchQuery = v),
+            filters: const ['All', 'Active', 'Inactive', 'Main'],
+            selectedFilter: _statusFilter,
+            onFilterChanged: (f) => setState(() => _statusFilter = f),
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
+            textSecondary: textSecondary,
+          ),
           const SizedBox(height: 16),
           if (_isLoading)
             const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
@@ -435,59 +446,6 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
               ),
             );
           }).toList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildSearchAndFilter(Color cardBg, Color borderColor, Color textPrimary, Color textSecondary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final narrow = constraints.maxWidth < 600;
-        final searchField = TextField(
-          onChanged: (v) => setState(() => _searchQuery = v),
-          style: TextStyle(color: textPrimary, fontSize: 13),
-          decoration: InputDecoration(
-            hintText: 'Search by name, code, GST, address...',
-            hintStyle: TextStyle(color: textSecondary),
-            prefixIcon: Icon(Icons.search_rounded, size: 20, color: textSecondary),
-            filled: true,
-            fillColor: cardBg,
-            isDense: true,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-          ),
-        );
-
-        final filterChips = Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: ['All', 'Active', 'Inactive', 'Main'].map((f) {
-            final sel = _statusFilter == f;
-            return ChoiceChip(
-              label: Text(f),
-              selected: sel,
-              onSelected: (_) => setState(() => _statusFilter = f),
-              selectedColor: const Color(0xFF1E3A8A),
-              labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: sel ? Colors.white : textPrimary),
-              backgroundColor: cardBg,
-              side: BorderSide(color: sel ? const Color(0xFF1E3A8A) : borderColor),
-            );
-          }).toList(),
-        );
-
-        if (narrow) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [searchField, const SizedBox(height: 10), filterChips],
-          );
-        }
-        return Row(
-          children: [
-            SizedBox(width: 320, child: searchField),
-            const SizedBox(width: 14),
-            Expanded(child: Align(alignment: Alignment.centerRight, child: filterChips)),
-          ],
         );
       },
     );
