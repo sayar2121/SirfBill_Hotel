@@ -27,7 +27,6 @@ import '../widgets/hotel_sidebar_tiles.dart';
 import 'hotel_remaining_modules.dart';
 import 'hotel_buildings_screen.dart';
 import 'hotel_room_categories_screen.dart';
-import 'hotel_room_management_screen.dart';
 import 'hotel_settings_screen.dart';
 import '../../front_desk/screens/hotel_reservation_dashboard_screen.dart';
 import '../../front_desk/screens/hotel_reservation_screen.dart';
@@ -219,7 +218,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                     19 => const HotelBuildingsScreen(),
                     20 => const HotelFloorsScreen(),
                     21 => const HotelRoomCategoriesScreen(),
-                    22 => const HotelRoomManagementScreen(),
+                    22 => const HotelRoomsScreen(),
                     _ => const HotelDashboardOverview(),
                   },
                 ),

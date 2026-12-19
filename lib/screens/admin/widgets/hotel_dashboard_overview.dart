@@ -19,7 +19,18 @@ class HotelDashboardOverview extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (dashState.isLoading) const LinearProgressIndicator(minHeight: 2),
-          _sectionTitle('Room Status Overview', isDark),
+          Row(
+            children: [
+              Expanded(child: _sectionTitle('Room Status Overview', isDark)),
+              OutlinedButton.icon(
+                onPressed: dashState.isLoading
+                    ? null
+                    : () => ref.read(hotelDashboardProvider.notifier).loadOverview(),
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('Refresh'),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           _buildKpiWrap([
             _KpiData('Total Rooms', '${d.totalRooms}', Icons.hotel_rounded, const Color(0xFF1E3A8A)),
