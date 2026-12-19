@@ -27,6 +27,9 @@ import '../widgets/hotel_sidebar_tiles.dart';
 import 'hotel_remaining_modules.dart';
 import 'hotel_buildings_screen.dart';
 import 'hotel_room_categories_screen.dart';
+import 'hotel_room_management_screen.dart';
+import '../widgets/admin_hardware_store_tab.dart';
+import '../widgets/admin_attendance_tab.dart';
 import 'hotel_settings_screen.dart';
 import '../../front_desk/screens/hotel_reservation_dashboard_screen.dart';
 import '../../front_desk/screens/hotel_reservation_screen.dart';
@@ -65,6 +68,8 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
   bool _settingsExpanded = true;
 
   int _roomsSubIndex = 0;
+
+  bool _initializedFromUrl = false;
   bool _isSidebarExpanded = true;
   DateTime _currentTime = DateTime.now();
   Timer? _timer;
@@ -80,6 +85,69 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _currentTime = DateTime.now());
     });
+    // Initialize sub-tabs from URL after first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _initializeSubTabsFromUrl();
+    });
+  }
+
+  void _initializeSubTabsFromUrl() {
+    if (_initializedFromUrl) return;
+    final uri = GoRouterState.of(context).uri;
+    final tab = uri.queryParameters['tab'];
+    final subTab = uri.queryParameters['subTab'];
+
+    if (tab != null && subTab != null) {
+      setState(() {
+        switch (tab) {
+          case 'reservations':
+            _reservationSubIndex = _reservationSubIndexFromString(subTab);
+            _reservationsExpanded = true;
+            break;
+          case 'rooms':
+            _roomsSubIndex = _roomsSubIndexFromString(subTab);
+            _roomsExpanded = true;
+            break;
+          case 'settings':
+            _settingsSubIndex = _settingsSubIndexFromString(subTab);
+            _settingsExpanded = true;
+            break;
+        }
+      });
+    }
+    _initializedFromUrl = true;
+  }
+
+  int _reservationSubIndexFromString(String subTab) {
+    return switch (subTab) {
+      'all-bookings' => 0,
+      'new-reservation' => 1,
+      'room-calendar' => 2,
+      'dashboard' => 3,
+      _ => 3,
+    };
+  }
+
+  int _roomsSubIndexFromString(String subTab) {
+    return switch (subTab) {
+      'all-rooms' => 0,
+      'room-calendar' => 1,
+      'room-amenities' => 2,
+      'room-configuration' => 3,
+      'pricing-rules' => 4,
+      'property-details' => 5,
+      'building-management' => 6,
+      'floor-management' => 7,
+      _ => 0,
+    };
+  }
+
+  int _settingsSubIndexFromString(String subTab) {
+    final index = hotelSettingsSubLabels.indexWhere(
+      (label) =>
+          label.toLowerCase().replaceAll(' ', '-').replaceAll('/', '-') == subTab,
+    );
+    return index >= 0 ? index : 0;
   }
 
   Future<void> _restoreSavedRole() async {
@@ -218,7 +286,21 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                     19 => const HotelBuildingsScreen(),
                     20 => const HotelFloorsScreen(),
                     21 => const HotelRoomCategoriesScreen(),
-                    22 => const HotelRoomsScreen(),
+                    22 => const HotelRoomManagementScreen(),
+                    23 => AdminHardwareStoreTab(
+                        isDark: isDark,
+                        cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                        textColor: isDark ? Colors.white : const Color(0xFF0F172A),
+                        subtitleColor: const Color(0xFF64748B),
+                      ),
+                    24 => AdminAttendanceTab(
+                        isDark: isDark,
+                        cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                        textColor: isDark ? Colors.white : const Color(0xFF0F172A),
+                        subtitleColor: const Color(0xFF64748B),
+                      ),
                     _ => const HotelDashboardOverview(),
                   },
                 ),
@@ -301,7 +383,16 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                               }
                             });
                             final base = GoRouterState.of(context).matchedLocation;
-                            context.go('$base?tab=${hotelTabForIndex(index)}');
+                            String url = '$base?tab=${hotelTabForIndex(index)}';
+                            // Include current sub-tab for modules that have them
+                            if (index == 1) {
+                              url += '&subTab=${hotelSubTabForReservation(_reservationSubIndex)}';
+                            } else if (index == 3) {
+                              url += '&subTab=${hotelSubTabForRooms(_roomsSubIndex)}';
+                            } else if (index == 17) {
+                              url += '&subTab=${hotelSubTabForSettings(_settingsSubIndex)}';
+                            }
+                            context.go(url);
                             if (!isDesktop) Navigator.of(context).pop();
                           },
                         ),
@@ -312,25 +403,29 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                             child: Column(
                               children: [
                                 _subMenuTile(
-                                    'Dashboard',
-                                    _reservationSubIndex == 3,
-                                    () => setState(
-                                        () => _reservationSubIndex = 3)),
+                                  label: 'Dashboard',
+                                  active: _reservationSubIndex == 3,
+                                  onTap: () => setState(() => _reservationSubIndex = 3),
+                                  subTab: hotelSubTabForReservation(3),
+                                ),
                                 _subMenuTile(
-                                    'All Bookings',
-                                    _reservationSubIndex == 0,
-                                    () => setState(
-                                        () => _reservationSubIndex = 0)),
+                                  label: 'All Bookings',
+                                  active: _reservationSubIndex == 0,
+                                  onTap: () => setState(() => _reservationSubIndex = 0),
+                                  subTab: hotelSubTabForReservation(0),
+                                ),
                                 _subMenuTile(
-                                    'New Reservation',
-                                    _reservationSubIndex == 1,
-                                    () => setState(
-                                        () => _reservationSubIndex = 1)),
+                                  label: 'New Reservation',
+                                  active: _reservationSubIndex == 1,
+                                  onTap: () => setState(() => _reservationSubIndex = 1),
+                                  subTab: hotelSubTabForReservation(1),
+                                ),
                                 _subMenuTile(
-                                    'Room Calendar',
-                                    _reservationSubIndex == 2,
-                                    () => setState(
-                                        () => _reservationSubIndex = 2)),
+                                  label: 'Room Calendar',
+                                  active: _reservationSubIndex == 2,
+                                  onTap: () => setState(() => _reservationSubIndex = 2),
+                                  subTab: hotelSubTabForReservation(2),
+                                ),
                               ],
                             ),
                           ),
@@ -341,35 +436,53 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                             child: Column(
                               children: [
                                 _subMenuTile(
-                                    'Property Details',
-                                    _roomsSubIndex == 5,
-                                    () => setState(() => _roomsSubIndex = 5)),
+                                  label: 'Property Details',
+                                  active: _roomsSubIndex == 5,
+                                  onTap: () => setState(() => _roomsSubIndex = 5),
+                                  subTab: hotelSubTabForRooms(5),
+                                ),
                                 _subMenuTile(
-                                    'Building Management',
-                                    _roomsSubIndex == 6,
-                                    () => setState(() => _roomsSubIndex = 6)),
+                                  label: 'Building Management',
+                                  active: _roomsSubIndex == 6,
+                                  onTap: () => setState(() => _roomsSubIndex = 6),
+                                  subTab: hotelSubTabForRooms(6),
+                                ),
                                 _subMenuTile(
-                                    'Floor Management',
-                                    _roomsSubIndex == 7,
-                                    () => setState(() => _roomsSubIndex = 7)),
-                                _subMenuTile('All Rooms', _roomsSubIndex == 0,
-                                    () => setState(() => _roomsSubIndex = 0)),
+                                  label: 'Floor Management',
+                                  active: _roomsSubIndex == 7,
+                                  onTap: () => setState(() => _roomsSubIndex = 7),
+                                  subTab: hotelSubTabForRooms(7),
+                                ),
                                 _subMenuTile(
-                                    'Room Calendar',
-                                    _roomsSubIndex == 1,
-                                    () => setState(() => _roomsSubIndex = 1)),
+                                  label: 'All Rooms',
+                                  active: _roomsSubIndex == 0,
+                                  onTap: () => setState(() => _roomsSubIndex = 0),
+                                  subTab: hotelSubTabForRooms(0),
+                                ),
                                 _subMenuTile(
-                                    'Room Amenities',
-                                    _roomsSubIndex == 2,
-                                    () => setState(() => _roomsSubIndex = 2)),
+                                  label: 'Room Calendar',
+                                  active: _roomsSubIndex == 1,
+                                  onTap: () => setState(() => _roomsSubIndex = 1),
+                                  subTab: hotelSubTabForRooms(1),
+                                ),
                                 _subMenuTile(
-                                    'Room Configuration',
-                                    _roomsSubIndex == 3,
-                                    () => setState(() => _roomsSubIndex = 3)),
+                                  label: 'Room Amenities',
+                                  active: _roomsSubIndex == 2,
+                                  onTap: () => setState(() => _roomsSubIndex = 2),
+                                  subTab: hotelSubTabForRooms(2),
+                                ),
                                 _subMenuTile(
-                                    'Pricing Rules',
-                                    _roomsSubIndex == 4,
-                                    () => setState(() => _roomsSubIndex = 4)),
+                                  label: 'Room Configuration',
+                                  active: _roomsSubIndex == 3,
+                                  onTap: () => setState(() => _roomsSubIndex = 3),
+                                  subTab: hotelSubTabForRooms(3),
+                                ),
+                                _subMenuTile(
+                                  label: 'Pricing Rules',
+                                  active: _roomsSubIndex == 4,
+                                  onTap: () => setState(() => _roomsSubIndex = 4),
+                                  subTab: hotelSubTabForRooms(4),
+                                ),
                               ],
                             ),
                           ),
@@ -381,9 +494,10 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                               children: List.generate(
                                 hotelSettingsSubLabels.length,
                                 (i) => _subMenuTile(
-                                  hotelSettingsSubLabels[i],
-                                  _settingsSubIndex == i,
-                                  () => setState(() => _settingsSubIndex = i),
+                                  label: hotelSettingsSubLabels[i],
+                                  active: _settingsSubIndex == i,
+                                  onTap: () => setState(() => _settingsSubIndex = i),
+                                  subTab: hotelSubTabForSettings(i),
                                 ),
                               ),
                             ),
@@ -438,8 +552,26 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
     );
   }
 
-  Widget _subMenuTile(String label, bool active, VoidCallback onTap) {
-    return HotelSubMenuTile(label: label, active: active, onTap: onTap);
+  Widget _subMenuTile({
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+    String? subTab,
+  }) {
+    return HotelSubMenuTile(
+      label: label,
+      active: active,
+      onTap: () {
+        onTap();
+        if (subTab != null) {
+          final base = GoRouterState.of(context).matchedLocation;
+          final tab = GoRouterState.of(context).uri.queryParameters['tab'];
+          if (tab != null) {
+            context.go('$base?tab=$tab&subTab=$subTab');
+          }
+        }
+      },
+    );
   }
 
   Widget _sidebarTile({

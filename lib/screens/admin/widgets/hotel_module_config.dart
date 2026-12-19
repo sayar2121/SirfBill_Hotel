@@ -31,6 +31,8 @@ const List<ModuleNavItem> hotelModuleNavItems = [
   ModuleNavItem('21', 'Floor Management', Icons.layers_rounded),
   ModuleNavItem('22', 'Room Categories', Icons.category_rounded),
   ModuleNavItem('23', 'Room Management', Icons.meeting_room_rounded),
+  ModuleNavItem('24', 'Hardware Store', Icons.devices_other_rounded),
+  ModuleNavItem('25', 'Attendance', Icons.badge_rounded),
 ];
 
 const List<String> hotelSettingsSubLabels = [
@@ -105,8 +107,45 @@ String hotelTabForIndex(int index) {
     19 => 'buildings',
     20 => 'floors',
     21 => 'room-categories',
+    22 => 'room-management',
+    23 => 'hardware-store',
+    24 => 'attendance',
     _ => 'overview',
   };
+}
+
+String hotelSubTabForReservation(int subIndex) {
+  return switch (subIndex) {
+    0 => 'all-bookings',
+    1 => 'new-reservation',
+    2 => 'room-calendar',
+    3 => 'dashboard',
+    _ => 'dashboard',
+  };
+}
+
+String hotelSubTabForRooms(int subIndex) {
+  return switch (subIndex) {
+    0 => 'all-rooms',
+    1 => 'room-calendar',
+    2 => 'room-amenities',
+    3 => 'room-configuration',
+    4 => 'pricing-rules',
+    5 => 'property-details',
+    6 => 'building-management',
+    7 => 'floor-management',
+    _ => 'all-rooms',
+  };
+}
+
+String hotelSubTabForSettings(int subIndex) {
+  if (subIndex >= 0 && subIndex < hotelSettingsSubLabels.length) {
+    return hotelSettingsSubLabels[subIndex]
+        .toLowerCase()
+        .replaceAll(' ', '-')
+        .replaceAll('/', '-');
+  }
+  return 'profile';
 }
 
 int hotelDefaultModuleIndexForRole(HotelRole role) {
@@ -122,7 +161,7 @@ int hotelDefaultModuleIndexForRole(HotelRole role) {
 
 List<int> hotelAllowedModuleIndicesForRole(HotelRole role) {
   return switch (role) {
-    HotelRole.admin => const [0, 19, 20, 21, 22, 16, 17, 18],
+    HotelRole.admin => const [0, 19, 20, 21, 22, 23, 24, 16, 17, 18],
     HotelRole.reception => const [2, 1, 3, 20, 21, 4, 7, 8],
     HotelRole.housekeeping => const [3, 5, 15],
     HotelRole.restaurantPos => const [6, 7],

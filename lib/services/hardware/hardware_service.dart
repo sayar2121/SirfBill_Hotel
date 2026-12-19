@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/api_client.dart';
 import '../../models/hardware_product_model.dart';
+import '../inventory_service.dart';
 
 class HardwareService {
   static Dio get _dio => ApiClient().dio;
@@ -39,12 +40,19 @@ class HardwareService {
         },
       );
 
+      debugPrint('Hardware API Response: status=${res.statusCode}, dataType=${res.data.runtimeType}, data=$res.data');
+
       if (res.statusCode == 200 && res.data != null) {
-        final List list = res.data is List ? res.data : (res.data['products'] ?? res.data['items'] ?? []);
+        final List list = res.data is List ? res.data : (res.data['products'] ?? res.data['items'] ?? res.data['data'] ?? []);
+        debugPrint('Parsed list length: ${list.length}');
+        if (list.isNotEmpty) {
+          debugPrint('First item keys: ${(list.first as Map).keys.toList()}');
+        }
         return list.map((json) => HardwareProduct.fromJson(Map<String, dynamic>.from(json))).toList();
       }
-    } catch (e) {
+    } catch (e, stack) {
       debugPrint('Error fetching hardware products: $e');
+      debugPrint('Stack: $stack');
     }
     return [];
   }
@@ -81,12 +89,15 @@ class HardwareService {
   /// 4. Admin: Create new hardware product
   static Future<HardwareProduct?> createProduct(Map<String, dynamic> data) async {
     try {
+      debugPrint('Create Product Request: $data');
       final res = await _dio.post('/api/hardware/products', data: data);
+      debugPrint('Create Product Response: status=${res.statusCode}, data=$res.data');
       if (res.statusCode == 200 || res.statusCode == 201) {
         return HardwareProduct.fromJson(Map<String, dynamic>.from(res.data));
       }
-    } catch (e) {
+    } catch (e, stack) {
       debugPrint('Error creating hardware product: $e');
+      debugPrint('Stack: $stack');
       rethrow;
     }
     return null;
@@ -95,12 +106,15 @@ class HardwareService {
   /// 5. Admin: Update hardware product
   static Future<HardwareProduct?> updateProduct(String productId, Map<String, dynamic> data) async {
     try {
+      debugPrint('Update Product Request (id=$productId): $data');
       final res = await _dio.patch('/api/hardware/products/$productId', data: data);
+      debugPrint('Update Product Response: status=${res.statusCode}, data=$res.data');
       if (res.statusCode == 200) {
         return HardwareProduct.fromJson(Map<String, dynamic>.from(res.data));
       }
-    } catch (e) {
+    } catch (e, stack) {
       debugPrint('Error updating hardware product: $e');
+      debugPrint('Stack: $stack');
       rethrow;
     }
     return null;
@@ -121,9 +135,11 @@ class HardwareService {
   static Future<bool> seedCatalog() async {
     try {
       final res = await _dio.post('/api/hardware/seed');
+      debugPrint('Seed Catalog Response: status=${res.statusCode}, data=$res.data');
       return res.statusCode == 200 || res.statusCode == 201;
-    } catch (e) {
+    } catch (e, stack) {
       debugPrint('Error seeding hardware catalog: $e');
+      debugPrint('Stack: $stack');
       return false;
     }
   }
@@ -149,6 +165,7 @@ class HardwareService {
             prefs.getString('assigned_outlet_id') ??
             '';
         if (outletId.isEmpty) {
+          outletId = await InventoryService.getShopId();
         }
       } catch (_) {}
 
