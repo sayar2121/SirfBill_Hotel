@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/hotel_floor_model.dart';
+import '../models/hotel_room_model.dart';
+import '../services/hotel_floor_room_service.dart';
 
 class HotelFloorCard extends StatelessWidget {
   final HotelFloorItem floor;
@@ -17,6 +19,12 @@ class HotelFloorCard extends StatelessWidget {
   final ValueChanged<bool>? onToggleActive;
   final ValueChanged<FloorRoomSummary>? onRoomTap;
 
+  // New params for integrated view
+  final List<FloorRoomSummary>? rooms;
+  final List<RoomCategoryOption>? categories;
+  final ValueChanged<HotelRoomItem>? onRoomCardTap;
+  final List<HotelRoomItem>? allRooms;
+
   const HotelFloorCard({
     super.key,
     required this.floor,
@@ -33,6 +41,10 @@ class HotelFloorCard extends StatelessWidget {
     this.onViewDetails,
     this.onToggleActive,
     this.onRoomTap,
+    this.rooms,
+    this.categories,
+    this.onRoomCardTap,
+    this.allRooms,
   });
 
   String _formatDate(String? iso) {
@@ -54,10 +66,16 @@ class HotelFloorCard extends StatelessWidget {
         ? floor.name
         : (floor.floorNumber == 0 ? 'Ground Floor' : 'Floor ${floor.floorNumber}');
     const maxPreviewRooms = 4;
-    final previewRooms = floor.rooms.take(maxPreviewRooms).toList();
-    final extraRoomsCount = floor.rooms.length > maxPreviewRooms
-        ? floor.rooms.length - maxPreviewRooms
+
+    // Use provided rooms if available (integrated view), otherwise use floor.rooms
+    final floorRooms = rooms ?? floor.rooms;
+    final previewRooms = floorRooms.take(maxPreviewRooms).toList();
+    final extraRoomsCount = floorRooms.length > maxPreviewRooms
+        ? floorRooms.length - maxPreviewRooms
         : 0;
+
+    // Check if we're in integrated mode (rooms param provided)
+    final isIntegrated = rooms != null;
 
     return InkWell(
       onTap: onViewDetails,
@@ -168,17 +186,73 @@ class HotelFloorCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _badge('${floor.roomsCount} Room(s)', const Color(0xFF0284C7)),
-              _badge(floor.isActive ? 'Active' : 'Inactive', floor.isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626)),
-              ...previewRooms.map((r) => _roomChip(r, isDark, borderColor, textPrimary)),
-              if (extraRoomsCount > 0)
-                _badge('+$extraRoomsCount more', textSecondary),
-            ],
-          ),
+          if (isIntegrated) ...[
+            // Integrated view: show room grid
+            if (floorRooms.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: borderColor, style: BorderStyle.solid),
+                ),
+                child: Column(
+                  children: [
+                    Icon(Icons.bed_outlined, size: 28, color: textSecondary.withValues(alpha: 0.5)),
+                    const SizedBox(height: 8),
+                    Text('No rooms on this floor', style: TextStyle(fontSize: 13, color: textSecondary)),
+                    const SizedBox(height: 12),
+                    if (onAddRoom != null)
+                      ElevatedButton.icon(
+                        onPressed: onAddRoom,
+                        icon: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text('Add First Room'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0F766E),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                  ],
+                ),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: floorRooms.map((roomSummary) {
+                  // Find full room details if available
+                  final fullRoom = allRooms?.where((r) => r.id == roomSummary.id).firstOrNull;
+                  final tapCallback = onRoomCardTap != null
+                      ? (fullRoom != null ? () => onRoomCardTap!(fullRoom) : null)
+                      : (onRoomTap != null ? () => onRoomTap!(roomSummary) : null);
+                  return _buildRoomChip(
+                    roomSummary,
+                    fullRoom,
+                    isDark,
+                    borderColor,
+                    textPrimary,
+                    textSecondary,
+                    onTap: tapCallback,
+                  );
+                }).toList(),
+              ),
+          ] else ...[
+            // Original preview mode
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _badge('${floor.roomsCount} Room(s)', const Color(0xFF0284C7)),
+                _badge(floor.isActive ? 'Active' : 'Inactive', floor.isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626)),
+                ...previewRooms.map((r) => _roomChip(r, isDark, borderColor, textPrimary)),
+                if (extraRoomsCount > 0)
+                  _badge('+$extraRoomsCount more', textSecondary),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           Divider(height: 1, color: borderColor),
           const SizedBox(height: 10),
@@ -269,6 +343,86 @@ class HotelFloorCard extends StatelessWidget {
       onTap: () => onRoomTap!(room),
       borderRadius: BorderRadius.circular(8),
       child: chip,
+    );
+  }
+
+  Widget _buildRoomChip(
+    FloorRoomSummary summary,
+    HotelRoomItem? fullRoom,
+    bool isDark,
+    Color borderColor,
+    Color textPrimary,
+    Color textSecondary, {
+    VoidCallback? onTap,
+  }) {
+    final status = (fullRoom?.status ?? summary.status).toLowerCase();
+    final statusColor = switch (status) {
+      'available' || 'clean' || 'inspected' => const Color(0xFF16A34A),
+      'occupied' => const Color(0xFF2563EB),
+      'dirty' => const Color(0xFFD97706),
+      'maintenance' => const Color(0xFFD97706),
+      _ => const Color(0xFFDC2626),
+    };
+    final categoryName = fullRoom?.categoryName ?? '';
+    final roomNumber = summary.roomNumber;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 120,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: statusColor.withValues(alpha: 0.5)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    roomNumber,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: textPrimary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            if (categoryName.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                categoryName,
+                style: TextStyle(fontSize: 10.5, color: textSecondary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                status.toUpperCase(),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: statusColor),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

@@ -473,20 +473,12 @@ class AuthService {
       final user = prefs.getString('saved_login_user_$roleKey') ?? '';
       final pass = prefs.getString('saved_login_pass_$roleKey') ?? '';
       if (user.isNotEmpty || pass.isNotEmpty) {
-        return {
-          'userId': user,
-          'password': pass,
-          'rememberMe': true,
-        };
+        return {'userId': user, 'password': pass, 'rememberMe': true};
       }
     }
 
     // STRICT ISOLATION: No fallback to other roles!
-    return {
-      'userId': '',
-      'password': '',
-      'rememberMe': false,
-    };
+    return {'userId': '', 'password': '', 'rememberMe': false};
   }
 
   static Future<void> clearRememberedCredentials(String roleName) async {
