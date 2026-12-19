@@ -30,6 +30,7 @@ const List<ModuleNavItem> hotelModuleNavItems = [
   ModuleNavItem('20', 'Buildings', Icons.domain_rounded),
   ModuleNavItem('21', 'Floor Management', Icons.layers_rounded),
   ModuleNavItem('22', 'Room Categories', Icons.category_rounded),
+  ModuleNavItem('23', 'Room Management', Icons.meeting_room_rounded),
 ];
 
 const List<String> hotelSettingsSubLabels = [
@@ -121,7 +122,7 @@ int hotelDefaultModuleIndexForRole(HotelRole role) {
 
 List<int> hotelAllowedModuleIndicesForRole(HotelRole role) {
   return switch (role) {
-    HotelRole.admin => const [0, 19, 20, 21, 16, 17, 18],
+    HotelRole.admin => const [0, 19, 20, 21, 22, 16, 17, 18],
     HotelRole.reception => const [2, 1, 3, 20, 21, 4, 7, 8],
     HotelRole.housekeeping => const [3, 5, 15],
     HotelRole.restaurantPos => const [6, 7],
