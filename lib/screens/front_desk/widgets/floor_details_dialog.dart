@@ -40,13 +40,11 @@ class FloorDetailsDialog extends StatelessWidget {
         ? floor.name
         : (floor.floorNumber == 0 ? 'Ground Floor' : 'Floor ${floor.floorNumber}');
 
-    return Dialog(
-      backgroundColor: cardBg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: borderColor)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620, maxHeight: 700),
+    return Material(
+      color: cardBg,
+      elevation: 16,
+      child: SafeArea(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
@@ -80,7 +78,7 @@ class FloorDetailsDialog extends StatelessWidget {
               ),
             ),
             Divider(height: 1, color: borderColor),
-            Flexible(
+            Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Column(

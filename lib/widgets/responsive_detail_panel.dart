@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Opens a right-side slide-over panel on desktop/web (`width >= 1024`)
-/// and a centered rounded dialog on mobile & tablet (`width < 1024`).
+/// Opens a global right-side sliding panel (`SlideTransition`) on every screen size
+/// (mobile, tablet, desktop, and web) with each card's own content widget.
 Future<T?> showResponsiveDetailPanel<T>({
   required BuildContext context,
   required Widget child,
@@ -9,30 +9,10 @@ Future<T?> showResponsiveDetailPanel<T>({
   double desktopWidth = 460,
   double dialogMaxWidth = 600,
 }) {
-  final width = MediaQuery.sizeOf(context).width;
-  final isDesktop = width >= 1024;
-
-  if (!isDesktop) {
-    return showDialog<T>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: barrierLabel,
-      builder: (_) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: dialogMaxWidth,
-            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
+  final screenWidth = MediaQuery.sizeOf(context).width;
+  final panelWidth = screenWidth < desktopWidth + 40
+      ? screenWidth * 0.94
+      : desktopWidth;
 
   return showGeneralDialog<T>(
     context: context,
@@ -43,10 +23,13 @@ Future<T?> showResponsiveDetailPanel<T>({
     pageBuilder: (_, __, ___) {
       return Align(
         alignment: Alignment.centerRight,
-        child: SizedBox(
-          width: desktopWidth,
-          height: double.infinity,
-          child: child,
+        child: Material(
+          color: Colors.transparent,
+          child: SizedBox(
+            width: panelWidth,
+            height: double.infinity,
+            child: child,
+          ),
         ),
       );
     },

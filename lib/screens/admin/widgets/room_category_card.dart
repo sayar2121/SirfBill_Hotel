@@ -232,13 +232,11 @@ class _RoomCategoryDetailsDialogState extends State<RoomCategoryDetailsDialog> {
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
-    return Dialog(
-      backgroundColor: cardBg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: borderColor)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620, maxHeight: 700),
+    return Material(
+      color: cardBg,
+      elevation: 16,
+      child: SafeArea(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
@@ -253,7 +251,7 @@ class _RoomCategoryDetailsDialogState extends State<RoomCategoryDetailsDialog> {
               ),
             ),
             Divider(height: 1, color: borderColor),
-            Flexible(
+            Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Column(

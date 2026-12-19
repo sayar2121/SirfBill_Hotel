@@ -33,16 +33,11 @@ class BuildingDetailsDialog extends StatelessWidget {
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final effectiveLogins = logins.isNotEmpty ? logins : building.logins;
 
-    return Dialog(
-      backgroundColor: cardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: borderColor),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640, maxHeight: 720),
+    return Material(
+      color: cardBg,
+      elevation: 16,
+      child: SafeArea(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
@@ -109,7 +104,7 @@ class BuildingDetailsDialog extends StatelessWidget {
               ),
             ),
             Divider(height: 1, color: borderColor),
-            Flexible(
+            Expanded(
               child: Scrollbar(
                 thumbVisibility: true,
                 child: SingleChildScrollView(
