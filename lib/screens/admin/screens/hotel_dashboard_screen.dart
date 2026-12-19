@@ -20,16 +20,15 @@ import '../../front_desk/screens/hotel_pricing_rules_screen.dart';
 import '../screens/hotel_property_details_screen.dart';
 import '../../accounts/screens/hotel_accounts_screen.dart';
 import '../../banquet/screens/hotel_banquet_screen.dart';
-import '../widgets/admin_subscription_tab.dart';
 import '../widgets/hotel_exit_dialog.dart';
 import '../widgets/hotel_module_config.dart';
 import '../widgets/hotel_sidebar_tiles.dart';
 import 'hotel_remaining_modules.dart';
 import 'hotel_buildings_screen.dart';
 import 'hotel_room_categories_screen.dart';
+import 'hotel_room_management_screen.dart';
 import '../widgets/admin_hardware_store_tab.dart';
 import '../widgets/admin_attendance_tab.dart';
-import 'hotel_settings_screen.dart';
 import '../../front_desk/screens/hotel_reservation_dashboard_screen.dart';
 import '../../front_desk/screens/hotel_reservation_screen.dart';
 import '../../front_desk/screens/hotel_room_amenities_screen.dart';
@@ -63,8 +62,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
   int _reservationSubIndex = 3;
   bool _reservationsExpanded = true;
   bool _roomsExpanded = true;
-  int _settingsSubIndex = 0;
-  bool _settingsExpanded = true;
 
   int _roomsSubIndex = 0;
 
@@ -107,10 +104,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
             _roomsSubIndex = _roomsSubIndexFromString(subTab);
             _roomsExpanded = true;
             break;
-          case 'settings':
-            _settingsSubIndex = _settingsSubIndexFromString(subTab);
-            _settingsExpanded = true;
-            break;
         }
       });
     }
@@ -139,14 +132,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
       'floor-management' => 7,
       _ => 0,
     };
-  }
-
-  int _settingsSubIndexFromString(String subTab) {
-    final index = hotelSettingsSubLabels.indexWhere(
-      (label) =>
-          label.toLowerCase().replaceAll(' ', '-').replaceAll('/', '-') == subTab,
-    );
-    return index >= 0 ? index : 0;
   }
 
   Future<void> _restoreSavedRole() async {
@@ -267,30 +252,18 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                     14 => const HotelDirectBookingScreen(),
                     15 => const HotelMaintenanceScreen(),
                     16 => const HotelReportsScreen(),
-                    17 => HotelSettingsScreen(
-                        key: ValueKey(_settingsSubIndex),
-                        initialSection: _settingsSubIndex),
-                    18 => AdminSubscriptionTab(
-                        isDark: isDark,
-                        cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
-                        borderColor:
-                            isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                        textColor:
-                            isDark ? Colors.white : const Color(0xFF0F172A),
-                        subtitleColor: const Color(0xFF64748B),
-                      ),
-                    19 => const HotelBuildingsScreen(),
-                    20 => const HotelFloorsScreen(),
-                    21 => const HotelRoomCategoriesScreen(),
-                    22 => const HotelRoomsScreen(),
-                    23 => AdminHardwareStoreTab(
+                    17 => const HotelBuildingsScreen(),
+                    18 => const HotelFloorsScreen(),
+                    19 => const HotelRoomCategoriesScreen(),
+                    20 => const HotelRoomManagementScreen(),
+                    21 => AdminHardwareStoreTab(
                         isDark: isDark,
                         cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
                         borderColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
                         textColor: isDark ? Colors.white : const Color(0xFF0F172A),
                         subtitleColor: const Color(0xFF64748B),
                       ),
-                    24 => AdminAttendanceTab(
+                    22 => AdminAttendanceTab(
                         isDark: isDark,
                         cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
                         borderColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
@@ -343,13 +316,11 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                           showText: showText,
                           color: isSelected ? _activeRole.color : textColor,
                           selectedBg: _activeRole.color.withValues(alpha: 0.12),
-                          trailing: (index == 1 || index == 3 || index == 17)
+                          trailing: (index == 1 || index == 3)
                               ? Icon(
                                   (index == 1
                                           ? _reservationsExpanded
-                                          : index == 3
-                                              ? _roomsExpanded
-                                              : _settingsExpanded)
+                                          : _roomsExpanded)
                                       ? Icons.keyboard_arrow_down_rounded
                                       : Icons.keyboard_arrow_right_rounded,
                                   size: 18,
@@ -362,8 +333,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                                 _reservationsExpanded = !_reservationsExpanded;
                               } else if (index == 3 && _selectedModuleIndex == 3) {
                                 _roomsExpanded = !_roomsExpanded;
-                              } else if (index == 17 && _selectedModuleIndex == 17) {
-                                _settingsExpanded = !_settingsExpanded;
                               } else {
                                 _selectedModuleIndex = index;
                                 if (index == 1) {
@@ -371,8 +340,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                                   _reservationsExpanded = true;
                                 } else if (index == 3) {
                                   _roomsExpanded = true;
-                                } else if (index == 17) {
-                                  _settingsExpanded = true;
                                 } else if (isDesktop) {
                                   _isSidebarExpanded = false;
                                 }
@@ -385,8 +352,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                               url += '&subTab=${hotelSubTabForReservation(_reservationSubIndex)}';
                             } else if (index == 3) {
                               url += '&subTab=${hotelSubTabForRooms(_roomsSubIndex)}';
-                            } else if (index == 17) {
-                              url += '&subTab=${hotelSubTabForSettings(_settingsSubIndex)}';
                             }
                             context.go(url);
                             if (!isDesktop) Navigator.of(context).pop();
@@ -438,18 +403,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                                   subTab: hotelSubTabForRooms(5),
                                 ),
                                 _subMenuTile(
-                                  label: 'Building Management',
-                                  active: _roomsSubIndex == 6,
-                                  onTap: () => setState(() => _roomsSubIndex = 6),
-                                  subTab: hotelSubTabForRooms(6),
-                                ),
-                                _subMenuTile(
-                                  label: 'Floor Management',
-                                  active: _roomsSubIndex == 7,
-                                  onTap: () => setState(() => _roomsSubIndex = 7),
-                                  subTab: hotelSubTabForRooms(7),
-                                ),
-                                _subMenuTile(
                                   label: 'All Rooms',
                                   active: _roomsSubIndex == 0,
                                   onTap: () => setState(() => _roomsSubIndex = 0),
@@ -480,22 +433,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                                   subTab: hotelSubTabForRooms(4),
                                 ),
                               ],
-                            ),
-                          ),
-                        if (index == 17 && isSelected && showText && _settingsExpanded)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                                left: 24, top: 2, bottom: 4),
-                            child: Column(
-                              children: List.generate(
-                                hotelSettingsSubLabels.length,
-                                (i) => _subMenuTile(
-                                  label: hotelSettingsSubLabels[i],
-                                  active: _settingsSubIndex == i,
-                                  onTap: () => setState(() => _settingsSubIndex = i),
-                                  subTab: hotelSubTabForSettings(i),
-                                ),
-                              ),
                             ),
                           ),
                       ],
