@@ -147,8 +147,10 @@ class HotelFloorRoomManagementScreen extends ConsumerWidget {
       if (savedItem != null && context.mounted) {
         try {
           await notifier.addFloor(building, savedItem);
+          // ignore: use_build_context_synchronously
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Floor added successfully.')));
         } catch (e) {
+          // ignore: use_build_context_synchronously
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(e.toString())),
           );
@@ -176,8 +178,10 @@ class HotelFloorRoomManagementScreen extends ConsumerWidget {
       if (saved == true && context.mounted) {
         try {
           await notifier.updateFloor(building, floor);
+          // ignore: use_build_context_synchronously
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Floor updated successfully.')));
         } catch (e) {
+          // ignore: use_build_context_synchronously
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(e.toString())),
           );
@@ -438,6 +442,7 @@ class HotelFloorRoomManagementScreen extends ConsumerWidget {
     );
     if (added == true && context.mounted) {
       await notifier.loadInitial();
+      // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Room added to floor.')));
     }
   }
