@@ -11,6 +11,7 @@ class RoomCategoryFormDialog extends StatefulWidget {
   final String propertyName;
   final List<HotelBuilding> buildings;
   final String? initialBuildingId;
+  final RoomCategoryItem? existing;
   final ValueChanged<RoomCategoryItem> onCreated;
 
   const RoomCategoryFormDialog({
@@ -20,6 +21,7 @@ class RoomCategoryFormDialog extends StatefulWidget {
     required this.propertyName,
     required this.buildings,
     this.initialBuildingId,
+    this.existing,
     required this.onCreated,
   });
 
@@ -36,7 +38,49 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
   final _stdOccCtrl = TextEditingController(text: '2');
   final _extraBedCtrl = TextEditingController(text: '0.00');
   final _quickAmenityCtrl = TextEditingController();
-  final _customAmenitiesCtrl = TextEditingController();
+
+  static const List<String> _defaultRoomAmenities = [
+    'Bed',
+    'Mattress',
+    'Pillow',
+    'Bedsheet',
+    'Blanket',
+    'Bedside Table',
+    'Wardrobe',
+    'Clothes Hangers',
+    'Dressing Mirror',
+    'Chair',
+    'Table',
+    'Curtains',
+    'Dustbin',
+    'Air Conditioner',
+    'Ceiling Fan',
+    'Television',
+    'TV Remote',
+    'Wi-Fi',
+    'Telephone',
+    'Electric Kettle',
+    'Tea Cups',
+    'Drinking Glasses',
+    'Bottled Water',
+    'Attached Bathroom',
+    'Western Toilet',
+    'Wash Basin',
+    'Shower',
+    'Hot Water',
+    'Bath Soap',
+    'Shampoo',
+    'Hand Wash',
+    'Toilet Paper',
+    'Bath Towel',
+    'Hand Towel',
+    'Bathroom Mirror',
+    'Toilet Brush',
+    'Room Slippers',
+    'Laundry Bag',
+    'Luggage Rack',
+    'Reading Light',
+  ];
 
   String? _selectedBuildingId;
   List<HotelAmenityItem> _availableAmenities = const [];
@@ -51,7 +95,15 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
   @override
   void initState() {
     super.initState();
-    _selectedBuildingId = widget.initialBuildingId;
+    _selectedBuildingId = widget.existing?.buildingId ?? widget.initialBuildingId;
+    final ex = widget.existing;
+    if (ex != null) {
+      _nameCtrl.text = ex.name;
+      _basePriceCtrl.text = ex.basePrice.toStringAsFixed(0);
+      _stdOccCtrl.text = ex.standardOccupancy.toString();
+      _extraBedCtrl.text = ex.extraBedCharge.toStringAsFixed(0);
+      _selectedAmenities.addAll(ex.amenities);
+    }
     if (widget.propertyId.trim().isNotEmpty) {
       _loadAmenities();
     }
@@ -66,7 +118,6 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
     _stdOccCtrl.dispose();
     _extraBedCtrl.dispose();
     _quickAmenityCtrl.dispose();
-    _customAmenitiesCtrl.dispose();
     super.dispose();
   }
 
@@ -75,13 +126,25 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
     try {
       final list = await RoomCategoryService.fetchAmenities(propertyId: widget.propertyId);
       if (!mounted) return;
+      final existingNames = list.map((e) => e.name.toLowerCase()).toSet();
+      final merged = [
+        ...list,
+        for (final name in _defaultRoomAmenities)
+          if (!existingNames.contains(name.toLowerCase()))
+            HotelAmenityItem(id: name, name: name, category: 'Room'),
+      ];
       setState(() {
-        _availableAmenities = list;
+        _availableAmenities = merged;
         _loadingAmenities = false;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loadingAmenities = false);
+      setState(() {
+        _availableAmenities = _defaultRoomAmenities
+            .map((name) => HotelAmenityItem(id: name, name: name, category: 'Room'))
+            .toList();
+        _loadingAmenities = false;
+      });
     }
   }
 
@@ -137,30 +200,38 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
       _errorText = null;
     });
 
-    final mergedAmenities = <String>{
-      ..._selectedAmenities,
-      ..._customAmenitiesCtrl.text
-          .split(',')
-          .map((e) => e.trim())
-          .where((e) => e.isNotEmpty),
-    }.toList();
+    final mergedAmenities = _selectedAmenities.toList();
 
     try {
-      final created = await RoomCategoryService.createRoomCategory(
-        tenantId: widget.tenantId,
-        propertyId: widget.propertyId,
-        buildingId: _selectedBuildingId,
-        name: _nameCtrl.text.trim(),
-        basePrice: _basePriceCtrl.text.trim(),
-        maxAdults: int.tryParse(_maxAdultsCtrl.text.trim()) ?? 2,
-        maxChildren: int.tryParse(_maxChildrenCtrl.text.trim()) ?? 1,
-        standardOccupancy: int.tryParse(_stdOccCtrl.text.trim()) ?? 2,
-        extraBedCharge: _extraBedCtrl.text.trim(),
-        amenities: mergedAmenities,
-        photos: _photos,
-      );
+      final ex = widget.existing;
+      final saved = ex != null
+          ? await RoomCategoryService.updateRoomCategory(
+              categoryId: ex.id,
+              name: _nameCtrl.text.trim(),
+              buildingId: _selectedBuildingId,
+              basePrice: _basePriceCtrl.text.trim(),
+              maxOccupancy: (int.tryParse(_maxAdultsCtrl.text.trim()) ?? 2) +
+                  (int.tryParse(_maxChildrenCtrl.text.trim()) ?? 1),
+              standardOccupancy: int.tryParse(_stdOccCtrl.text.trim()) ?? 2,
+              extraBedCharge: _extraBedCtrl.text.trim(),
+              amenities: mergedAmenities,
+              photos: _photos,
+            )
+          : await RoomCategoryService.createRoomCategory(
+              tenantId: widget.tenantId,
+              propertyId: widget.propertyId,
+              buildingId: _selectedBuildingId,
+              name: _nameCtrl.text.trim(),
+              basePrice: _basePriceCtrl.text.trim(),
+              maxAdults: int.tryParse(_maxAdultsCtrl.text.trim()) ?? 2,
+              maxChildren: int.tryParse(_maxChildrenCtrl.text.trim()) ?? 1,
+              standardOccupancy: int.tryParse(_stdOccCtrl.text.trim()) ?? 2,
+              extraBedCharge: _extraBedCtrl.text.trim(),
+              amenities: mergedAmenities,
+              photos: _photos,
+            );
       if (!mounted) return;
-      widget.onCreated(created);
+      widget.onCreated(saved);
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -194,7 +265,10 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
                   const Icon(Icons.category_rounded, color: Color(0xFF1E3A8A)),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text('Add Room Category', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: textPrimary)),
+                    child: Text(
+                      widget.existing != null ? 'Edit Room Category' : 'Add Room Category',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: textPrimary),
+                    ),
                   ),
                   IconButton(
                     onPressed: _isSubmitting ? null : () => Navigator.pop(context, false),
@@ -315,8 +389,6 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      _field(_customAmenitiesCtrl, 'Extra Amenities (comma separated)', hint: 'Balcony, Mini Bar, Smart TV', textPrimary: textPrimary),
                       const SizedBox(height: 14),
                       Text('Category Photos (.jpg, .jpeg, .png, .webp)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textPrimary)),
                       const SizedBox(height: 8),

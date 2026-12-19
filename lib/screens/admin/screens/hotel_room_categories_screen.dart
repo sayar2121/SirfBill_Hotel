@@ -162,6 +162,69 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
     }
   }
 
+  Future<void> _openEditDialog(RoomCategoryItem category) async {
+    if (_propertyId.isEmpty) return;
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => RoomCategoryFormDialog(
+        tenantId: _tenantId,
+        propertyId: _propertyId,
+        propertyName: _propertyName,
+        buildings: _buildings,
+        existing: category,
+        onCreated: (updated) {
+          setState(() {
+            final idx = _categories.indexWhere((c) => c.id == updated.id);
+            if (idx >= 0) {
+              _categories[idx] = updated;
+            } else {
+              _categories.add(updated);
+            }
+            _categories.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          });
+        },
+      ),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Room category updated successfully.')),
+      );
+    }
+  }
+
+  Future<void> _confirmDelete(RoomCategoryItem category) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Room Category'),
+        content: Text('Are you sure you want to delete "${category.name}"?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    try {
+      await RoomCategoryService.deleteRoomCategory(category.id);
+      if (!mounted) return;
+      setState(() => _categories.removeWhere((c) => c.id == category.id));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Deleted "${category.name}".')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(RoomCategoryService.extractErrorMessage(e))),
+      );
+    }
+  }
+
   void _openDetails(RoomCategoryItem item) {
     showDialog(
       context: context,
@@ -242,6 +305,8 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
                         textSecondary: textSecondary,
                         isDark: isDark,
                         onViewDetails: () => _openDetails(c),
+                        onEdit: () => _openEditDialog(c),
+                        onDelete: () => _confirmDelete(c),
                       ),
                     );
                   }).toList(),

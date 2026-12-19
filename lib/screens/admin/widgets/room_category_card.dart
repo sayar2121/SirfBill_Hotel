@@ -11,6 +11,8 @@ class RoomCategoryCard extends StatelessWidget {
   final Color textSecondary;
   final bool isDark;
   final VoidCallback onViewDetails;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   const RoomCategoryCard({
     super.key,
@@ -22,6 +24,8 @@ class RoomCategoryCard extends StatelessWidget {
     required this.textSecondary,
     required this.isDark,
     required this.onViewDetails,
+    this.onEdit,
+    this.onDelete,
   });
 
   @override
@@ -118,17 +122,17 @@ class RoomCategoryCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Tooltip(
-                message: 'Edit endpoint pending on backend',
+                message: 'Edit Room Category',
                 child: IconButton(
-                  onPressed: null,
-                  icon: Icon(Icons.edit_outlined, size: 18, color: textSecondary.withValues(alpha: 0.4)),
+                  onPressed: onEdit,
+                  icon: Icon(Icons.edit_outlined, size: 18, color: textPrimary),
                 ),
               ),
               Tooltip(
-                message: 'Delete endpoint pending on backend',
+                message: 'Delete Room Category',
                 child: IconButton(
-                  onPressed: null,
-                  icon: Icon(Icons.delete_outline_rounded, size: 18, color: textSecondary.withValues(alpha: 0.4)),
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
                 ),
               ),
             ],

@@ -83,6 +83,53 @@ class RoomCategoryService {
     throw Exception('Unexpected response format from create room category API.');
   }
 
+  /// PATCH /api/hotel/room-categories/{category_id} (200 OK, multipart/form-data)
+  static Future<RoomCategoryItem> updateRoomCategory({
+    required String categoryId,
+    required String name,
+    String? code,
+    String? description,
+    String? buildingId,
+    required String basePrice,
+    String? bedConfiguration,
+    required int maxOccupancy,
+    required int standardOccupancy,
+    required String extraBedCharge,
+    required List<String> amenities,
+    List<({Uint8List bytes, String fileName})> photos = const [],
+  }) async {
+    final formMap = <String, dynamic>{
+      'name': name.trim(),
+      if (code != null && code.trim().isNotEmpty) 'code': code.trim(),
+      if (description != null) 'description': description.trim(),
+      if (buildingId != null && buildingId.trim().isNotEmpty) 'building_id': buildingId.trim(),
+      'base_price': basePrice.trim(),
+      if (bedConfiguration != null) 'bed_configuration': bedConfiguration.trim(),
+      'max_occupancy': maxOccupancy,
+      'standard_occupancy': standardOccupancy,
+      'extra_bed_charge': extraBedCharge.trim().isNotEmpty ? extraBedCharge.trim() : '0.00',
+      'amenities': jsonEncode(amenities),
+    };
+    if (photos.isNotEmpty) {
+      formMap['photos'] = photos
+          .map((p) => MultipartFile.fromBytes(p.bytes, filename: p.fileName))
+          .toList();
+    }
+    final res = await _dio.patch(
+      '/api/hotel/room-categories/$categoryId',
+      data: FormData.fromMap(formMap),
+    );
+    if (res.data is Map<String, dynamic>) {
+      return RoomCategoryItem.fromJson(res.data as Map<String, dynamic>);
+    }
+    throw Exception('Unexpected response format from update room category API.');
+  }
+
+  /// DELETE /api/hotel/room-categories/{category_id}
+  static Future<void> deleteRoomCategory(String categoryId) async {
+    await _dio.delete('/api/hotel/room-categories/$categoryId');
+  }
+
   /// GET /api/hotel/amenities?property_id={property_id}&category=Room
   static Future<List<HotelAmenityItem>> fetchAmenities({
     required String propertyId,
