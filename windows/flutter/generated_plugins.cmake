@@ -7,8 +7,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_saver
   file_selector_windows
   printing
-  url_launcher_windows
   share_plus
+  url_launcher_windows
   video_player_win
 )
 

@@ -18,8 +18,6 @@ import '../../housekeeping/screens/hotel_housekeeping_screen.dart';
 import '../../restaurant_pos/screens/hotel_pos_integration_screen.dart';
 import '../../front_desk/screens/hotel_pricing_rules_screen.dart';
 import '../screens/hotel_property_details_screen.dart';
-import '../../front_desk/screens/hotel_room_management_screen.dart'
-    as front_desk_room_mgmt;
 import '../../accounts/screens/hotel_accounts_screen.dart';
 import '../../banquet/screens/hotel_banquet_screen.dart';
 import '../widgets/hotel_exit_dialog.dart';
@@ -28,7 +26,6 @@ import '../widgets/hotel_sidebar_tiles.dart';
 import 'hotel_remaining_modules.dart';
 import 'hotel_buildings_screen.dart';
 import 'hotel_room_categories_screen.dart';
-import 'hotel_room_management_screen.dart';
 import '../widgets/admin_hardware_store_tab.dart';
 import '../widgets/admin_attendance_tab.dart';
 import '../../front_desk/screens/hotel_reservation_dashboard_screen.dart';
@@ -256,9 +253,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                     18 => const HotelBuildingsScreen(),
                     19 => const HotelFloorsScreen(),
                     20 => const HotelRoomCategoriesScreen(),
-                    21 => _activeRole == HotelRole.reception
-                        ? const front_desk_room_mgmt.HotelRoomManagementScreen()
-                        : const HotelRoomManagementScreen(),
+                    21 => const HotelRoomsScreen(),
                     22 => AdminHardwareStoreTab(
                         isDark: isDark,
                         cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
