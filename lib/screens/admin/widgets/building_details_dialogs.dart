@@ -110,8 +110,11 @@ class BuildingDetailsDialog extends StatelessWidget {
             ),
             Divider(height: 1, color: borderColor),
             Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+              child: Scrollbar(
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  primary: true,
+                  padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -215,14 +218,16 @@ class BuildingDetailsDialog extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (effectiveLogins.isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      Text('Department Role Logins', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
-                      const SizedBox(height: 8),
+                    const SizedBox(height: 18),
+                    Text('Department Role Logins', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
+                    const SizedBox(height: 8),
+                    if (effectiveLogins.isEmpty)
+                      Text('No logins found — click Dept Users below to view/manage.', style: TextStyle(fontSize: 12.5, color: textSecondary))
+                    else
                       ...effectiveLogins.map((l) => BuildingLoginTile(login: l)),
-                    ],
                   ],
                 ),
+              ),
               ),
             ),
             Divider(height: 1, color: borderColor),
