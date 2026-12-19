@@ -36,7 +36,29 @@ class _AddRoomToFloorDialogState extends State<AddRoomToFloorDialog> {
   @override
   void initState() {
     super.initState();
+    _roomNumberCtrl.text = _suggestNextRoomNumber(widget.floor);
     _loadCategories();
+  }
+
+  static String _suggestNextRoomNumber(HotelFloorItem floor) {
+    int? maxNum;
+    int padWidth = 0;
+    for (final room in floor.rooms) {
+      final raw = room.roomNumber.trim();
+      final parsed = int.tryParse(raw);
+      if (parsed != null) {
+        if (maxNum == null || parsed > maxNum) {
+          maxNum = parsed;
+          padWidth = raw.startsWith('0') ? raw.length : 0;
+        }
+      }
+    }
+    if (maxNum != null) {
+      final next = (maxNum + 1).toString();
+      return padWidth > 0 ? next.padLeft(padWidth, '0') : next;
+    }
+    if (floor.floorNumber == 0) return '001';
+    return '${floor.floorNumber}01';
   }
 
   @override

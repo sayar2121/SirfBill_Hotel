@@ -13,6 +13,7 @@ class HotelFloorCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback? onAddRoom;
   final VoidCallback? onRefresh;
+  final VoidCallback? onViewDetails;
   final ValueChanged<bool>? onToggleActive;
   final ValueChanged<FloorRoomSummary>? onRoomTap;
 
@@ -29,6 +30,7 @@ class HotelFloorCard extends StatelessWidget {
     required this.onDelete,
     this.onAddRoom,
     this.onRefresh,
+    this.onViewDetails,
     this.onToggleActive,
     this.onRoomTap,
   });
@@ -51,8 +53,16 @@ class HotelFloorCard extends StatelessWidget {
     final displayName = floor.name.trim().isNotEmpty
         ? floor.name
         : (floor.floorNumber == 0 ? 'Ground Floor' : 'Floor ${floor.floorNumber}');
+    const maxPreviewRooms = 4;
+    final previewRooms = floor.rooms.take(maxPreviewRooms).toList();
+    final extraRoomsCount = floor.rooms.length > maxPreviewRooms
+        ? floor.rooms.length - maxPreviewRooms
+        : 0;
 
-    return Container(
+    return InkWell(
+      onTap: onViewDetails,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cardBg,
@@ -164,7 +174,9 @@ class HotelFloorCard extends StatelessWidget {
             children: [
               _badge('${floor.roomsCount} Room(s)', const Color(0xFF0284C7)),
               _badge(floor.isActive ? 'Active' : 'Inactive', floor.isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626)),
-              ...floor.rooms.map((r) => _roomChip(r, isDark, borderColor, textPrimary)),
+              ...previewRooms.map((r) => _roomChip(r, isDark, borderColor, textPrimary)),
+              if (extraRoomsCount > 0)
+                _badge('+$extraRoomsCount more', textSecondary),
             ],
           ),
           const SizedBox(height: 12),
@@ -228,6 +240,7 @@ class HotelFloorCard extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -240,22 +253,15 @@ class HotelFloorCard extends StatelessWidget {
       _ => const Color(0xFFDC2626),
     };
     final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: statusColor.withValues(alpha: 0.45)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(width: 6, height: 6, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
-          const SizedBox(width: 5),
-          Text(
-            '${room.roomNumber} · ${room.status}',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textPrimary),
-          ),
-        ],
+      child: Text(
+        room.roomNumber,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: textPrimary),
       ),
     );
     if (onRoomTap == null) return chip;

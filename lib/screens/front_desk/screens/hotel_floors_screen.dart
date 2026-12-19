@@ -4,6 +4,7 @@ import '../models/hotel_floor_model.dart';
 import '../services/hotel_floor_room_service.dart';
 import '../services/hotel_floor_service.dart';
 import '../widgets/add_room_to_floor_dialog.dart';
+import '../widgets/floor_details_dialog.dart';
 import '../widgets/floor_form_dialog.dart';
 import '../widgets/floor_room_action_dialog.dart';
 import '../widgets/floor_screen_sections.dart';
@@ -236,6 +237,19 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
     }
   }
 
+  void _openFloorDetails(HotelFloorItem floor, String buildingLabel) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => FloorDetailsDialog(
+        floor: floor,
+        buildingLabel: buildingLabel,
+        onAddRoom: () => _openAddRoomDialog(floor, buildingLabel),
+        onEditFloor: () => _openFloorDialog(existing: floor),
+        onRoomTap: (r) => _openRoomActionDialog(floor, r),
+      ),
+    );
+  }
+
   Future<void> _openRoomActionDialog(HotelFloorItem floor, FloorRoomSummary room) async {
     await showDialog<void>(
       context: context,
@@ -328,6 +342,7 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
                         isDark: isDark,
                         onEdit: () => _openFloorDialog(existing: f),
                         onDelete: () => _confirmDeleteFloor(f),
+                        onViewDetails: () => _openFloorDetails(f, buildingLabel),
                         onAddRoom: () => _openAddRoomDialog(f, buildingLabel),
                         onRefresh: () => _refreshSingleFloor(f),
                         onToggleActive: (v) => _toggleFloorActive(f, v),
@@ -424,23 +439,14 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.domain_rounded, size: 18, color: textSecondary),
-              const SizedBox(width: 8),
-              Text('Select Building:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textPrimary)),
-            ],
+            children: [Icon(Icons.domain_rounded, size: 18, color: textSecondary), const SizedBox(width: 8), Text('Select Building:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textPrimary))],
           ),
           DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: _selectedBuilding?.id,
               dropdownColor: cardBg,
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textPrimary),
-              items: _buildings.map((b) {
-                return DropdownMenuItem<String>(
-                  value: b.id,
-                  child: Text('${b.name} (${b.code}) — ${b.totalFloors} floor(s)'),
-                );
-              }).toList(),
+              items: _buildings.map((b) => DropdownMenuItem<String>(value: b.id, child: Text('${b.name} (${b.code}) — ${b.totalFloors} floor(s)'))).toList(),
               onChanged: (id) {
                 if (id == null) return;
                 final picked = _buildings.where((b) => b.id == id).firstOrNull;
