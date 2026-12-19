@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../config/api_constants.dart';
 import '../models/hotel_building_model.dart';
 
 class BuildingDetailsDialog extends StatelessWidget {
@@ -46,18 +48,43 @@ class BuildingDetailsDialog extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
               child: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1E3A8A).withValues(alpha: isDark ? 0.25 : 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.domain_rounded,
-                      color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
-                      size: 22,
-                    ),
-                  ),
+                  Builder(builder: (_) {
+                    final rawUrl = building.profileImageUrl;
+                    final hasImg = rawUrl != null && rawUrl.isNotEmpty;
+                    final fullUrl = hasImg
+                        ? (rawUrl.startsWith('http')
+                            ? rawUrl
+                            : '${ApiConstants.baseUrl}${rawUrl.startsWith('/') ? '' : '/'}$rawUrl')
+                        : null;
+                    return Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E3A8A).withValues(alpha: isDark ? 0.25 : 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: fullUrl != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.network(
+                                fullUrl,
+                                width: 44,
+                                height: 44,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.domain_rounded,
+                                  color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
+                                  size: 22,
+                                ),
+                              ),
+                            )
+                          : Icon(
+                              Icons.domain_rounded,
+                              color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
+                              size: 22,
+                            ),
+                    );
+                  }),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -97,18 +124,11 @@ class BuildingDetailsDialog extends StatelessWidget {
                           building.isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
                         ),
                         if (building.isMain) _badge('Main Building', const Color(0xFF1E3A8A)),
-                        _badge(
-                          building.hasElevator ? 'Elevator Available' : 'No Elevator',
-                          building.hasElevator ? const Color(0xFF0F766E) : const Color(0xFF64748B),
-                        ),
-                        _badge(
-                          building.hasParking ? 'Parking Available' : 'No Parking',
-                          building.hasParking ? const Color(0xFF0284C7) : const Color(0xFF64748B),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     _detailRow('Building ID', building.id, textPrimary, textSecondary),
+                    _detailRow('Short Code', building.code.isEmpty ? '—' : building.code, textPrimary, textSecondary),
                     if (propertyName.trim().isNotEmpty)
                       _detailRow('Property', propertyName.trim(), textPrimary, textSecondary),
                     if (building.tenantId != null && building.tenantId!.isNotEmpty)
@@ -117,13 +137,13 @@ class BuildingDetailsDialog extends StatelessWidget {
                     _detailRow('Description', building.description.isEmpty ? '—' : building.description, textPrimary, textSecondary),
                     _detailRow('Trade Licence No', building.tradeLicenceNo.isEmpty ? '—' : building.tradeLicenceNo, textPrimary, textSecondary),
                     if (building.tradeLicenceFile != null && building.tradeLicenceFile!.isNotEmpty)
-                      _detailRow('Trade Licence File', building.tradeLicenceFile!, textPrimary, textSecondary),
+                      _fileRow(context, 'Trade Licence File', building.tradeLicenceFile!, textPrimary, textSecondary),
                     _detailRow('GST No', building.gstNo.isEmpty ? '—' : building.gstNo, textPrimary, textSecondary),
                     if (building.gstCertificateFile != null && building.gstCertificateFile!.isNotEmpty)
-                      _detailRow('GST Cert File', building.gstCertificateFile!, textPrimary, textSecondary),
+                      _fileRow(context, 'GST Cert File', building.gstCertificateFile!, textPrimary, textSecondary),
                     _detailRow('Fire Licence No', building.fireLicenceNo.isEmpty ? '—' : building.fireLicenceNo, textPrimary, textSecondary),
                     if (building.fireLicenceFile != null && building.fireLicenceFile!.isNotEmpty)
-                      _detailRow('Fire Licence File', building.fireLicenceFile!, textPrimary, textSecondary),
+                      _fileRow(context, 'Fire Licence File', building.fireLicenceFile!, textPrimary, textSecondary),
                     if (building.createdAt != null && building.createdAt!.isNotEmpty)
                       _detailRow('Created At', building.createdAt!, textPrimary, textSecondary),
                     const SizedBox(height: 10),
@@ -147,6 +167,54 @@ class BuildingDetailsDialog extends StatelessWidget {
                                 ))
                             .toList(),
                       ),
+                    if (building.photos.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text('Building Photos', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textSecondary)),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 82,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: building.photos.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (ctx, i) {
+                            final p = building.photos[i];
+                            final pUrl = p.startsWith('http')
+                                ? p
+                                : '${ApiConstants.baseUrl}${p.startsWith('/') ? '' : '/'}$p';
+                            return InkWell(
+                              onTap: () => showDialog<void>(
+                                context: context,
+                                builder: (dCtx) => Dialog(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 720, maxHeight: 640),
+                                    child: InteractiveViewer(
+                                      child: Image.network(pUrl, fit: BoxFit.contain),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  pUrl,
+                                  width: 110,
+                                  height: 82,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    width: 110,
+                                    height: 82,
+                                    color: borderColor,
+                                    child: const Icon(Icons.broken_image_outlined),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                     if (effectiveLogins.isNotEmpty) ...[
                       const SizedBox(height: 18),
                       Text('Department Role Logins', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
@@ -214,6 +282,133 @@ class BuildingDetailsDialog extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _fileRow(BuildContext context, String label, String filePath, Color textPrimary, Color textSecondary) {
+    final fullUrl = filePath.startsWith('http')
+        ? filePath
+        : '${ApiConstants.baseUrl}${filePath.startsWith('/') ? '' : '/'}$filePath';
+    final fileName = filePath.split('/').last;
+    final lower = fileName.toLowerCase();
+    final isImage = lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.webp');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 130,
+            child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
+          ),
+          Expanded(
+            child: InkWell(
+              onTap: () async {
+                if (!isImage) {
+                  final uri = Uri.tryParse(fullUrl);
+                  if (uri != null) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                  return;
+                }
+                showDialog<void>(
+                  context: context,
+                  builder: (ctx) => Dialog(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720, maxHeight: 640),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                                ),
+                                IconButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  icon: const Icon(Icons.close),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Divider(height: 1),
+                          Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: isImage
+                                  ? InteractiveViewer(
+                                      child: Image.network(
+                                        fullUrl,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, __, ___) => Center(
+                                          child: Text('Could not load image:\n$fullUrl', textAlign: TextAlign.center),
+                                        ),
+                                      ),
+                                    )
+                                  : Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.insert_drive_file_outlined, size: 48),
+                                        const SizedBox(height: 8),
+                                        SelectableText(fileName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                        const SizedBox(height: 6),
+                                        SelectableText(fullUrl, style: const TextStyle(fontSize: 12)),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0D9488).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isImage) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.network(
+                          fullUrl,
+                          width: 24,
+                          height: 24,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, size: 18, color: Color(0xFF0D9488)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ] else ...[
+                      const Icon(Icons.description_outlined, size: 18, color: Color(0xFF0D9488)),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        'View $label',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0D9488)),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.open_in_new_rounded, size: 14, color: Color(0xFF0D9488)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -292,6 +292,8 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                                   _roomsExpanded = true;
                                 } else if (index == 17) {
                                   _settingsExpanded = true;
+                                } else if (isDesktop) {
+                                  _isSidebarExpanded = false;
                                 }
                               }
                             });

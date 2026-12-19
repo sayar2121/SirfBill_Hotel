@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'building_image_picker.dart';
 import '../models/hotel_amenities_catalog.dart';
 import '../models/hotel_building_model.dart';
 import '../services/hotel_building_service.dart';
@@ -45,6 +46,9 @@ class _BuildingFormDialogState extends State<BuildingFormDialog> {
   late bool _hasParking;
   late bool _isActive;
   late bool _isMain;
+  Uint8List? _profileBytes;
+  String? _profileName;
+  final List<(String name, Uint8List bytes)> _galleryImages = [];
 
   Uint8List? _tradeBytes;
   String? _tradeFileName;
@@ -147,7 +151,14 @@ class _BuildingFormDialogState extends State<BuildingFormDialog> {
           'gst_no': _nullIfEmpty(_gstCtrl.text),
           'fire_licence_no': _nullIfEmpty(_fireCtrl.text),
         };
-        final result = await HotelBuildingService.createBuilding(payload);
+        final result = await HotelBuildingService.createBuilding(
+          payload,
+          profileImageBytes: _profileBytes,
+          profileImageFileName: _profileName,
+          photoFiles: _galleryImages
+              .map((g) => (bytes: g.$2, fileName: g.$1))
+              .toList(),
+        );
         widget.onCreated?.call(result);
       } else {
         final updated = await HotelBuildingService.updateBuildingPatch(
@@ -171,6 +182,11 @@ class _BuildingFormDialogState extends State<BuildingFormDialog> {
           gstCertificateFileName: _gstFileName,
           fireLicenceBytes: _fireBytes,
           fireLicenceFileName: _fireFileName,
+          profileImageBytes: _profileBytes,
+          profileImageFileName: _profileName,
+          photoFiles: _galleryImages
+              .map((g) => (bytes: g.$2, fileName: g.$1))
+              .toList(),
         );
         widget.onUpdated?.call(updated);
       }
@@ -375,13 +391,23 @@ class _BuildingFormDialogState extends State<BuildingFormDialog> {
                         spacing: 12,
                         runSpacing: 4,
                         children: [
-                          _toggle('Has Elevator', _hasElevator, textPrimary, (v) => setState(() => _hasElevator = v)),
-                          _toggle('Has Parking', _hasParking, textPrimary, (v) => setState(() => _hasParking = v)),
                           _toggle('Is Active', _isActive, textPrimary, (v) => setState(() => _isActive = v)),
                           _toggle('Main Building', _isMain, textPrimary, (v) => setState(() => _isMain = v)),
                         ],
                       ),
                       const SizedBox(height: 12),
+                      BuildingImagePicker(
+                        profileBytes: _profileBytes,
+                        profileName: _profileName,
+                        galleryImages: _galleryImages,
+                        onPickProfile: (name, bytes) => setState(() {
+                          _profileName = name;
+                          _profileBytes = bytes;
+                        }),
+                        onAddGallery: (added) => setState(() => _galleryImages.addAll(added)),
+                        onRemoveGallery: (idx) => setState(() => _galleryImages.removeAt(idx)),
+                      ),
+                      const SizedBox(height: 16),
                       BuildingAmenitiesPicker(
                         selectedAmenities: _selectedAmenities,
                         customAmenitiesController: _customAmenitiesCtrl,

@@ -60,6 +60,16 @@ class HotelBuildingService {
   }
 
   /// GET /api/hotel/properties/{property_id}/full-details
+  static Future<HotelBuilding> fetchBuildingById(String buildingId) async {
+    final res = await ApiClient().dio.get('/api/hotel/buildings/$buildingId');
+    final data = res.data;
+    if (data is Map<String, dynamic>) {
+      final inner = data['building'] is Map<String, dynamic> ? data['building'] as Map<String, dynamic> : data;
+      return HotelBuilding.fromJson(inner);
+    }
+    throw Exception('Invalid building response');
+  }
+
   static Future<List<HotelBuilding>> fetchBuildings({required String propertyId}) async {
     final result = await fetchBuildingsWithProperty(propertyId: propertyId);
     return result.buildings;
@@ -116,6 +126,8 @@ class HotelBuildingService {
         gstCertificateFile: b.gstCertificateFile,
         fireLicenceFile: b.fireLicenceFile,
         tradeLicenceFile: b.tradeLicenceFile,
+        profileImageUrl: b.profileImageUrl,
+        photos: b.photos,
         createdAt: b.createdAt,
         logins: cached,
       );
@@ -162,9 +174,33 @@ class HotelBuildingService {
 
   /// POST /api/hotel/buildings (201 Created)
   static Future<CreateBuildingResult> createBuilding(
-    Map<String, dynamic> payload,
-  ) async {
-    final res = await _dio.post('/api/hotel/buildings', data: payload);
+    Map<String, dynamic> payload, {
+    Uint8List? profileImageBytes,
+    String? profileImageFileName,
+    List<({Uint8List bytes, String fileName})> photoFiles = const [],
+  }) async {
+    final formMap = <String, dynamic>{};
+    payload.forEach((k, v) {
+      if (v == null) return;
+      if (k == 'amenities' && v is List) {
+        formMap[k] = jsonEncode(v);
+      } else {
+        formMap[k] = v;
+      }
+    });
+    if (profileImageBytes != null && profileImageFileName != null) {
+      formMap['profile_image'] = MultipartFile.fromBytes(profileImageBytes, filename: profileImageFileName);
+    }
+    if (photoFiles.isNotEmpty) {
+      formMap['photos'] = photoFiles
+          .map((p) => MultipartFile.fromBytes(p.bytes, filename: p.fileName))
+          .toList();
+    }
+    final res = await _dio.post(
+      '/api/hotel/buildings',
+      data: FormData.fromMap(formMap),
+      options: Options(contentType: 'multipart/form-data'),
+    );
     final data = res.data;
     if (data is Map<String, dynamic>) {
       final result = CreateBuildingResult.fromJson(data);
@@ -196,6 +232,9 @@ class HotelBuildingService {
     String? gstCertificateFileName,
     Uint8List? fireLicenceBytes,
     String? fireLicenceFileName,
+    Uint8List? profileImageBytes,
+    String? profileImageFileName,
+    List<({Uint8List bytes, String fileName})> photoFiles = const [],
   }) async {
     final formMap = <String, dynamic>{
       'name': name.trim(),
@@ -221,6 +260,14 @@ class HotelBuildingService {
     }
     if (fireLicenceBytes != null && fireLicenceFileName != null) {
       formMap['fire_licence'] = MultipartFile.fromBytes(fireLicenceBytes, filename: fireLicenceFileName);
+    }
+    if (profileImageBytes != null && profileImageFileName != null) {
+      formMap['profile_image'] = MultipartFile.fromBytes(profileImageBytes, filename: profileImageFileName);
+    }
+    if (photoFiles.isNotEmpty) {
+      formMap['photos'] = photoFiles
+          .map((p) => MultipartFile.fromBytes(p.bytes, filename: p.fileName))
+          .toList();
     }
 
     final res = await _dio.patch(

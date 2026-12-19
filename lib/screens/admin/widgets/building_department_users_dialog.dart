@@ -267,9 +267,25 @@ class _BuildingDepartmentUsersDialogState extends State<BuildingDepartmentUsersD
           else ...[
             if (u.name.isNotEmpty) Text('Name: ${u.name}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary)),
             SelectableText(
-              'Login ID: ${u.loginId}${u.password != null && u.password!.isNotEmpty ? '   •   Password: ${u.password}' : ''}',
+              'Login ID: ${u.loginId}',
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary),
             ),
+            Builder(builder: (_) {
+              final fallback = widget.building.logins
+                  .where((l) => l.loginId == u.loginId || l.role.toLowerCase() == u.role.toLowerCase())
+                  .map((l) => l.password)
+                  .firstOrNull;
+              final effectivePass = (u.password != null && u.password!.isNotEmpty) ? u.password : fallback;
+              final hasPass = effectivePass != null && effectivePass.isNotEmpty;
+              return SelectableText(
+                'Password: ${hasPass ? effectivePass : '•••••••• (click Reset Pass to view/set)'}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: hasPass ? const Color(0xFF16A34A) : textSecondary,
+                ),
+              );
+            }),
           ],
           const SizedBox(height: 10),
           Wrap(

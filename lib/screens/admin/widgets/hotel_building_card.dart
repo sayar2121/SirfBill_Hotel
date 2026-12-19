@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../config/api_constants.dart';
 import '../models/hotel_building_model.dart';
 
 class HotelBuildingCard extends StatelessWidget {
@@ -44,18 +45,43 @@ class HotelBuildingCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E3A8A).withValues(alpha: isDark ? 0.25 : 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.domain_rounded,
-                  size: 19,
-                  color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
-                ),
-              ),
+              Builder(builder: (_) {
+                final rawUrl = b.profileImageUrl;
+                final hasImg = rawUrl != null && rawUrl.isNotEmpty;
+                final fullUrl = hasImg
+                    ? (rawUrl.startsWith('http')
+                        ? rawUrl
+                        : '${ApiConstants.baseUrl}${rawUrl.startsWith('/') ? '' : '/'}$rawUrl')
+                    : null;
+                return Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E3A8A).withValues(alpha: isDark ? 0.25 : 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: fullUrl != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            fullUrl,
+                            width: 38,
+                            height: 38,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Icon(
+                              Icons.domain_rounded,
+                              size: 19,
+                              color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
+                            ),
+                          ),
+                        )
+                      : Icon(
+                          Icons.domain_rounded,
+                          size: 19,
+                          color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
+                        ),
+                );
+              }),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -114,6 +140,12 @@ class HotelBuildingCard extends StatelessWidget {
               if (b.isMain) _statusBadge('Main', const Color(0xFF1E3A8A)),
               if (b.logins.isNotEmpty) _statusBadge('${b.logins.length} Logins', const Color(0xFF10B981)),
               if (b.gstNo.isNotEmpty) _statusBadge('GST: ${b.gstNo}', const Color(0xFF7C3AED)),
+              if (b.gstCertificateFile != null && b.gstCertificateFile!.isNotEmpty)
+                _statusBadge('GST Cert ✓', const Color(0xFF16A34A)),
+              if (b.tradeLicenceFile != null && b.tradeLicenceFile!.isNotEmpty)
+                _statusBadge('Trade Licence ✓', const Color(0xFF16A34A)),
+              if (b.fireLicenceFile != null && b.fireLicenceFile!.isNotEmpty)
+                _statusBadge('Fire Licence ✓', const Color(0xFF16A34A)),
             ],
           ),
           const SizedBox(height: 14),

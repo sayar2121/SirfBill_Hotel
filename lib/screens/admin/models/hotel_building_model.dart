@@ -113,6 +113,8 @@ class HotelBuilding {
   final String? gstCertificateFile;
   final String? fireLicenceFile;
   final String? tradeLicenceFile;
+  final String? profileImageUrl;
+  final List<String> photos;
   final String? createdAt;
   final List<BuildingRoleLogin> logins;
 
@@ -136,6 +138,8 @@ class HotelBuilding {
     this.gstCertificateFile,
     this.fireLicenceFile,
     this.tradeLicenceFile,
+    this.profileImageUrl,
+    this.photos = const [],
     this.createdAt,
     this.logins = const [],
   });
@@ -155,6 +159,10 @@ class HotelBuilding {
     final rawAmenities = json['amenities'];
     final amenitiesList = rawAmenities is List
         ? rawAmenities.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : <String>[];
+    final rawPhotos = json['photos'];
+    final photosList = rawPhotos is List
+        ? rawPhotos.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
         : <String>[];
 
     return HotelBuilding(
@@ -177,6 +185,8 @@ class HotelBuilding {
       gstCertificateFile: json['gst_certificate_file']?.toString(),
       fireLicenceFile: json['fire_licence_file']?.toString(),
       tradeLicenceFile: json['trade_licence_file']?.toString(),
+      profileImageUrl: json['profile_image_url']?.toString(),
+      photos: photosList,
       createdAt: json['created_at']?.toString(),
       logins: parseLogins(json['logins']),
     );
