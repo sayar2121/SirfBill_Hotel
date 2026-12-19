@@ -32,6 +32,7 @@ class HotelRoomItem {
   final String bedConfig;
   final List<String> amenities;
   final List<String> photos;
+  final List<String> categoryPhotos;
   final bool isActive;
 
   const HotelRoomItem({
@@ -54,6 +55,7 @@ class HotelRoomItem {
     this.bedConfig = 'Queen',
     this.amenities = const [],
     this.photos = const [],
+    this.categoryPhotos = const [],
     this.isActive = true,
   });
 
@@ -76,6 +78,7 @@ class HotelRoomItem {
     String? bedConfig,
     List<String>? amenities,
     List<String>? photos,
+    List<String>? categoryPhotos,
     bool? isActive,
   }) {
     return HotelRoomItem(
@@ -98,6 +101,7 @@ class HotelRoomItem {
       bedConfig: bedConfig ?? this.bedConfig,
       amenities: amenities ?? this.amenities,
       photos: photos ?? this.photos,
+      categoryPhotos: categoryPhotos ?? this.categoryPhotos,
       isActive: isActive ?? this.isActive,
     );
   }

@@ -326,32 +326,8 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
                         const SizedBox(height: 14),
                       ],
                       if (!_isEditing) ...[
-                        if (_room.photos.isNotEmpty) ...[
-                          SizedBox(
-                            height: 150,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: _room.photos.length,
-                              separatorBuilder: (_, __) => const SizedBox(width: 8),
-                              itemBuilder: (_, i) => ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.network(
-                                  HotelRoomItem.fullPhotoUrl(_room.photos[i]),
-                                  width: 210,
-                                  height: 150,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    width: 210,
-                                    height: 150,
-                                    color: border,
-                                    child: Icon(Icons.broken_image_outlined, color: textSecondary),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
+                        if (_room.photos.isNotEmpty) _photoSection('Room Photos', _room.photos, border, textSecondary),
+                        if (_room.categoryPhotos.isNotEmpty) _photoSection('Category Photos', _room.categoryPhotos, border, textSecondary),
                         _infoRow('Category', _room.categoryName, textPrimary, textSecondary),
                         if (_room.basePrice > 0) _infoRow('Rate / Night', '₹${_room.basePrice.toStringAsFixed(2)}', textPrimary, textSecondary),
                         _infoRow('Occupancy', '${_room.maxAdults} Adults, ${_room.maxChildren} Children', textPrimary, textSecondary),
@@ -481,6 +457,28 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _photoSection(String title, List<String> photos, Color border, Color textSecondary) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textSecondary)),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 130,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: photos.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(HotelRoomItem.fullPhotoUrl(photos[i]), width: 190, height: 130, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 190, height: 130, color: border, child: Icon(Icons.broken_image_outlined, color: textSecondary))),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 

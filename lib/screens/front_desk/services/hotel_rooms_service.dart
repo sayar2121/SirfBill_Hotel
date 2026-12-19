@@ -105,7 +105,7 @@ class HotelRoomsService {
             final roomAmenities = rawAmenities is List
                 ? rawAmenities.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
                 : const <String>[];
-            final effectivePhotos = roomPhotos.isNotEmpty ? roomPhotos : (fullCat?.photos ?? const <String>[]);
+            final catPhotos = fullCat?.photos ?? const <String>[];
             final effectiveAmenities = roomAmenities.isNotEmpty ? roomAmenities : (fullCat?.amenities ?? const <String>[]);
             final bedCfg = rmMeta?['bed_config']?.toString().trim() ?? '';
 
@@ -129,7 +129,8 @@ class HotelRoomsService {
                 status: r.status,
                 bedConfig: bedCfg.isNotEmpty ? bedCfg : 'Queen',
                 amenities: effectiveAmenities,
-                photos: effectivePhotos,
+                photos: roomPhotos,
+                categoryPhotos: catPhotos,
                 isActive: r.isActive,
               ),
             );
