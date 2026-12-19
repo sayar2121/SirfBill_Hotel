@@ -6,6 +6,7 @@ import '../services/hotel_building_service.dart';
 import '../services/room_category_service.dart';
 import '../widgets/room_category_card.dart';
 import '../widgets/room_category_form_dialog.dart';
+import '../widgets/room_category_sections.dart';
 
 class HotelRoomCategoriesScreen extends StatefulWidget {
   const HotelRoomCategoriesScreen({super.key});
@@ -265,7 +266,17 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
           const SizedBox(height: 16),
           _buildScopeBar(cardBg, borderColor, textPrimary, textSecondary),
           const SizedBox(height: 14),
-          _buildKpiStrip(scopeLabel, avgRate, withPhotos, cardBg, borderColor, textPrimary, textSecondary, isDark),
+          RoomCategoryKpiStrip(
+            totalCategories: _categories.length,
+            scopeLabel: scopeLabel,
+            avgRate: avgRate,
+            withPhotos: withPhotos,
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
+            textSecondary: textSecondary,
+            isDark: isDark,
+          ),
           const SizedBox(height: 16),
           TextField(
             onChanged: (v) => setState(() => _searchQuery = v),
@@ -285,9 +296,9 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
           if (_isLoading || _isLoadingCategories)
             const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
           else if (_errorMessage != null && _categories.isEmpty)
-            _statusBox(Icons.cloud_off_rounded, const Color(0xFFDC2626), 'Could not load room categories', _errorMessage!, cardBg, const Color(0xFFDC2626).withValues(alpha: 0.4), textPrimary, textSecondary, showRetry: true)
+            RoomCategoryStatusBox(icon: Icons.cloud_off_rounded, iconColor: const Color(0xFFDC2626), title: 'Could not load room categories', subtitle: _errorMessage!, cardBg: cardBg, borderColor: const Color(0xFFDC2626).withValues(alpha: 0.4), textPrimary: textPrimary, textSecondary: textSecondary, onRetry: _loadInitial)
           else if (filtered.isEmpty)
-            _statusBox(Icons.category_outlined, textSecondary, 'No room categories found', 'No categories under "$scopeLabel". Click "Add Category" to create one.', cardBg, borderColor, textPrimary, textSecondary)
+            RoomCategoryStatusBox(icon: Icons.category_outlined, iconColor: textSecondary, title: 'No room categories found', subtitle: 'No categories under "$scopeLabel". Click "Add Category" to create one.', cardBg: cardBg, borderColor: borderColor, textPrimary: textPrimary, textSecondary: textSecondary)
           else
             LayoutBuilder(
               builder: (context, constraints) {
@@ -430,91 +441,4 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
     );
   }
 
-  Widget _buildKpiStrip(
-    String scopeLabel,
-    double avgRate,
-    int withPhotos,
-    Color cardBg,
-    Color borderColor,
-    Color textPrimary,
-    Color textSecondary,
-    bool isDark,
-  ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final cols = width >= 900 ? 4 : (width >= 420 ? 2 : 1);
-        final itemWidth = (width - 12 * (cols - 1)) / cols;
-        final kpis = [
-          ('Total Categories', '${_categories.length}', Icons.category_outlined, const Color(0xFF1E3A8A)),
-          ('Active Scope', scopeLabel, Icons.filter_alt_outlined, const Color(0xFF7C3AED)),
-          ('Avg Base Rate', '₹${avgRate.toStringAsFixed(0)}', Icons.currency_rupee_rounded, const Color(0xFF0F766E)),
-          ('With Photos', '$withPhotos', Icons.photo_library_outlined, const Color(0xFFD97706)),
-        ];
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: kpis.map((k) {
-            return SizedBox(
-              width: itemWidth,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 19,
-                      backgroundColor: k.$4.withValues(alpha: isDark ? 0.22 : 0.12),
-                      child: Icon(k.$3, color: k.$4, size: 19),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(k.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textPrimary)),
-                          Text(k.$1, style: TextStyle(fontSize: 11.5, color: textSecondary)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        );
-      },
-    );
-  }
-
-  Widget _statusBox(
-    IconData icon,
-    Color iconColor,
-    String title,
-    String subtitle,
-    Color cardBg,
-    Color borderColor,
-    Color textPrimary,
-    Color textSecondary, {
-    bool showRetry = false,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor)),
-      child: Column(
-        children: [
-          Icon(icon, size: 36, color: iconColor),
-          const SizedBox(height: 10),
-          Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: textPrimary)),
-          const SizedBox(height: 4),
-          Text(subtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: textSecondary)),
-          if (showRetry) ...[
-            const SizedBox(height: 14),
-            OutlinedButton.icon(onPressed: _loadInitial, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Retry')),
-          ],
-        ],
-      ),
-    );
-  }
 }

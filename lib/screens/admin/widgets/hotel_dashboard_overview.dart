@@ -3,13 +3,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/hotel_dashboard_provider.dart';
 
-class HotelDashboardOverview extends ConsumerWidget {
+class HotelDashboardOverview extends ConsumerStatefulWidget {
   const HotelDashboardOverview({super.key});
 
+  @override
+  ConsumerState<HotelDashboardOverview> createState() => _HotelDashboardOverviewState();
+}
+
+class _HotelDashboardOverviewState extends ConsumerState<HotelDashboardOverview> {
   String _fmt(num v) => '₹${v.toStringAsFixed(0)}';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(hotelDashboardProvider.notifier).loadOverview();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final dashState = ref.watch(hotelDashboardProvider);
     final d = dashState.data;
     final isDark = Theme.of(context).brightness == Brightness.dark;
