@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_room_model.dart';
 import '../services/hotel_floor_room_service.dart';
 import '../services/hotel_rooms_service.dart';
@@ -12,32 +13,19 @@ Future<void> showRoomDetailDrawer({
   required ValueChanged<String> onDeleted,
   VoidCallback? onTransferred,
 }) {
-  return showGeneralDialog<void>(
+  return showResponsiveDetailPanel<void>(
     context: context,
-    barrierDismissible: true,
     barrierLabel: 'Room Details',
-    barrierColor: Colors.black.withValues(alpha: 0.4),
-    transitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (ctx, _, __) {
-      return Align(
-        alignment: Alignment.centerRight,
-        child: RoomDetailDrawer(
-          room: room,
-          categories: categories,
-          transferCandidates: transferCandidates,
-          onUpdated: onUpdated,
-          onDeleted: onDeleted,
-          onTransferred: onTransferred,
-        ),
-      );
-    },
-    transitionBuilder: (_, animation, __, child) {
-      final slide = Tween<Offset>(
-        begin: const Offset(1, 0),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
-      return SlideTransition(position: slide, child: child);
-    },
+    desktopWidth: 440,
+    dialogMaxWidth: 560,
+    child: RoomDetailDrawer(
+      room: room,
+      categories: categories,
+      transferCandidates: transferCandidates,
+      onUpdated: onUpdated,
+      onDeleted: onDeleted,
+      onTransferred: onTransferred,
+    ),
   );
 }
 
@@ -280,14 +268,12 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final accent = roomStatusColor(_room.status);
-    final width = MediaQuery.sizeOf(context).width;
-    final drawerWidth = width < 460 ? width * 0.92 : 420.0;
 
     return Material(
       color: bg,
       elevation: 16,
       child: SizedBox(
-        width: drawerWidth,
+        width: double.infinity,
         height: double.infinity,
         child: SafeArea(
           child: Column(
@@ -340,7 +326,36 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
                         const SizedBox(height: 14),
                       ],
                       if (!_isEditing) ...[
+                        if (_room.photos.isNotEmpty) ...[
+                          SizedBox(
+                            height: 150,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: _room.photos.length,
+                              separatorBuilder: (_, __) => const SizedBox(width: 8),
+                              itemBuilder: (_, i) => ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  HotelRoomItem.fullPhotoUrl(_room.photos[i]),
+                                  width: 210,
+                                  height: 150,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    width: 210,
+                                    height: 150,
+                                    color: border,
+                                    child: Icon(Icons.broken_image_outlined, color: textSecondary),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         _infoRow('Category', _room.categoryName, textPrimary, textSecondary),
+                        if (_room.basePrice > 0) _infoRow('Rate / Night', '₹${_room.basePrice.toStringAsFixed(2)}', textPrimary, textSecondary),
+                        _infoRow('Occupancy', '${_room.maxAdults} Adults, ${_room.maxChildren} Children', textPrimary, textSecondary),
+                        if (_room.extraBedCharge > 0) _infoRow('Extra Bed', '₹${_room.extraBedCharge.toStringAsFixed(2)}', textPrimary, textSecondary),
                         _infoRow('Building', _room.buildingName, textPrimary, textSecondary),
                         _infoRow('Floor', _room.floorName, textPrimary, textSecondary),
                         _infoRow('Status', _room.status, textPrimary, textSecondary),

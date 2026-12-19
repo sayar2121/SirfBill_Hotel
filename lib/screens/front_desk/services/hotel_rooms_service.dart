@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart';
 import '../../admin/models/hotel_building_model.dart';
+import '../../admin/models/room_category_model.dart';
 import '../../admin/services/hotel_building_service.dart';
+import '../../admin/services/room_category_service.dart';
 import '../models/hotel_floor_model.dart';
 import '../models/hotel_room_model.dart';
 import 'hotel_floor_room_service.dart';
@@ -46,22 +48,23 @@ class HotelRoomsService {
     }
 
     final categoryMap = <String, RoomCategoryOption>{};
-    final bedConfigByRoomId = <String, String>{};
+    final fullCategoryMap = <String, RoomCategoryItem>{};
+    final roomMetaById = <String, Map<String, dynamic>>{};
     try {
       final fullDetails = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(propRes.propertyId);
       final rawRooms = fullDetails?.data['rooms'];
       if (rawRooms is List) {
         for (final rm in rawRooms.whereType<Map<String, dynamic>>()) {
           final rid = rm['id']?.toString() ?? '';
-          final bed = rm['bed_config']?.toString().trim() ?? '';
-          if (rid.isNotEmpty && bed.isNotEmpty) bedConfigByRoomId[rid] = bed;
+          if (rid.isNotEmpty) roomMetaById[rid] = rm;
         }
       }
     } catch (_) {}
     try {
-      final propCats = await HotelFloorRoomService.fetchRoomCategories(propertyId: propRes.propertyId);
+      final propCats = await RoomCategoryService.fetchRoomCategories(propertyId: propRes.propertyId);
       for (final c in propCats) {
-        categoryMap[c.id] = c;
+        fullCategoryMap[c.id] = c;
+        categoryMap[c.id] = RoomCategoryOption(id: c.id, name: c.name);
       }
     } catch (_) {}
 
@@ -70,12 +73,13 @@ class HotelRoomsService {
 
     for (final b in propRes.buildings) {
       try {
-        final bCats = await HotelFloorRoomService.fetchRoomCategories(
+        final bCats = await RoomCategoryService.fetchRoomCategories(
           propertyId: propRes.propertyId,
           buildingId: b.id,
         );
         for (final c in bCats) {
-          categoryMap[c.id] = c;
+          fullCategoryMap[c.id] = c;
+          categoryMap[c.id] = RoomCategoryOption(id: c.id, name: c.name);
         }
       } catch (_) {}
 
@@ -91,7 +95,20 @@ class HotelRoomsService {
               ? f.name
               : (f.floorNumber == 0 ? 'Ground Floor' : 'Floor ${f.floorNumber}');
           for (final r in f.rooms) {
-            final catName = categoryMap[r.categoryId]?.name ?? 'General Room';
+            final fullCat = fullCategoryMap[r.categoryId];
+            final rmMeta = roomMetaById[r.id];
+            final rawPhotos = rmMeta?['photos'];
+            final roomPhotos = rawPhotos is List
+                ? rawPhotos.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+                : const <String>[];
+            final rawAmenities = rmMeta?['amenities'];
+            final roomAmenities = rawAmenities is List
+                ? rawAmenities.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+                : const <String>[];
+            final effectivePhotos = roomPhotos.isNotEmpty ? roomPhotos : (fullCat?.photos ?? const <String>[]);
+            final effectiveAmenities = roomAmenities.isNotEmpty ? roomAmenities : (fullCat?.amenities ?? const <String>[]);
+            final bedCfg = rmMeta?['bed_config']?.toString().trim() ?? '';
+
             allRooms.add(
               HotelRoomItem(
                 id: r.id,
@@ -103,10 +120,16 @@ class HotelRoomsService {
                 floorNumber: f.floorNumber,
                 floorName: displayFloor,
                 categoryId: r.categoryId,
-                categoryName: catName,
+                categoryName: fullCat?.name ?? 'General Room',
+                basePrice: fullCat?.basePrice ?? 0,
+                maxAdults: fullCat?.maxAdults ?? 2,
+                maxChildren: fullCat?.maxChildren ?? 1,
+                extraBedCharge: fullCat?.extraBedCharge ?? 0,
                 roomNumber: r.roomNumber,
                 status: r.status,
-                bedConfig: bedConfigByRoomId[r.id] ?? 'Queen',
+                bedConfig: bedCfg.isNotEmpty ? bedCfg : 'Queen',
+                amenities: effectiveAmenities,
+                photos: effectivePhotos,
                 isActive: r.isActive,
               ),
             );

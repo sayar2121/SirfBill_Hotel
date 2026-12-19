@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/responsive_detail_panel.dart';
 import '../../admin/models/hotel_building_model.dart';
 import '../models/hotel_floor_model.dart';
 import '../services/hotel_floor_room_service.dart';
@@ -238,9 +239,12 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
   }
 
   void _openFloorDetails(HotelFloorItem floor, String buildingLabel) {
-    showDialog<void>(
+    showResponsiveDetailPanel<void>(
       context: context,
-      builder: (_) => FloorDetailsDialog(
+      barrierLabel: 'Floor Details',
+      desktopWidth: 480,
+      dialogMaxWidth: 620,
+      child: FloorDetailsDialog(
         floor: floor,
         buildingLabel: buildingLabel,
         onAddRoom: () => _openAddRoomDialog(floor, buildingLabel),

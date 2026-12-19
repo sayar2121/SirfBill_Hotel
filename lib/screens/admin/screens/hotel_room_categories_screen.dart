@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_building_model.dart';
 import '../models/room_category_model.dart';
 import '../services/hotel_building_service.dart';
@@ -226,9 +227,12 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
   }
 
   void _openDetails(RoomCategoryItem item) {
-    showDialog(
+    showResponsiveDetailPanel(
       context: context,
-      builder: (_) => RoomCategoryDetailsDialog(
+      barrierLabel: 'Room Category Details',
+      desktopWidth: 480,
+      dialogMaxWidth: 620,
+      child: RoomCategoryDetailsDialog(
         initial: item,
         scopeLabel: _scopeLabelFor(item.buildingId),
         propertyName: _propertyName,

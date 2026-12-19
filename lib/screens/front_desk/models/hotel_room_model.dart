@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../config/api_constants.dart';
 
 Color roomStatusColor(String status) {
   return switch (status.trim().toLowerCase()) {
@@ -22,6 +23,10 @@ class HotelRoomItem {
   final String floorName;
   final String categoryId;
   final String categoryName;
+  final double basePrice;
+  final int maxAdults;
+  final int maxChildren;
+  final double extraBedCharge;
   final String roomNumber;
   final String status;
   final String bedConfig;
@@ -40,6 +45,10 @@ class HotelRoomItem {
     this.floorName = '',
     this.categoryId = '',
     this.categoryName = 'Uncategorized',
+    this.basePrice = 0,
+    this.maxAdults = 2,
+    this.maxChildren = 1,
+    this.extraBedCharge = 0,
     required this.roomNumber,
     this.status = 'Available',
     this.bedConfig = 'Queen',
@@ -48,6 +57,17 @@ class HotelRoomItem {
     this.isActive = true,
   });
 
+  static String fullPhotoUrl(String rawPath) {
+    final trimmed = rawPath.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final base = ApiConstants.baseUrl.replaceAll(RegExp(r'/+$'), '');
+    final path = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    return '$base$path';
+  }
+
   HotelRoomItem copyWith({
     String? categoryId,
     String? categoryName,
@@ -55,6 +75,7 @@ class HotelRoomItem {
     String? status,
     String? bedConfig,
     List<String>? amenities,
+    List<String>? photos,
     bool? isActive,
   }) {
     return HotelRoomItem(
@@ -68,11 +89,15 @@ class HotelRoomItem {
       floorName: floorName,
       categoryId: categoryId ?? this.categoryId,
       categoryName: categoryName ?? this.categoryName,
+      basePrice: basePrice,
+      maxAdults: maxAdults,
+      maxChildren: maxChildren,
+      extraBedCharge: extraBedCharge,
       roomNumber: roomNumber ?? this.roomNumber,
       status: status ?? this.status,
       bedConfig: bedConfig ?? this.bedConfig,
       amenities: amenities ?? this.amenities,
-      photos: photos,
+      photos: photos ?? this.photos,
       isActive: isActive ?? this.isActive,
     );
   }

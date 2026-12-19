@@ -34,7 +34,10 @@ class RoomCategoryCard extends StatelessWidget {
         ? RoomCategoryItem.fullPhotoUrl(category.photos.first)
         : '';
 
-    return Container(
+    return InkWell(
+      onTap: onViewDetails,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cardBg,
@@ -138,6 +141,7 @@ class RoomCategoryCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }

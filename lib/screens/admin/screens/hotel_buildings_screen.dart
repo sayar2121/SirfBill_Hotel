@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_building_model.dart';
 import '../services/hotel_building_service.dart';
 import '../widgets/building_department_users_dialog.dart';
@@ -185,9 +186,7 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
     );
 
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Building licenses updated.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Building licenses updated.')));
     }
   }
 
@@ -196,16 +195,10 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Delete ${building.name}?'),
-        content: const Text(
-          'This will fail (400) if the building still has floors, rooms, room categories, or assigned staff/logins.',
-        ),
+        content: const Text('This will fail (400) if the building still has floors, rooms, room categories, or assigned staff/logins.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
-            child: const Text('Delete'),
-          ),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white), child: const Text('Delete')),
         ],
       ),
     );
@@ -233,9 +226,12 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
   }
 
   void _showBuildingDetails(HotelBuilding building) {
-    showDialog(
+    showResponsiveDetailPanel(
       context: context,
-      builder: (_) => BuildingDetailsDialog(
+      barrierLabel: 'Building Details',
+      desktopWidth: 520,
+      dialogMaxWidth: 660,
+      child: BuildingDetailsDialog(
         building: building,
         propertyName: _defaultPropertyName,
         logins: _sessionLogins[building.id] ?? const <BuildingRoleLogin>[],

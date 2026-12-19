@@ -33,7 +33,10 @@ class HotelBuildingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = building;
-    return Container(
+    return InkWell(
+      onTap: onViewDetails,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: cardBg,
@@ -222,6 +225,7 @@ class HotelBuildingCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }
