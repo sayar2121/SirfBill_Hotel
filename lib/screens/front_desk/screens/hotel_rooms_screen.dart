@@ -330,54 +330,68 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
   }
 
   Widget _buildFilters(Color cardBg, Color borderColor, Color textPrimary, Color textSecondary) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            SizedBox(
-              width: 260,
-              child: TextField(
-                onChanged: (v) => setState(() => _search = v),
-                style: TextStyle(fontSize: 13.5, color: textPrimary),
-                decoration: InputDecoration(
-                  hintText: 'Search room, category, floor...',
-                  hintStyle: TextStyle(color: textSecondary, fontSize: 13),
-                  prefixIcon: Icon(Icons.search_rounded, size: 18, color: textSecondary),
-                  filled: true,
-                  fillColor: cardBg,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                ),
+    final searchField = TextField(
+      onChanged: (v) => setState(() => _search = v),
+      style: TextStyle(fontSize: 13.5, color: textPrimary),
+      decoration: InputDecoration(
+        hintText: 'Search room, category, floor...',
+        hintStyle: TextStyle(color: textSecondary, fontSize: 13),
+        prefixIcon: Icon(Icons.search_rounded, size: 18, color: textSecondary),
+        filled: true,
+        fillColor: cardBg,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+      ),
+    );
+
+    final buildingFilter = _buildings.isEmpty
+        ? null
+        : Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(10), border: Border.all(color: borderColor)),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isExpanded: true,
+                value: _selectedBuildingId,
+                dropdownColor: cardBg,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary),
+                items: [
+                  const DropdownMenuItem(value: 'ALL', child: Text('All Buildings')),
+                  ..._buildings.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() {
+                    _selectedBuildingId = v;
+                    _selectedFloorId = 'ALL';
+                  });
+                },
               ),
             ),
-            if (_buildings.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(10), border: Border.all(color: borderColor)),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedBuildingId,
-                    dropdownColor: cardBg,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary),
-                    items: [
-                      const DropdownMenuItem(value: 'ALL', child: Text('All Buildings')),
-                      ..._buildings.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))),
-                    ],
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() {
-                        _selectedBuildingId = v;
-                        _selectedFloorId = 'ALL';
-                      });
-                    },
-                  ),
-                ),
-              ),
-          ],
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (buildingFilter == null) return searchField;
+            if (constraints.maxWidth < 600) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [searchField, const SizedBox(height: 10), buildingFilter],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(flex: 2, child: searchField),
+                const SizedBox(width: 10),
+                Expanded(flex: 1, child: buildingFilter),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 10),
         Wrap(
