@@ -1,5 +1,16 @@
 import '../../../config/api_constants.dart';
 
+const List<String> defaultRoomAmenities = [
+  'Bed', 'Mattress', 'Pillow', 'Bedsheet', 'Blanket', 'Bedside Table',
+  'Wardrobe', 'Clothes Hangers', 'Dressing Mirror', 'Chair', 'Table',
+  'Curtains', 'Dustbin', 'Air Conditioner', 'Ceiling Fan', 'Television',
+  'TV Remote', 'Wi-Fi', 'Telephone', 'Electric Kettle', 'Tea Cups',
+  'Drinking Glasses', 'Bottled Water', 'Attached Bathroom', 'Western Toilet',
+  'Wash Basin', 'Shower', 'Hot Water', 'Bath Soap', 'Shampoo', 'Hand Wash',
+  'Toilet Paper', 'Bath Towel', 'Hand Towel', 'Bathroom Mirror',
+  'Toilet Brush', 'Room Slippers', 'Laundry Bag', 'Luggage Rack', 'Reading Light',
+];
+
 class RoomCategoryItem {
   final String id;
   final String tenantId;

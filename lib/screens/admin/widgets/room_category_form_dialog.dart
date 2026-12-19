@@ -39,49 +39,6 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
   final _extraBedCtrl = TextEditingController(text: '0.00');
   final _quickAmenityCtrl = TextEditingController();
 
-  static const List<String> _defaultRoomAmenities = [
-    'Bed',
-    'Mattress',
-    'Pillow',
-    'Bedsheet',
-    'Blanket',
-    'Bedside Table',
-    'Wardrobe',
-    'Clothes Hangers',
-    'Dressing Mirror',
-    'Chair',
-    'Table',
-    'Curtains',
-    'Dustbin',
-    'Air Conditioner',
-    'Ceiling Fan',
-    'Television',
-    'TV Remote',
-    'Wi-Fi',
-    'Telephone',
-    'Electric Kettle',
-    'Tea Cups',
-    'Drinking Glasses',
-    'Bottled Water',
-    'Attached Bathroom',
-    'Western Toilet',
-    'Wash Basin',
-    'Shower',
-    'Hot Water',
-    'Bath Soap',
-    'Shampoo',
-    'Hand Wash',
-    'Toilet Paper',
-    'Bath Towel',
-    'Hand Towel',
-    'Bathroom Mirror',
-    'Toilet Brush',
-    'Room Slippers',
-    'Laundry Bag',
-    'Luggage Rack',
-    'Reading Light',
-  ];
-
   String? _selectedBuildingId;
   List<HotelAmenityItem> _availableAmenities = const [];
   final Set<String> _selectedAmenities = <String>{};
@@ -129,7 +86,7 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
       final existingNames = list.map((e) => e.name.toLowerCase()).toSet();
       final merged = [
         ...list,
-        for (final name in _defaultRoomAmenities)
+        for (final name in defaultRoomAmenities)
           if (!existingNames.contains(name.toLowerCase()))
             HotelAmenityItem(id: name, name: name, category: 'Room'),
       ];
@@ -140,7 +97,7 @@ class _RoomCategoryFormDialogState extends State<RoomCategoryFormDialog> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _availableAmenities = _defaultRoomAmenities
+        _availableAmenities = defaultRoomAmenities
             .map((name) => HotelAmenityItem(id: name, name: name, category: 'Room'))
             .toList();
         _loadingAmenities = false;

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../widgets/responsive_detail_panel.dart';
-import '../../admin/models/hotel_building_model.dart';
 import '../models/hotel_floor_model.dart';
 import '../models/hotel_room_model.dart';
-import '../services/hotel_floor_service.dart';
 import '../widgets/add_room_to_floor_dialog.dart';
 import '../widgets/floor_details_dialog.dart';
 import '../widgets/floor_form_dialog.dart';
@@ -409,7 +407,7 @@ class HotelFloorRoomManagementScreen extends ConsumerWidget {
                 onAddRoom: () => _showAddRoomDialog(context, notifier, state, floor),
                 onRefresh: () => _refreshFloor(context, notifier, floor),
                 onToggleActive: (v) => _toggleFloorActive(context, notifier, floor, v),
-                onRoomTap: (r) => _openRoomActionDialog(context, notifier, floor, r),
+                onRoomTap: (r) => _openRoomActionDialog(context, notifier, state, floor, r),
                 rooms: floorRoomSummaries,
                 categories: state.categories,
                 onRoomCardTap: (room) => _openRoomDrawer(context, state, notifier, room),
@@ -479,7 +477,7 @@ class HotelFloorRoomManagementScreen extends ConsumerWidget {
         buildingLabel: state.buildingLabel,
         onAddRoom: () => _showAddRoomDialog(context, notifier, state, floor),
         onEditFloor: () => _showEditFloorDialog(context, notifier, state, floor),
-        onRoomTap: (r) => _openRoomActionDialog(context, notifier, floor, r),
+        onRoomTap: (r) => _openRoomActionDialog(context, notifier, state, floor, r),
       ),
     );
   }
