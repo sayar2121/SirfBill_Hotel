@@ -27,7 +27,6 @@ import '../widgets/hotel_sidebar_tiles.dart';
 import 'hotel_remaining_modules.dart';
 import 'hotel_buildings_screen.dart';
 import 'hotel_room_categories_screen.dart';
-import 'hotel_room_management_screen.dart';
 import '../widgets/admin_hardware_store_tab.dart';
 import '../widgets/admin_attendance_tab.dart';
 import 'hotel_settings_screen.dart';
@@ -286,7 +285,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                     19 => const HotelBuildingsScreen(),
                     20 => const HotelFloorsScreen(),
                     21 => const HotelRoomCategoriesScreen(),
-                    22 => const HotelRoomManagementScreen(),
+                    22 => const HotelRoomsScreen(),
                     23 => AdminHardwareStoreTab(
                         isDark: isDark,
                         cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
