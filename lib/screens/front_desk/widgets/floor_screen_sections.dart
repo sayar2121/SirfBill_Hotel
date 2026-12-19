@@ -131,7 +131,7 @@ class FloorSearchAndFilter extends StatelessWidget {
         if (narrow) {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [searchField, const SizedBox(height: 10), chips]);
         }
-        return Row(children: [SizedBox(width: 300, child: searchField), const SizedBox(width: 14), Expanded(child: Align(alignment: Alignment.centerRight, child: chips))]);
+        return Row(children: [Expanded(child: searchField), const SizedBox(width: 14), chips]);
       },
     );
   }
