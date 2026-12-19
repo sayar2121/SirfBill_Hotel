@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../admin/models/hotel_building_model.dart';
 import '../models/hotel_floor_model.dart';
+import '../services/hotel_floor_room_service.dart';
 import '../services/hotel_floor_service.dart';
+import '../widgets/add_room_to_floor_dialog.dart';
 import '../widgets/floor_form_dialog.dart';
+import '../widgets/floor_room_action_dialog.dart';
+import '../widgets/floor_screen_sections.dart';
 import '../widgets/hotel_floor_card.dart';
 
 class HotelFloorsScreen extends StatefulWidget {
@@ -182,6 +186,69 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
     }
   }
 
+  Future<void> _toggleFloorActive(HotelFloorItem floor, bool active) async {
+    try {
+      final updated = await HotelFloorService.updateFloor(floorId: floor.id, isActive: active);
+      if (!mounted) return;
+      setState(() {
+        final idx = _floors.indexWhere((f) => f.id == floor.id);
+        if (idx >= 0) _floors[idx] = floor.mergeFromFloorResponse(updated);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(HotelFloorService.extractErrorMessage(e))),
+      );
+    }
+  }
+
+  Future<void> _refreshSingleFloor(HotelFloorItem floor) async {
+    try {
+      final updated = await HotelFloorRoomService.fetchFloorById(floor.id);
+      if (!mounted) return;
+      setState(() {
+        final idx = _floors.indexWhere((f) => f.id == floor.id);
+        if (idx >= 0) _floors[idx] = floor.mergeFromFloorResponse(updated);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Refreshed ${floor.name}.')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(HotelFloorService.extractErrorMessage(e))),
+      );
+    }
+  }
+
+  Future<void> _openAddRoomDialog(HotelFloorItem floor, String buildingLabel) async {
+    final added = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AddRoomToFloorDialog(
+        floor: floor,
+        buildingLabel: buildingLabel,
+        onRoomCreated: () {
+          if (_selectedBuilding != null) _loadFloorsForBuilding(_selectedBuilding!);
+        },
+      ),
+    );
+    if (added == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Room added to floor.')));
+    }
+  }
+
+  Future<void> _openRoomActionDialog(HotelFloorItem floor, FloorRoomSummary room) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => FloorRoomActionDialog(
+        room: room,
+        propertyId: floor.propertyId.isNotEmpty ? floor.propertyId : _propertyId,
+        onStatusUpdated: (_) {
+          if (_selectedBuilding != null) _loadFloorsForBuilding(_selectedBuilding!);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -209,9 +276,27 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
             _buildBuildingSelector(cardBg, borderColor, textPrimary, textSecondary),
             const SizedBox(height: 14),
           ],
-          _buildKpiStrip(buildingLabel, activeFloors, totalRooms, cardBg, borderColor, textPrimary, textSecondary, isDark),
+          FloorKpiStrip(
+            buildingLabel: buildingLabel,
+            totalFloors: _floors.length,
+            activeFloors: activeFloors,
+            totalRooms: totalRooms,
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
+            textSecondary: textSecondary,
+            isDark: isDark,
+          ),
           const SizedBox(height: 16),
-          _buildSearchAndFilter(cardBg, borderColor, textPrimary, textSecondary),
+          FloorSearchAndFilter(
+            onSearchChanged: (v) => setState(() => _searchQuery = v),
+            statusFilter: _statusFilter,
+            onFilterChanged: (f) => setState(() => _statusFilter = f),
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
+            textSecondary: textSecondary,
+          ),
           const SizedBox(height: 16),
           if (_isLoading || _isLoadingFloors)
             const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
@@ -243,6 +328,10 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
                         isDark: isDark,
                         onEdit: () => _openFloorDialog(existing: f),
                         onDelete: () => _confirmDeleteFloor(f),
+                        onAddRoom: () => _openAddRoomDialog(f, buildingLabel),
+                        onRefresh: () => _refreshSingleFloor(f),
+                        onToggleActive: (v) => _toggleFloorActive(f, v),
+                        onRoomTap: (r) => _openRoomActionDialog(f, r),
                       ),
                     );
                   }).toList(),
@@ -364,104 +453,6 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildKpiStrip(
-    String buildingLabel,
-    int activeFloors,
-    int totalRooms,
-    Color cardBg,
-    Color borderColor,
-    Color textPrimary,
-    Color textSecondary,
-    bool isDark,
-  ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final cols = width >= 900 ? 4 : (width >= 420 ? 2 : 1);
-        final itemWidth = (width - 12 * (cols - 1)) / cols;
-        final kpis = [
-          ('Building', buildingLabel, Icons.domain_rounded, const Color(0xFF1E3A8A)),
-          ('Total Floors', '${_floors.length}', Icons.layers_outlined, const Color(0xFF0284C7)),
-          ('Active Floors', '$activeFloors', Icons.check_circle_outline_rounded, const Color(0xFF16A34A)),
-          ('Total Rooms', '$totalRooms', Icons.bed_outlined, const Color(0xFFD97706)),
-        ];
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: kpis.map((k) {
-            return SizedBox(
-              width: itemWidth,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 19,
-                      backgroundColor: k.$4.withValues(alpha: isDark ? 0.22 : 0.12),
-                      child: Icon(k.$3, color: k.$4, size: 19),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(k.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textPrimary)),
-                          Text(k.$1, style: TextStyle(fontSize: 11.5, color: textSecondary)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildSearchAndFilter(Color cardBg, Color borderColor, Color textPrimary, Color textSecondary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final narrow = constraints.maxWidth < 640;
-        final searchField = TextField(
-          onChanged: (v) => setState(() => _searchQuery = v),
-          style: TextStyle(fontSize: 13.5, color: textPrimary),
-          decoration: InputDecoration(
-            hintText: 'Search floor name or number...',
-            hintStyle: TextStyle(color: textSecondary, fontSize: 13),
-            prefixIcon: Icon(Icons.search_rounded, size: 18, color: textSecondary),
-            filled: true,
-            fillColor: cardBg,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-          ),
-        );
-        final chips = Wrap(
-          spacing: 8,
-          children: ['All', 'Active', 'Inactive'].map((f) {
-            final sel = _statusFilter == f;
-            return ChoiceChip(
-              label: Text(f),
-              selected: sel,
-              onSelected: (_) => setState(() => _statusFilter = f),
-              selectedColor: const Color(0xFF1E3A8A).withValues(alpha: 0.16),
-              labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: sel ? const Color(0xFF1E3A8A) : textSecondary),
-              backgroundColor: cardBg,
-              side: BorderSide(color: sel ? const Color(0xFF1E3A8A) : borderColor),
-            );
-          }).toList(),
-        );
-        if (narrow) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [searchField, const SizedBox(height: 10), chips]);
-        }
-        return Row(children: [SizedBox(width: 300, child: searchField), const SizedBox(width: 14), Expanded(child: Align(alignment: Alignment.centerRight, child: chips))]);
-      },
     );
   }
 

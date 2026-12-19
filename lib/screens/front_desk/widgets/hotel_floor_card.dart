@@ -11,6 +11,10 @@ class HotelFloorCard extends StatelessWidget {
   final bool isDark;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onAddRoom;
+  final VoidCallback? onRefresh;
+  final ValueChanged<bool>? onToggleActive;
+  final ValueChanged<FloorRoomSummary>? onRoomTap;
 
   const HotelFloorCard({
     super.key,
@@ -23,7 +27,23 @@ class HotelFloorCard extends StatelessWidget {
     required this.isDark,
     required this.onEdit,
     required this.onDelete,
+    this.onAddRoom,
+    this.onRefresh,
+    this.onToggleActive,
+    this.onRoomTap,
   });
+
+  String _formatDate(String? iso) {
+    if (iso == null || iso.trim().isEmpty) return '—';
+    final dt = DateTime.tryParse(iso);
+    if (dt == null) return iso;
+    final y = dt.year.toString();
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '$y-$m-$d $hh:$mm';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +65,8 @@ class HotelFloorCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: const Color(0xFF1E3A8A).withValues(alpha: isDark ? 0.25 : 0.1),
@@ -81,14 +101,27 @@ class HotelFloorCard extends StatelessWidget {
                   ],
                 ),
               ),
-              _badge(
-                floor.isActive ? 'Active' : 'Inactive',
-                floor.isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-              ),
+              if (onToggleActive != null)
+                Tooltip(
+                  message: floor.isActive ? 'Disable floor' : 'Enable floor',
+                  child: Transform.scale(
+                    scale: 0.82,
+                    child: Switch(
+                      value: floor.isActive,
+                      onChanged: onToggleActive,
+                      activeThumbColor: const Color(0xFF16A34A),
+                    ),
+                  ),
+                )
+              else
+                _badge(
+                  floor.isActive ? 'Active' : 'Inactive',
+                  floor.isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                ),
             ],
           ),
           if (floor.description.trim().isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               floor.description,
               maxLines: 2,
@@ -96,45 +129,100 @@ class HotelFloorCard extends StatelessWidget {
               style: TextStyle(fontSize: 12, height: 1.35, color: textPrimary.withValues(alpha: 0.85)),
             ),
           ],
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: borderColor),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'ID: ${floor.id}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5, color: textSecondary, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Created: ${_formatDate(floor.createdAt)}  •  Updated: ${_formatDate(floor.updatedAt)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5, color: textSecondary),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
               _badge('${floor.roomsCount} Room(s)', const Color(0xFF0284C7)),
-              ...floor.rooms.take(6).map((r) => _roomChip(r, isDark, borderColor, textPrimary)),
-              if (floor.rooms.length > 6) _badge('+${floor.rooms.length - 6} more', textSecondary),
+              _badge(floor.isActive ? 'Active' : 'Inactive', floor.isActive ? const Color(0xFF16A34A) : const Color(0xFFDC2626)),
+              ...floor.rooms.map((r) => _roomChip(r, isDark, borderColor, textPrimary)),
             ],
           ),
           const SizedBox(height: 12),
           Divider(height: 1, color: borderColor),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined, size: 15),
-                  label: const Text('Edit Floor'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1E3A8A),
-                    side: BorderSide(color: const Color(0xFF1E3A8A).withValues(alpha: 0.4)),
-                    padding: const EdgeInsets.symmetric(vertical: 9),
+              if (onAddRoom != null)
+                ElevatedButton.icon(
+                  onPressed: onAddRoom,
+                  icon: const Icon(Icons.add_rounded, size: 15),
+                  label: const Text('Add Room'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F766E),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: hasRooms ? 'Move or delete all ${floor.roomsCount} rooms first' : 'Delete Floor',
-                child: IconButton(
-                  onPressed: hasRooms ? null : onDelete,
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 20,
-                    color: hasRooms ? textSecondary.withValues(alpha: 0.45) : const Color(0xFFDC2626),
-                  ),
+              OutlinedButton.icon(
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 15),
+                label: const Text('Edit'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF1E3A8A),
+                  side: BorderSide(color: const Color(0xFF1E3A8A).withValues(alpha: 0.4)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (onRefresh != null)
+                    IconButton(
+                      tooltip: 'Refresh floor details',
+                      onPressed: onRefresh,
+                      icon: Icon(Icons.refresh_rounded, size: 18, color: textSecondary),
+                    ),
+                  Tooltip(
+                    message: hasRooms ? 'Cannot delete floor with ${floor.roomsCount} rooms. Move or delete rooms first.' : 'Delete Floor',
+                    child: IconButton(
+                      onPressed: hasRooms ? null : onDelete,
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 20,
+                        color: hasRooms ? textSecondary.withValues(alpha: 0.45) : const Color(0xFFDC2626),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -144,15 +232,19 @@ class HotelFloorCard extends StatelessWidget {
   }
 
   Widget _roomChip(FloorRoomSummary room, bool isDark, Color borderColor, Color textPrimary) {
-    final statusColor = room.status.toLowerCase() == 'available'
-        ? const Color(0xFF16A34A)
-        : const Color(0xFFD97706);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    final lower = room.status.toLowerCase();
+    final statusColor = switch (lower) {
+      'available' || 'clean' || 'inspected' => const Color(0xFF16A34A),
+      'occupied' => const Color(0xFF2563EB),
+      'dirty' => const Color(0xFFD97706),
+      _ => const Color(0xFFDC2626),
+    };
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: statusColor.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -160,11 +252,17 @@ class HotelFloorCard extends StatelessWidget {
           Container(width: 6, height: 6, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
           const SizedBox(width: 5),
           Text(
-            room.roomNumber,
+            '${room.roomNumber} · ${room.status}',
             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textPrimary),
           ),
         ],
       ),
+    );
+    if (onRoomTap == null) return chip;
+    return InkWell(
+      onTap: () => onRoomTap!(room),
+      borderRadius: BorderRadius.circular(8),
+      child: chip,
     );
   }
 

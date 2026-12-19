@@ -29,6 +29,7 @@ const List<ModuleNavItem> hotelModuleNavItems = [
   ModuleNavItem('19', 'Subscription', Icons.workspace_premium_rounded),
   ModuleNavItem('20', 'Buildings', Icons.domain_rounded),
   ModuleNavItem('21', 'Floor Management', Icons.layers_rounded),
+  ModuleNavItem('22', 'Room Categories', Icons.category_rounded),
 ];
 
 const List<String> hotelSettingsSubLabels = [
@@ -74,6 +75,7 @@ int? hotelIndexForTab(String? tab) {
     'subscription' => 18,
     'buildings' => 19,
     'floors' => 20,
+    'room-categories' => 21,
     _ => null,
   };
 }
@@ -101,6 +103,7 @@ String hotelTabForIndex(int index) {
     18 => 'subscription',
     19 => 'buildings',
     20 => 'floors',
+    21 => 'room-categories',
     _ => 'overview',
   };
 }
@@ -118,8 +121,8 @@ int hotelDefaultModuleIndexForRole(HotelRole role) {
 
 List<int> hotelAllowedModuleIndicesForRole(HotelRole role) {
   return switch (role) {
-    HotelRole.admin => const [0, 19, 20, 16, 17, 18],
-    HotelRole.reception => const [2, 1, 3, 20, 4, 7, 8],
+    HotelRole.admin => const [0, 19, 20, 21, 16, 17, 18],
+    HotelRole.reception => const [2, 1, 3, 20, 21, 4, 7, 8],
     HotelRole.housekeeping => const [3, 5, 15],
     HotelRole.restaurantPos => const [6, 7],
     HotelRole.accounts => const [0, 11, 16],
