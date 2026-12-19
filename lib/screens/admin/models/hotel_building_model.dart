@@ -220,6 +220,8 @@ class HotelBuilding {
       gstCertificateFile: gstCertificateFile ?? this.gstCertificateFile,
       fireLicenceFile: fireLicenceFile ?? this.fireLicenceFile,
       tradeLicenceFile: tradeLicenceFile ?? this.tradeLicenceFile,
+      profileImageUrl: profileImageUrl,
+      photos: photos,
       createdAt: createdAt,
       logins: logins,
     );
@@ -246,6 +248,8 @@ class HotelBuilding {
       gstCertificateFile: gstCertificateFile,
       fireLicenceFile: fireLicenceFile,
       tradeLicenceFile: tradeLicenceFile,
+      profileImageUrl: profileImageUrl,
+      photos: photos,
       createdAt: createdAt,
       logins: logins,
     );
@@ -295,6 +299,8 @@ extension on HotelBuilding {
       gstCertificateFile: gstCertificateFile,
       fireLicenceFile: fireLicenceFile,
       tradeLicenceFile: tradeLicenceFile,
+      profileImageUrl: profileImageUrl,
+      photos: photos,
       createdAt: createdAt,
       logins: newLogins.isNotEmpty ? newLogins : logins,
     );

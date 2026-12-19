@@ -12,31 +12,29 @@ class HotelFloorService {
   /// Loads property name + all buildings for the selector dropdown.
   static Future<({String propertyId, String propertyName, String tenantId, List<HotelBuilding> buildings})>
       fetchPropertyAndBuildings() async {
-    final propertyId = await HotelBuildingService.resolveDefaultPropertyId();
-    if (propertyId.isEmpty) {
+    final initialPropertyId = await HotelBuildingService.resolveDefaultPropertyId();
+    final fetched = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(initialPropertyId);
+    if (fetched == null) {
       return (propertyId: '', propertyName: '', tenantId: '', buildings: const <HotelBuilding>[]);
     }
-    final res = await _dio.get('/api/hotel/properties/$propertyId/full-details');
-    final data = res.data;
-    if (data is Map<String, dynamic>) {
-      final propMap = data['property'] is Map ? data['property'] as Map : const {};
-      final propertyName = propMap['name']?.toString() ?? '';
-      final tenantId = propMap['tenant_id']?.toString() ?? '';
-      final rawList = data['buildings'];
-      final buildings = rawList is List
-          ? rawList
-              .whereType<Map<String, dynamic>>()
-              .map((e) => HotelBuilding.fromJson(e, fallbackPropertyId: propertyId))
-              .toList()
-          : <HotelBuilding>[];
-      return (
-        propertyId: propertyId,
-        propertyName: propertyName,
-        tenantId: tenantId,
-        buildings: buildings,
-      );
-    }
-    return (propertyId: propertyId, propertyName: '', tenantId: '', buildings: const <HotelBuilding>[]);
+    final data = fetched.data;
+    final propertyId = fetched.propertyId;
+    final propMap = data['property'] is Map ? data['property'] as Map : const {};
+    final propertyName = propMap['name']?.toString() ?? '';
+    final tenantId = propMap['tenant_id']?.toString() ?? '';
+    final rawList = data['buildings'];
+    final buildings = rawList is List
+        ? rawList
+            .whereType<Map<String, dynamic>>()
+            .map((e) => HotelBuilding.fromJson(e, fallbackPropertyId: propertyId))
+            .toList()
+        : <HotelBuilding>[];
+    return (
+      propertyId: propertyId,
+      propertyName: propertyName,
+      tenantId: tenantId,
+      buildings: buildings,
+    );
   }
 
   /// GET /api/hotel/buildings/{building_id}/floors-with-rooms

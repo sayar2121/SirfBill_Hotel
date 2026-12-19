@@ -3,60 +3,106 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../config/api_client.dart';
+import '../../../config/api_constants.dart';
 import '../models/hotel_building_model.dart';
 
 class HotelBuildingService {
   static final Dio _dio = ApiClient().dio;
 
-  static Future<String> resolveDefaultPropertyId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString('property_id') ??
-        prefs.getString('assigned_outlet_id') ??
-        '';
-    if (saved.trim().isNotEmpty) return saved.trim();
-
+  static Future<String> _fetchFirstPropertyIdFromApi() async {
     try {
       final res = await _dio.get('/api/hotel/properties');
       final data = res.data;
+      String id = '';
       if (data is List && data.isNotEmpty && data.first is Map) {
-        final id = (data.first as Map)['id']?.toString() ?? '';
-        if (id.isNotEmpty) return id;
+        id = (data.first as Map)['id']?.toString() ?? '';
       } else if (data is Map) {
         final list = data['properties'] ?? data['items'] ?? data['data'];
         if (list is List && list.isNotEmpty && list.first is Map) {
-          final id = (list.first as Map)['id']?.toString() ?? '';
-          if (id.isNotEmpty) return id;
+          id = (list.first as Map)['id']?.toString() ?? '';
         }
       }
-    } catch (_) {}
+      if (id.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('property_id', id);
+      }
+      return id;
+    } catch (_) {
+      return '';
+    }
+  }
 
-    return '';
+  static Future<String> resolveDefaultPropertyId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedPropId = prefs.getString('property_id')?.trim() ?? '';
+    if (savedPropId.isNotEmpty) return savedPropId;
+
+    final fetched = await _fetchFirstPropertyIdFromApi();
+    if (fetched.isNotEmpty) return fetched;
+
+    final outletId = prefs.getString('assigned_outlet_id')?.trim() ?? '';
+    return outletId;
+  }
+
+  /// Fetches `/api/hotel/properties/{propertyId}/full-details`.
+  /// On 404 (stale/invalid cached ID), clears cached `property_id`, fetches
+  /// `/api/hotel/properties`, and retries with the first valid property ID.
+  static Future<({String propertyId, Map<String, dynamic> data})?> fetchPropertyFullDetailsWithFallback(
+    String propertyId,
+  ) async {
+    final initialId = propertyId.trim();
+    if (initialId.isEmpty) {
+      final fallbackId = await _fetchFirstPropertyIdFromApi();
+      if (fallbackId.isEmpty) return null;
+      final res = await _dio.get('/api/hotel/properties/$fallbackId/full-details');
+      if (res.data is Map<String, dynamic>) {
+        return (propertyId: fallbackId, data: res.data as Map<String, dynamic>);
+      }
+      return null;
+    }
+
+    try {
+      final res = await _dio.get('/api/hotel/properties/$initialId/full-details');
+      if (res.data is Map<String, dynamic>) {
+        return (propertyId: initialId, data: res.data as Map<String, dynamic>);
+      }
+      return null;
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 404) rethrow;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('property_id');
+      final nextId = await _fetchFirstPropertyIdFromApi();
+      if (nextId.isEmpty || nextId == initialId) return null;
+      final retryRes = await _dio.get('/api/hotel/properties/$nextId/full-details');
+      if (retryRes.data is Map<String, dynamic>) {
+        return (propertyId: nextId, data: retryRes.data as Map<String, dynamic>);
+      }
+      return null;
+    }
   }
 
   /// GET /api/hotel/properties/{property_id}/full-details
-  static Future<({String propertyName, List<HotelBuilding> buildings})> fetchBuildingsWithProperty({
+  static Future<({String propertyId, String propertyName, List<HotelBuilding> buildings})> fetchBuildingsWithProperty({
     required String propertyId,
   }) async {
-    if (propertyId.trim().isEmpty) {
-      return (propertyName: '', buildings: const <HotelBuilding>[]);
+    final fetched = await fetchPropertyFullDetailsWithFallback(propertyId);
+    if (fetched == null) {
+      return (propertyId: '', propertyName: '', buildings: const <HotelBuilding>[]);
     }
-    final res = await _dio.get('/api/hotel/properties/$propertyId/full-details');
-    final data = res.data;
-    if (data is Map<String, dynamic>) {
-      final propMap = data['property'];
-      final propName = propMap is Map ? (propMap['name']?.toString() ?? '') : '';
-      final rawList = data['buildings'];
-      if (rawList is List) {
-        final buildings = rawList
-            .whereType<Map<String, dynamic>>()
-            .map((e) => HotelBuilding.fromJson(e, fallbackPropertyId: propertyId))
-            .toList();
-        final merged = await Future.wait(buildings.map(_mergeCachedLogins));
-        return (propertyName: propName, buildings: merged);
-      }
-      return (propertyName: propName, buildings: const <HotelBuilding>[]);
+    final data = fetched.data;
+    final resolvedId = fetched.propertyId;
+    final propMap = data['property'];
+    final propName = propMap is Map ? (propMap['name']?.toString() ?? '') : '';
+    final rawList = data['buildings'];
+    if (rawList is List) {
+      final buildings = rawList
+          .whereType<Map<String, dynamic>>()
+          .map((e) => HotelBuilding.fromJson(e, fallbackPropertyId: resolvedId))
+          .toList();
+      final merged = await Future.wait(buildings.map(_mergeCachedLogins));
+      return (propertyId: resolvedId, propertyName: propName, buildings: merged);
     }
-    return (propertyName: '', buildings: const <HotelBuilding>[]);
+    return (propertyId: resolvedId, propertyName: propName, buildings: const <HotelBuilding>[]);
   }
 
   /// GET /api/hotel/properties/{property_id}/full-details
@@ -167,6 +213,8 @@ class HotelBuildingService {
       gstCertificateFile: b.gstCertificateFile,
       fireLicenceFile: b.fireLicenceFile,
       tradeLicenceFile: b.tradeLicenceFile,
+      profileImageUrl: b.profileImageUrl,
+      photos: b.photos,
       createdAt: b.createdAt,
       logins: merged,
     );
@@ -199,7 +247,6 @@ class HotelBuildingService {
     final res = await _dio.post(
       '/api/hotel/buildings',
       data: FormData.fromMap(formMap),
-      options: Options(contentType: 'multipart/form-data'),
     );
     final data = res.data;
     if (data is Map<String, dynamic>) {
@@ -273,7 +320,6 @@ class HotelBuildingService {
     final res = await _dio.patch(
       '/api/hotel/buildings/$buildingId',
       data: FormData.fromMap(formMap),
-      options: Options(contentType: 'multipart/form-data'),
     );
     if (res.data is Map<String, dynamic>) {
       final updated = HotelBuilding.fromJson(res.data as Map<String, dynamic>);
@@ -330,7 +376,6 @@ class HotelBuildingService {
     final res = await _dio.post(
       '/api/hotel/buildings/$buildingId/licenses',
       data: formData,
-      options: Options(contentType: 'multipart/form-data'),
     );
     if (res.data is Map<String, dynamic>) {
       return res.data as Map<String, dynamic>;
@@ -359,6 +404,10 @@ class HotelBuildingService {
           }
         }
         if (data['message'] != null) return data['message'].toString();
+      }
+      if (error.type == DioExceptionType.connectionError) {
+        return 'Cannot reach backend server (${ApiConstants.baseUrl}). '
+            'Verify the server is running, reachable on your network, and returning CORS headers (not a 500 error).';
       }
       return error.message ?? 'Network error while communicating with server.';
     }

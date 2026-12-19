@@ -52,7 +52,10 @@ class BuildingImagePicker extends StatelessWidget {
         children: [
           const Text('Building Photos', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
@@ -65,8 +68,8 @@ class BuildingImagePicker extends StatelessWidget {
                         child: const Icon(Icons.apartment_rounded, color: Color(0xFF1D4ED8)),
                       ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 110, maxWidth: 220),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -83,16 +86,22 @@ class BuildingImagePicker extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Gallery Photos (${galleryImages.length})', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
-              TextButton.icon(
-                onPressed: _pickGallery,
-                icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
-                label: const Text('Add Multiple Photos', style: TextStyle(fontSize: 12)),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Gallery Photos (${galleryImages.length})', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+                TextButton.icon(
+                  onPressed: _pickGallery,
+                  icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
+                  label: const Text('Add Multiple Photos', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
           ),
           if (galleryImages.isNotEmpty) ...[
             const SizedBox(height: 8),

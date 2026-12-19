@@ -49,6 +49,13 @@ class ApiClient {
           // Dynamically refresh baseUrl in case user configured server IP
           options.baseUrl = ApiConstants.baseUrl;
 
+          // Let Dio/browser generate multipart boundary automatically for FormData
+          if (options.data is FormData) {
+            options.headers.remove('Content-Type');
+            options.headers.remove('content-type');
+            options.contentType = null;
+          }
+
           // Only attach backend JWT Authorization token to backend requests, never to external URLs like GitHub
           final baseUri = Uri.tryParse(ApiConstants.baseUrl);
           final reqHost = options.uri.host;

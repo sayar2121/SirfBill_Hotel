@@ -43,11 +43,10 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
     _defaultPropertyId = propId;
 
     try {
-      final result = propId.isNotEmpty
-          ? await HotelBuildingService.fetchBuildingsWithProperty(propertyId: propId)
-          : (propertyName: '', buildings: <HotelBuilding>[]);
+      final result = await HotelBuildingService.fetchBuildingsWithProperty(propertyId: propId);
       if (!mounted) return;
       setState(() {
+        _defaultPropertyId = result.propertyId;
         _defaultPropertyName = result.propertyName;
         _buildings
           ..clear()
@@ -116,7 +115,22 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Building created successfully.')),
       );
+      _refreshBuildingsQuietly();
     }
+  }
+
+  Future<void> _refreshBuildingsQuietly() async {
+    try {
+      final result = await HotelBuildingService.fetchBuildingsWithProperty(propertyId: _defaultPropertyId);
+      if (!mounted) return;
+      setState(() {
+        if (result.propertyId.isNotEmpty) _defaultPropertyId = result.propertyId;
+        if (result.propertyName.isNotEmpty) _defaultPropertyName = result.propertyName;
+        _buildings
+          ..clear()
+          ..addAll(result.buildings);
+      });
+    } catch (_) {}
   }
 
   Future<void> _openEditBuilding(HotelBuilding building) async {
