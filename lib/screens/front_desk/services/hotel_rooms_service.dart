@@ -97,17 +97,28 @@ class HotelRoomsService {
           for (final r in f.rooms) {
             final fullCat = fullCategoryMap[r.categoryId];
             final rmMeta = roomMetaById[r.id];
-            final rawPhotos = rmMeta?['photos'];
-            final roomPhotos = rawPhotos is List
-                ? rawPhotos.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
-                : const <String>[];
-            final rawAmenities = rmMeta?['amenities'];
-            final roomAmenities = rawAmenities is List
-                ? rawAmenities.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
-                : const <String>[];
+            List<String> parseList(dynamic raw) {
+              if (raw is List) {
+                return raw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+              }
+              if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    return decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+                  }
+                } catch (_) {}
+              }
+              return const <String>[];
+            }
+
+            final metaPhotos = parseList(rmMeta?['photos']);
+            final roomPhotos = r.photos.isNotEmpty ? r.photos : metaPhotos;
+            final metaAmenities = parseList(rmMeta?['amenities']);
+            final roomAmenities = r.amenities.isNotEmpty ? r.amenities : metaAmenities;
             final catPhotos = fullCat?.photos ?? const <String>[];
             final effectiveAmenities = roomAmenities.isNotEmpty ? roomAmenities : (fullCat?.amenities ?? const <String>[]);
-            final bedCfg = rmMeta?['bed_config']?.toString().trim() ?? '';
+            final bedCfg = (r.bedConfig?.trim().isNotEmpty == true ? r.bedConfig! : rmMeta?['bed_config']?.toString().trim()) ?? '';
 
             allRooms.add(
               HotelRoomItem(

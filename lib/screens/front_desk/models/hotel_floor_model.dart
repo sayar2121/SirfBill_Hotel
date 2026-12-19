@@ -1,9 +1,29 @@
+import 'dart:convert';
+
+List<String> _parseStringListField(dynamic raw) {
+  if (raw is List) {
+    return raw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+  }
+  if (raw is String && raw.trim().isNotEmpty) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      }
+    } catch (_) {}
+  }
+  return const [];
+}
+
 class FloorRoomSummary {
   final String id;
   final String roomNumber;
   final String categoryId;
   final String status;
   final bool isActive;
+  final String? bedConfig;
+  final List<String> photos;
+  final List<String> amenities;
 
   const FloorRoomSummary({
     required this.id,
@@ -11,6 +31,9 @@ class FloorRoomSummary {
     required this.categoryId,
     required this.status,
     required this.isActive,
+    this.bedConfig,
+    this.photos = const [],
+    this.amenities = const [],
   });
 
   factory FloorRoomSummary.fromJson(Map<String, dynamic> json) {
@@ -20,6 +43,9 @@ class FloorRoomSummary {
       categoryId: json['category_id']?.toString() ?? '',
       status: json['status']?.toString() ?? 'Available',
       isActive: json['is_active'] != false,
+      bedConfig: json['bed_config']?.toString(),
+      photos: _parseStringListField(json['photos']),
+      amenities: _parseStringListField(json['amenities']),
     );
   }
 }
