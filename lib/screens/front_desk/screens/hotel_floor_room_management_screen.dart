@@ -19,6 +19,9 @@ class HotelFloorRoomManagementScreen extends ConsumerWidget {
     final state = ref.watch(floorRoomManagementProvider);
     final notifier = ref.read(floorRoomManagementProvider.notifier);
 
+    // Debug logging
+    debugPrint('[HotelFloorRoomManagementScreen] build: isLoading=${state.isLoading}, isLoadingFloors=${state.isLoadingFloors}, floors=${state.floors.length}, filteredFloors=${state.filteredFloors.length}, error=${state.errorMessage}, selectedBuilding=${state.selectedBuilding?.name}, statusFilter=${state.statusFilter}, selectedFloorId=${state.selectedFloorId}');
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;

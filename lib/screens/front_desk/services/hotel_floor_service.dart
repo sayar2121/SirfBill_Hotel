@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../config/api_client.dart';
@@ -12,9 +13,15 @@ class HotelFloorService {
   /// Loads property name + all buildings for the selector dropdown.
   static Future<({String propertyId, String propertyName, String tenantId, List<HotelBuilding> buildings})>
       fetchPropertyAndBuildings() async {
+    debugPrint('[HotelFloorService] fetchPropertyAndBuildings: resolving default property ID...');
     final initialPropertyId = await HotelBuildingService.resolveDefaultPropertyId();
+    debugPrint('[HotelFloorService] initialPropertyId: $initialPropertyId');
+    
     final fetched = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(initialPropertyId);
+    debugPrint('[HotelFloorService] fetchPropertyFullDetailsWithFallback result: ${fetched != null ? 'success' : 'null'}');
+    
     if (fetched == null) {
+      debugPrint('[HotelFloorService] fetched is null, returning empty');
       return (propertyId: '', propertyName: '', tenantId: '', buildings: const <HotelBuilding>[]);
     }
     final data = fetched.data;
@@ -23,12 +30,17 @@ class HotelFloorService {
     final propertyName = propMap['name']?.toString() ?? '';
     final tenantId = propMap['tenant_id']?.toString() ?? '';
     final rawList = data['buildings'];
+    debugPrint('[HotelFloorService] raw buildings list: $rawList');
     final buildings = rawList is List
         ? rawList
             .whereType<Map<String, dynamic>>()
             .map((e) => HotelBuilding.fromJson(e, fallbackPropertyId: propertyId))
             .toList()
         : <HotelBuilding>[];
+    debugPrint('[HotelFloorService] parsed buildings count: ${buildings.length}');
+    for (final b in buildings) {
+      debugPrint('[HotelFloorService] Building: id=${b.id}, name=${b.name}, code=${b.code}, isMain=${b.isMain}');
+    }
     return (
       propertyId: propertyId,
       propertyName: propertyName,
@@ -43,7 +55,9 @@ class HotelFloorService {
     String fallbackPropertyId = '',
     String fallbackTenantId = '',
   }) async {
+    debugPrint('[HotelFloorService] fetchFloorsWithRooms: buildingId=$buildingId');
     final res = await _dio.get('/api/hotel/buildings/$buildingId/floors-with-rooms');
+    debugPrint('[HotelFloorService] Response status: ${res.statusCode}, data: ${res.data}');
     final data = res.data;
     if (data is Map<String, dynamic>) {
       return BuildingFloorsResult.fromJson(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../screens/front_desk/models/hotel_floor_model.dart';
 import '../../screens/front_desk/models/hotel_room_model.dart';
@@ -134,10 +135,23 @@ class FloorRoomManagementNotifier extends Notifier<FloorRoomManagementState> {
     try {
       final workspace = await HotelRoomsService.loadWorkspace();
 
+      debugPrint('[FloorRoomManagement] loadWorkspace result:');
+      debugPrint('  propertyId: ${workspace.propertyId}');
+      debugPrint('  propertyName: ${workspace.propertyName}');
+      debugPrint('  tenantId: ${workspace.tenantId}');
+      debugPrint('  buildings count: ${workspace.buildings.length}');
+      debugPrint('  floors count: ${workspace.floors.length}');
+      debugPrint('  categories count: ${workspace.categories.length}');
+      debugPrint('  rooms count: ${workspace.rooms.length}');
+      for (final f in workspace.floors) {
+        debugPrint('  Floor: id=${f.id}, name=${f.name}, floorNumber=${f.floorNumber}, buildingId=${f.buildingId}, roomsCount=${f.roomsCount}');
+      }
+
       HotelBuilding? selectedBuilding;
       if (workspace.buildings.isNotEmpty) {
         final main = workspace.buildings.where((b) => b.isMain).firstOrNull;
         selectedBuilding = main ?? workspace.buildings.first;
+        debugPrint('[FloorRoomManagement] Selected building: ${selectedBuilding?.name} (${selectedBuilding?.id})');
       }
 
       state = state.copyWith(
@@ -151,7 +165,9 @@ class FloorRoomManagementNotifier extends Notifier<FloorRoomManagementState> {
         rooms: workspace.rooms,
         selectedBuilding: selectedBuilding,
       );
-    } catch (e) {
+    } catch (e, stack) {
+      debugPrint('[FloorRoomManagement] loadInitial error: $e');
+      debugPrint('$stack');
       state = state.copyWith(
         isLoading: false,
         errorMessage: HotelFloorService.extractErrorMessage(e),
@@ -162,11 +178,21 @@ class FloorRoomManagementNotifier extends Notifier<FloorRoomManagementState> {
   Future<void> loadFloorsForBuilding(HotelBuilding building) async {
     state = state.copyWith(isLoadingFloors: true, clearError: true);
     try {
+      debugPrint('[FloorRoomManagement] loadFloorsForBuilding: buildingId=${building.id}, buildingName=${building.name}');
       final res = await HotelFloorService.fetchFloorsWithRooms(
         buildingId: building.id,
         fallbackPropertyId: state.propertyId,
         fallbackTenantId: state.tenantId,
       );
+
+      debugPrint('[FloorRoomManagement] fetchFloorsWithRooms result:');
+      debugPrint('  buildingId: ${res.buildingId}');
+      debugPrint('  buildingName: ${res.buildingName}');
+      debugPrint('  totalFloors: ${res.totalFloors}');
+      debugPrint('  floors count: ${res.floors.length}');
+      for (final f in res.floors) {
+        debugPrint('  Floor: id=${f.id}, name=${f.name}, floorNumber=${f.floorNumber}, buildingId=${f.buildingId}, roomsCount=${f.roomsCount}');
+      }
 
       final newFloors = res.floors;
       // Merge with existing floors for other buildings
@@ -179,7 +205,9 @@ class FloorRoomManagementNotifier extends Notifier<FloorRoomManagementState> {
         selectedBuilding: building,
         selectedFloorId: 'ALL',
       );
-    } catch (e) {
+    } catch (e, stack) {
+      debugPrint('[FloorRoomManagement] loadFloorsForBuilding error: $e');
+      debugPrint('$stack');
       state = state.copyWith(
         isLoadingFloors: false,
         errorMessage: HotelFloorService.extractErrorMessage(e),
