@@ -151,7 +151,7 @@ class FloorRoomManagementNotifier extends Notifier<FloorRoomManagementState> {
       if (workspace.buildings.isNotEmpty) {
         final main = workspace.buildings.where((b) => b.isMain).firstOrNull;
         selectedBuilding = main ?? workspace.buildings.first;
-        debugPrint('[FloorRoomManagement] Selected building: ${selectedBuilding?.name} (${selectedBuilding?.id})');
+        debugPrint('[FloorRoomManagement] Selected building: ${selectedBuilding.name} (${selectedBuilding.id})');
       }
 
       state = state.copyWith(
