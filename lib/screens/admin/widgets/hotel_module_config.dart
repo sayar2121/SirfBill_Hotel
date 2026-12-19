@@ -161,7 +161,7 @@ int hotelDefaultModuleIndexForRole(HotelRole role) {
 List<int> hotelAllowedModuleIndicesForRole(HotelRole role) {
   return switch (role) {
     HotelRole.admin => const [0, 4, 18, 19, 20, 21, 22, 17, 23],
-    HotelRole.reception => const [2, 1, 3, 19, 20, 5, 8, 9],
+    HotelRole.reception => const [2, 1, 3, 21, 19, 20, 5, 8, 9],
     HotelRole.housekeeping => const [3, 6, 16],
     HotelRole.restaurantPos => const [7, 8],
     HotelRole.accounts => const [0, 12, 17],
