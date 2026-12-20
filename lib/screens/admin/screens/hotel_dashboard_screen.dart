@@ -38,6 +38,8 @@ import '../../front_desk/screens/hotel_rooms_screen.dart';
 import '../../front_desk/screens/new_reservation_screen.dart';
 import '../widgets/hotel_dashboard_overview.dart';
 
+part 'hotel_dashboard_sidebar.dart';
+
 class HotelDashboardScreen extends ConsumerStatefulWidget {
   final HotelRole initialRole;
   final String? initialTab;
@@ -53,28 +55,36 @@ class HotelDashboardScreen extends ConsumerStatefulWidget {
       _HotelDashboardScreenState();
 }
 
-class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
+class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
+    with _HotelDashboardSidebarMixin {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  @override
   late HotelRole _activeRole;
   String _hotelName = 'SirfBill Hotel';
+  @override
   int _selectedModuleIndex = 0;
+  @override
   int _reservationSubIndex = 3;
+  @override
   bool _reservationsExpanded = true;
+  @override
   bool _roomsExpanded = true;
 
+  @override
   int _roomsSubIndex = 0;
 
   bool _initializedFromUrl = false;
+  @override
   bool _isSidebarExpanded = true;
   DateTime _currentTime = DateTime.now();
   Timer? _timer;
-
 
   @override
   void initState() {
     super.initState();
     _activeRole = widget.initialRole;
-    _selectedModuleIndex = hotelIndexForTab(widget.initialTab) ?? hotelDefaultModuleIndexForRole(_activeRole);
+    _selectedModuleIndex = hotelIndexForTab(widget.initialTab) ??
+        hotelDefaultModuleIndexForRole(_activeRole);
     _restoreSavedRole();
     HardwareKeyboard.instance.addHandler(_handleKeyEvent);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -236,7 +246,8 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                         6 => const HotelFloorsScreen(key: ValueKey('floor')),
                         _ => const HotelRoomsScreen(),
                       },
-                    4 => const HotelPropertyDetailsScreen(key: ValueKey('prop')),
+                    4 =>
+                      const HotelPropertyDetailsScreen(key: ValueKey('prop')),
                     5 => const HotelGuestCrmScreen(),
                     6 => const HotelHousekeepingScreen(),
                     7 => const HotelPosIntegrationScreen(),
@@ -257,15 +268,19 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
                     22 => AdminHardwareStoreTab(
                         isDark: isDark,
                         cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
-                        borderColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                        textColor: isDark ? Colors.white : const Color(0xFF0F172A),
+                        borderColor:
+                            isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                        textColor:
+                            isDark ? Colors.white : const Color(0xFF0F172A),
                         subtitleColor: const Color(0xFF64748B),
                       ),
                     23 => AdminAttendanceTab(
                         isDark: isDark,
                         cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
-                        borderColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                        textColor: isDark ? Colors.white : const Color(0xFF0F172A),
+                        borderColor:
+                            isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                        textColor:
+                            isDark ? Colors.white : const Color(0xFF0F172A),
                         subtitleColor: const Color(0xFF64748B),
                       ),
                     _ => const HotelDashboardOverview(),
@@ -277,247 +292,6 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen> {
           const HotelFooter(),
         ],
       ),
-    );
-  }
-
-  Widget _buildSidebar({required bool isDesktop, required bool isDark}) {
-    final bg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
-    final textColor = isDark ? Colors.white70 : const Color(0xFF475569);
-    final showText = !isDesktop || _isSidebarExpanded;
-    final allowedIndices = hotelAllowedModuleIndicesForRole(_activeRole);
-
-    return Material(
-      color: bg,
-      child: Container(
-        decoration: BoxDecoration(
-            border: Border(right: BorderSide(color: borderColor))),
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView.builder(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                itemCount: allowedIndices.length,
-                itemBuilder: (context, pos) {
-                  final index = allowedIndices[pos];
-                  final item = hotelModuleNavItems[index];
-                  final isSelected = _selectedModuleIndex == index;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Column(
-                      children: [
-                        _sidebarTile(
-                          icon: item.icon,
-                          label: item.title,
-                          isSelected: isSelected,
-                          showText: showText,
-                          color: isSelected ? _activeRole.color : textColor,
-                          selectedBg: _activeRole.color.withValues(alpha: 0.12),
-                          trailing: (index == 1 || index == 3)
-                              ? Icon(
-                                  (index == 1
-                                          ? _reservationsExpanded
-                                          : _roomsExpanded)
-                                      ? Icons.keyboard_arrow_down_rounded
-                                      : Icons.keyboard_arrow_right_rounded,
-                                  size: 18,
-                                  color: isSelected ? _activeRole.color : textColor,
-                                )
-                              : null,
-                          onTap: () {
-                            setState(() {
-                              if (index == 1 && _selectedModuleIndex == 1) {
-                                _reservationsExpanded = !_reservationsExpanded;
-                              } else if (index == 3 && _selectedModuleIndex == 3) {
-                                _roomsExpanded = !_roomsExpanded;
-                              } else {
-                                _selectedModuleIndex = index;
-                                if (index == 1) {
-                                  _reservationSubIndex = 3;
-                                  _reservationsExpanded = true;
-                                } else if (index == 3) {
-                                  _roomsExpanded = true;
-                                } else if (isDesktop) {
-                                  _isSidebarExpanded = false;
-                                }
-                              }
-                            });
-                            final base = GoRouterState.of(context).matchedLocation;
-                            String url = '$base?tab=${hotelTabForIndex(index)}';
-                            // Include current sub-tab for modules that have them
-                            if (index == 1) {
-                              url += '&subTab=${hotelSubTabForReservation(_reservationSubIndex)}';
-                            } else if (index == 3) {
-                              url += '&subTab=${hotelSubTabForRooms(_roomsSubIndex)}';
-                            }
-                            context.go(url);
-                            if (!isDesktop) Navigator.of(context).pop();
-                          },
-                        ),
-                        if (index == 1 && isSelected && showText && _reservationsExpanded)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                                left: 24, top: 2, bottom: 4),
-                            child: Column(
-                              children: [
-                                _subMenuTile(
-                                  label: 'Dashboard',
-                                  active: _reservationSubIndex == 3,
-                                  onTap: () => setState(() => _reservationSubIndex = 3),
-                                  subTab: hotelSubTabForReservation(3),
-                                ),
-                                _subMenuTile(
-                                  label: 'All Bookings',
-                                  active: _reservationSubIndex == 0,
-                                  onTap: () => setState(() => _reservationSubIndex = 0),
-                                  subTab: hotelSubTabForReservation(0),
-                                ),
-                                _subMenuTile(
-                                  label: 'New Reservation',
-                                  active: _reservationSubIndex == 1,
-                                  onTap: () => setState(() => _reservationSubIndex = 1),
-                                  subTab: hotelSubTabForReservation(1),
-                                ),
-                                _subMenuTile(
-                                  label: 'Room Calendar',
-                                  active: _reservationSubIndex == 2,
-                                  onTap: () => setState(() => _reservationSubIndex = 2),
-                                  subTab: hotelSubTabForReservation(2),
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (index == 3 && isSelected && showText && _roomsExpanded)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                                left: 24, top: 2, bottom: 4),
-                            child: Column(
-                              children: [
-                                _subMenuTile(
-                                  label: 'All Rooms',
-                                  active: _roomsSubIndex == 0,
-                                  onTap: () => setState(() => _roomsSubIndex = 0),
-                                  subTab: hotelSubTabForRooms(0),
-                                ),
-                                _subMenuTile(
-                                  label: 'Room Calendar',
-                                  active: _roomsSubIndex == 1,
-                                  onTap: () => setState(() => _roomsSubIndex = 1),
-                                  subTab: hotelSubTabForRooms(1),
-                                ),
-                                _subMenuTile(
-                                  label: 'Room Amenities',
-                                  active: _roomsSubIndex == 2,
-                                  onTap: () => setState(() => _roomsSubIndex = 2),
-                                  subTab: hotelSubTabForRooms(2),
-                                ),
-                                _subMenuTile(
-                                  label: 'Room Configuration',
-                                  active: _roomsSubIndex == 3,
-                                  onTap: () => setState(() => _roomsSubIndex = 3),
-                                  subTab: hotelSubTabForRooms(3),
-                                ),
-                                _subMenuTile(
-                                  label: 'Pricing Rules',
-                                  active: _roomsSubIndex == 4,
-                                  onTap: () => setState(() => _roomsSubIndex = 4),
-                                  subTab: hotelSubTabForRooms(4),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-            Divider(color: borderColor, height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              child: _sidebarTile(
-                icon: Icons.info_outline_rounded,
-                label: 'About SirfBill',
-                isSelected: false,
-                showText: showText,
-                color: textColor,
-                selectedBg: Colors.transparent,
-                onTap: () => AboutUsDialog.show(context),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: _sidebarTile(
-                icon:
-                    isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                label: isDark ? 'Light Mode' : 'Dark Mode',
-                isSelected: false,
-                showText: showText,
-                color: textColor,
-                selectedBg: Colors.transparent,
-                onTap: () => ref.read(themeProvider.notifier).toggleTheme(),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: _sidebarTile(
-                icon: Icons.logout_rounded,
-                label: 'Switch Role / Exit',
-                isSelected: false,
-                showText: showText,
-                color: const Color(0xFFEF4444),
-                selectedBg: Colors.transparent,
-                onTap: () => showHotelExitDialog(context),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _subMenuTile({
-    required String label,
-    required bool active,
-    required VoidCallback onTap,
-    String? subTab,
-  }) {
-    return HotelSubMenuTile(
-      label: label,
-      active: active,
-      onTap: () {
-        onTap();
-        if (subTab != null) {
-          final base = GoRouterState.of(context).matchedLocation;
-          final tab = GoRouterState.of(context).uri.queryParameters['tab'];
-          if (tab != null) {
-            context.go('$base?tab=$tab&subTab=$subTab');
-          }
-        }
-      },
-    );
-  }
-
-  Widget _sidebarTile({
-    required IconData icon,
-    required String label,
-    required bool isSelected,
-    required bool showText,
-    required Color color,
-    required Color selectedBg,
-    Widget? trailing,
-    required VoidCallback onTap,
-  }) {
-    return HotelSidebarTile(
-      icon: icon,
-      label: label,
-      isSelected: isSelected,
-      showText: showText,
-      color: color,
-      selectedBg: selectedBg,
-      trailing: trailing,
-      onTap: onTap,
     );
   }
 }

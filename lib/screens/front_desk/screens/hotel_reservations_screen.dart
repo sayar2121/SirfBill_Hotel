@@ -1,17 +1,22 @@
+/// Reservations Screen
+
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart'
-    show DateFormat;
-import '../../models/hotel_front_desk_models.dart';
-import '../../services/hotel_front_desk_service.dart';
-import '../../widgets/app_toast.dart';
-import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/app_card.dart';
+import 'package:intl/intl.dart';
+import '../models/index.dart';
+import '../services/index.dart';
+import '../../../widgets/app_toast.dart';
+import '../../../shared/widgets/app_card.dart';
+import '../../admin/services/hotel_building_service.dart'
+    show HotelBuildingService;
+
+part 'hotel_reservations_screen_widgets.dart';
 
 class HotelReservationsScreen extends StatefulWidget {
   const HotelReservationsScreen({super.key});
 
   @override
-  State<HotelReservationsScreen> createState() => _HotelReservationsScreenState();
+  State<HotelReservationsScreen> createState() =>
+      _HotelReservationsScreenState();
 }
 
 class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
@@ -32,6 +37,18 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
   final _searchCtrl = TextEditingController();
   final _scrollController = ScrollController();
 
+  List<HotelReservation> get _filteredReservations {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return _reservations;
+
+    return _reservations.where((reservation) {
+      return reservation.bookingCode.toLowerCase().contains(query) ||
+          (reservation.guest?.fullName.toLowerCase().contains(query) ??
+              false) ||
+          (reservation.guest?.phone.toLowerCase().contains(query) ?? false);
+    }).toList();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -47,7 +64,8 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       _loadMore();
     }
   }
@@ -58,34 +76,45 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
       _error = null;
     });
     try {
-      final user = await HotelFrontDeskService.getCurrentUser();
+      final user = await FrontDeskAuthService.getCurrentUser();
       if (user == null || user.outletId.isEmpty) {
         throw Exception('Unable to determine building context');
       }
-      final building = await HotelFrontDeskService.getBuildingDetails(user.outletId);
+      final building =
+          await FrontDeskBuildingService.getBuildingDetails(user.outletId);
       _propertyId = building?.propertyId ?? '';
       await _loadReservations(reset: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = HotelFrontDeskService.extractErrorMessage(e);
+        _error = HotelBuildingService.extractErrorMessage(e);
       });
     }
   }
 
   Future<void> _loadReservations({bool reset = false}) async {
+    if (!mounted) return;
     if (reset) {
       _offset = 0;
       _reservations = [];
     }
+    final requestOffset = _offset;
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
-      final response = await HotelFrontDeskService.listReservations(
+      final response = await FrontDeskReservationService.listReservations(
         propertyId: _propertyId,
         source: _sourceFilter == 'All' ? null : _sourceFilter,
         status: _statusFilter == 'All' ? null : _statusFilter,
-        checkInFrom: _checkInFrom != null ? DateFormat('yyyy-MM-dd').format(_checkInFrom!) : null,
-        checkInTo: _checkInTo != null ? DateFormat('yyyy-MM-dd').format(_checkInTo!) : null,
+        checkInFrom: _checkInFrom != null
+            ? DateFormat('yyyy-MM-dd').format(_checkInFrom!)
+            : null,
+        checkInTo: _checkInTo != null
+            ? DateFormat('yyyy-MM-dd').format(_checkInTo!)
+            : null,
         guestId: _guestId,
         limit: _limit,
         offset: _offset,
@@ -94,6 +123,7 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
       setState(() {
         _reservations.addAll(response.reservations);
         _total = response.total;
+        _offset = requestOffset + response.reservations.length;
         _isLoading = false;
         _error = null;
       });
@@ -101,14 +131,13 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = HotelFrontDeskService.extractErrorMessage(e);
+        _error = HotelBuildingService.extractErrorMessage(e);
       });
     }
   }
 
   Future<void> _loadMore() async {
-    if (_isLoading || _reservations.length >= _total) return;
-    _offset += _limit;
+    if (_isLoading || _offset >= _total) return;
     await _loadReservations();
   }
 
@@ -152,434 +181,273 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
     final inputBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
 
     return SingleChildScrollView(
+      controller: _scrollController,
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.calendar_month_rounded, size: 22, color: Color(0xFF1D4ED8)),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Reservations', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
-                      Text('Manage all reservation types', style: TextStyle(fontSize: 12, color: textSecondary)),
-                    ],
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  if (_checkInFrom != null || _checkInTo != null)
-                    TextButton.icon(
-                      onPressed: _clearDateFilter,
-                      icon: const Icon(Icons.clear_rounded, size: 16),
-                      label: const Text('Clear Date'),
-                    ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: _isLoading ? null : () => _loadReservations(reset: true),
-                    icon: const Icon(Icons.refresh_rounded, size: 17),
-                    label: const Text('Refresh'),
-                  ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    onPressed: () => _showNewReservationDialog(context),
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text('New Reservation'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          _buildHeader(textPrimary, textSecondary, inputBg, borderColor),
           const SizedBox(height: 20),
-
-          // Filters
-          AppCard(
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _searchCtrl,
-                        onChanged: (v) {
-                          _searchQuery = v;
-                          // Debounce would be better in production
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Search booking code, guest name, phone...',
-                          prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                          isDense: true,
-                          filled: true,
-                          fillColor: inputBg,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    _FilterChip(
-                      label: _sourceFilter,
-                      options: ['All', 'WalkIn', 'Phone', 'Website', 'OTA', 'Corporate', 'TravelAgent', 'Group', 'RepeatGuest'],
-                      onChanged: (v) => setState(() => _sourceFilter = v!),
-                    ),
-                    const SizedBox(width: 12),
-                    _FilterChip(
-                      label: _statusFilter,
-                      options: ['All', 'Pending', 'Confirmed', 'CheckedIn', 'CheckedOut', 'Cancelled', 'NoShow'],
-                      onChanged: (v) => setState(() => _statusFilter = v!),
-                    ),
-                    const SizedBox(width: 12),
-                    _DateRangeButton(
-                      hasRange: _checkInFrom != null,
-                      label: _checkInFrom != null
-                          ? '${DateFormat('MMM d').format(_checkInFrom!)} - ${DateFormat('MMM d, y').format(_checkInTo!)}'
-                          : 'Check-in Date',
-                      onTap: _showDateRangePicker,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          _buildFilters(textPrimary, textSecondary, inputBg, borderColor),
           const SizedBox(height: 16),
-
-          // Results
-          if (_isLoading && _reservations.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(40),
-                child: Column(
-                  children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 16),
-                    Text('Loading reservations...', style: TextStyle(color: textSecondary)),
-                  ],
-                ),
-              ),
-            )
-          else if (_error != null && _reservations.isEmpty)
-            _ErrorView(
-              error: _error!,
-              onRetry: () => _loadReservations(reset: true),
-              cardBg: cardBg,
-              borderColor: borderColor,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            )
-          else if (_reservations.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(40),
-                child: Column(
-                  children: [
-                    Icon(Icons.event_busy_rounded, size: 48, color: textSecondary.withValues(alpha: 0.5)),
-                    const SizedBox(height: 16),
-                    Text('No reservations found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: textSecondary)),
-                    const SizedBox(height: 8),
-                    Text('Try adjusting filters or create a new reservation', style: TextStyle(color: textSecondary)),
-                  ],
-                ),
-              ),
-            )
-          else
-            Column(
-              children: [
-                // Reservation Cards
-                ListView.separated(
-                  controller: _scrollController,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _reservations.length + (_reservations.length < _total ? 1 : 0),
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    if (index >= _reservations.length) {
-                      return const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-                    return _ReservationCard(
-                      reservation: _reservations[index],
-                      cardBg: cardBg,
-                      borderColor: borderColor,
-                      textPrimary: textPrimary,
-                      textSecondary: textSecondary,
-                      onTap: () => _showReservationDetails(_reservations[index]),
-                    );
-                  },
-                ),
-                if (_reservations.length < _total)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text('Showing ${_reservations.length} of $_total reservations', style: TextStyle(color: textSecondary)),
-                  ),
-              ],
-            ),
+          _buildResults(
+              cardBg, borderColor, textPrimary, textSecondary, inputBg),
         ],
       ),
     );
   }
 
+  Widget _buildHeader(Color textPrimary, Color textSecondary, Color inputBg,
+      Color borderColor) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.calendar_month_rounded,
+                  size: 22, color: Color(0xFF1D4ED8)),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Reservations',
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary)),
+                Text('Manage all reservation types',
+                    style: TextStyle(fontSize: 12, color: textSecondary)),
+              ],
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            if (_checkInFrom != null || _checkInTo != null)
+              TextButton.icon(
+                onPressed: _clearDateFilter,
+                icon: const Icon(Icons.clear_rounded, size: 16),
+                label: const Text('Clear Date'),
+              ),
+            const SizedBox(width: 8),
+            ElevatedButton.icon(
+              onPressed:
+                  _isLoading ? null : () => _loadReservations(reset: true),
+              icon: const Icon(Icons.refresh_rounded, size: 17),
+              label: const Text('Refresh'),
+            ),
+            const SizedBox(width: 12),
+            ElevatedButton.icon(
+              onPressed: () => _showNewReservationDialog(context),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1D4ED8),
+                  foregroundColor: Colors.white),
+              icon: const Icon(Icons.add_rounded, size: 17),
+              label: const Text('New Reservation'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilters(Color textPrimary, Color textSecondary, Color inputBg,
+      Color borderColor) {
+    return AppCard(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: (value) => setState(() => _searchQuery = value),
+                  decoration: InputDecoration(
+                    hintText: 'Search booking code, guest name, phone...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                    isDense: true,
+                    filled: true,
+                    fillColor: inputBg,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: borderColor)),
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: borderColor)),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              _FilterChip(
+                label: _sourceFilter,
+                options: [
+                  'All',
+                  'WalkIn',
+                  'Phone',
+                  'Website',
+                  'OTA',
+                  'Corporate',
+                  'TravelAgent',
+                  'Group',
+                  'RepeatGuest'
+                ],
+                onChanged: (v) => setState(() => _sourceFilter = v!),
+              ),
+              const SizedBox(width: 12),
+              _FilterChip(
+                label: _statusFilter,
+                options: [
+                  'All',
+                  'Pending',
+                  'Confirmed',
+                  'CheckedIn',
+                  'CheckedOut',
+                  'Cancelled',
+                  'NoShow'
+                ],
+                onChanged: (v) => setState(() => _statusFilter = v!),
+              ),
+              const SizedBox(width: 12),
+              _DateRangeButton(
+                hasRange: _checkInFrom != null,
+                label: _checkInFrom != null
+                    ? '${DateFormat('MMM d').format(_checkInFrom!)} - ${DateFormat('MMM d, y').format(_checkInTo!)}'
+                    : 'Check-in Date',
+                onTap: _showDateRangePicker,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResults(Color cardBg, Color borderColor, Color textPrimary,
+      Color textSecondary, Color inputBg) {
+    final reservations = _filteredReservations;
+    final hasMore = _offset < _total;
+
+    if (_isLoading && _reservations.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(40),
+          child: Column(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(
+                'Loading reservations...',
+                style: TextStyle(color: textSecondary),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_error != null && _reservations.isEmpty) {
+      return _ErrorView(
+        error: _error!,
+        onRetry: () => _loadReservations(reset: true),
+        cardBg: cardBg,
+        borderColor: borderColor,
+        textPrimary: textPrimary,
+        textSecondary: textSecondary,
+      );
+    }
+
+    if (reservations.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(40),
+          child: Column(
+            children: [
+              Icon(Icons.event_busy_rounded,
+                  size: 48, color: textSecondary.withValues(alpha: 0.5)),
+              const SizedBox(height: 16),
+              Text(
+                  _reservations.isEmpty
+                      ? 'No reservations found'
+                      : 'No matching reservations found',
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: textSecondary)),
+              const SizedBox(height: 8),
+              Text(
+                  _reservations.isEmpty
+                      ? 'Try adjusting filters or create a new reservation'
+                      : 'Try a different search, or load more reservations',
+                  style: TextStyle(color: textSecondary)),
+              if (hasMore) ...[
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: _isLoading ? null : _loadMore,
+                  child: const Text('Load more reservations'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: reservations.length + (hasMore ? 1 : 0),
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            if (index >= reservations.length) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return _ReservationCard(
+              reservation: reservations[index],
+              cardBg: cardBg,
+              borderColor: borderColor,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
+              onTap: () => _showReservationDetails(reservations[index]),
+            );
+          },
+        ),
+        if (hasMore)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text('Loaded $_offset of $_total reservations',
+                style: TextStyle(color: textSecondary)),
+          ),
+      ],
+    );
+  }
+
   void _showNewReservationDialog(BuildContext context) {
-    // TODO: Show reservation type selection dialog
-    AppToast.show(context, message: 'New Reservation dialog - Coming Soon', type: AppNotificationType.info);
+    AppToast.show(
+      context,
+      'New Reservation dialog - Coming Soon',
+      type: AppNotificationType.info,
+    );
   }
 
   void _showReservationDetails(HotelReservation reservation) {
-    // TODO: Navigate to detail screen
-    AppToast.show(context, message: 'Reservation ${reservation.bookingCode} - Detail view coming soon', type: AppNotificationType.info);
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final List<String> options;
-  final ValueChanged<String?> onChanged;
-
-  const _FilterChip({required this.label, required this.options, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      initialValue: label,
-      onSelected: onChanged,
-      itemBuilder: (_) => options.map((o) => PopupMenuItem(value: o, child: Text(o))).toList(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border.all(color: Theme.of(context).dividerColor),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            const SizedBox(width: 8),
-            const Icon(Icons.arrow_drop_down_rounded, size: 18),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DateRangeButton extends StatelessWidget {
-  final bool hasRange;
-  final String label;
-  final VoidCallback onTap;
-
-  const _DateRangeButton({required this.hasRange, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border.all(color: hasRange ? const Color(0xFF1D4ED8) : Theme.of(context).dividerColor),
-          borderRadius: BorderRadius.circular(8),
-          color: hasRange ? const Color(0xFF1D4ED8).withValues(alpha: 0.08) : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.calendar_today_rounded, size: 16, color: hasRange ? const Color(0xFF1D4ED8) : null),
-            const SizedBox(width: 8),
-            Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: hasRange ? const Color(0xFF1D4ED8) : null)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  final String error;
-  final VoidCallback onRetry;
-  final Color cardBg;
-  final Color borderColor;
-  final Color textPrimary;
-  final Color textSecondary;
-
-  const _ErrorView({
-    required this.error,
-    required this.onRetry,
-    required this.cardBg,
-    required this.borderColor,
-    required this.textPrimary,
-    required this.textSecondary,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline_rounded, size: 48, color: Color(0xFFEF4444)),
-            const SizedBox(height: 12),
-            Text('Error', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
-            const SizedBox(height: 8),
-            Text(error, style: TextStyle(color: textSecondary), textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh_rounded), label: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ReservationCard extends StatelessWidget {
-  final HotelReservation reservation;
-  final Color cardBg;
-  final Color borderColor;
-  final Color textPrimary;
-  final Color textSecondary;
-  final VoidCallback onTap;
-
-  const _ReservationCard({
-    required this.reservation,
-    required this.cardBg,
-    required this.borderColor,
-    required this.textPrimary,
-    required this.textSecondary,
-    required this.onTap,
-  });
-
-  Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'confirmed':
-        return const Color(0xFF16A34A);
-      case 'checkedin':
-        return const Color(0xFF2563EB);
-      case 'checkedout':
-        return const Color(0xFF6366F1);
-      case 'cancelled':
-        return const Color(0xFFEF4444);
-      case 'noshow':
-        return const Color(0xFFD97706);
-      default:
-        return const Color(0xFFD97706);
-    }
-  }
-
-  String _formatDate(String iso) {
-    try {
-      return DateFormat('MMM d, yyyy').format(DateTime.parse(iso));
-    } catch (_) {
-      return iso;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final statusColor = _statusColor(reservation.status.value);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xFF1D4ED8).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                  child: Text(reservation.bookingCode, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
-                ),
-                const SizedBox(width: 8),
-                Text(reservation.source.value, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textSecondary)),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                  child: Text(reservation.status.value, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: statusColor)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(reservation.guest?.fullName ?? 'Guest', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary)),
-                      if (reservation.guest?.phone != null)
-                        Text(reservation.guest!.phone, style: TextStyle(fontSize: 12, color: textSecondary)),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Check-in', style: TextStyle(fontSize: 11, color: textSecondary)),
-                      Text(_formatDate(reservation.checkInDate), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary)),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Check-out', style: TextStyle(fontSize: 11, color: textSecondary)),
-                      Text(_formatDate(reservation.checkOutDate), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary)),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text('Nights', style: TextStyle(fontSize: 11, color: textSecondary)),
-                      Text('${reservation.nights}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (reservation.folio != null) ...[
-              const SizedBox(height: 12),
-              Divider(color: borderColor),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Text('Folio: ${reservation.folio!.folioNumber}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textPrimary)),
-                  const Spacer(),
-                  Text('Balance: ₹${reservation.folio!.balanceDue}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: statusColor)),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
+    AppToast.show(
+      context,
+      'Reservation ${reservation.bookingCode} - Detail view coming soon',
+      type: AppNotificationType.info,
     );
   }
 }

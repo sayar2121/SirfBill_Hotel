@@ -46,10 +46,10 @@ class OtpVerifyRequest {
   OtpVerifyRequest({required this.phone, required this.otp, this.name});
 
   Map<String, dynamic> toJson() => {
-    'phone': phone,
-    'otp': otp,
-    if (name != null) 'name': name,
-  };
+        'phone': phone,
+        'otp': otp,
+        if (name != null) 'name': name,
+      };
 }
 
 class OtpVerifyResponse {
@@ -130,12 +130,17 @@ class BuildingDetails {
       code: building['code']?.toString() ?? '',
       totalFloors: (building['total_floors'] as num?)?.toInt() ?? 0,
       address: building['address']?.toString() ?? '',
-      amenities: (building['amenities'] as List?)?.map((e) => e.toString()).toList() ?? [],
+      amenities:
+          (building['amenities'] as List?)?.map((e) => e.toString()).toList() ??
+              [],
       isActive: building['is_active'] != false,
       profileImageUrl: building['profile_image_url']?.toString(),
-      photos: (building['photos'] as List?)?.map((e) => e.toString()).toList() ?? [],
+      photos:
+          (building['photos'] as List?)?.map((e) => e.toString()).toList() ??
+              [],
       logins: loginsMap.map(
-        (key, value) => MapEntry(key, BuildingLogin.fromJson(value as Map)),
+        (key, value) => MapEntry(
+            key, BuildingLogin.fromJson(value as Map<String, dynamic>)),
       ),
     );
   }
