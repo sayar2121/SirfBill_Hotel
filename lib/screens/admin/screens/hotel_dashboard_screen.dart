@@ -226,7 +226,9 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                     child: _buildSidebar(isDesktop: true, isDark: isDark),
                   ),
                 Expanded(
-                  child: switch (_selectedModuleIndex) {
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: switch (_selectedModuleIndex) {
                     0 => const HotelDashboardOverview(),
                     1 => switch (_reservationSubIndex) {
                         1 => NewReservationScreen(
@@ -285,6 +287,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                       ),
                     _ => const HotelDashboardOverview(),
                   },
+                  ),
                 ),
               ],
             ),
