@@ -48,10 +48,11 @@ void main() {
   });
 
   test('Floors module is wired into Front Desk and Admin role configs', () {
-    expect(hotelIndexForTab('floors'), 20);
-    expect(hotelTabForIndex(20), 'floors');
-    expect(hotelAllowedModuleIndicesForRole(HotelRole.reception), contains(20));
-    expect(hotelAllowedModuleIndicesForRole(HotelRole.admin), contains(20));
+    expect(hotelIndexForTab('floors'), 19);
+    expect(hotelTabForIndex(19), 'floors');
+    expect(hotelAllowedModuleIndicesForRole(HotelRole.reception), contains(19));
+    expect(hotelAllowedModuleIndicesForRole(HotelRole.admin), contains(19));
+    expect(hotelAllowedModuleIndicesForRole(HotelRole.reception), isNot(contains(21)));
   });
 
   testWidgets('BuildingFormDialog displays Property Name instead of Property ID field', (tester) async {
