@@ -3,6 +3,7 @@ import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_room_model.dart';
 import '../services/hotel_floor_room_service.dart';
 import '../services/hotel_rooms_service.dart';
+import 'room_amenities_editor.dart';
 import 'room_occupancy_badge.dart';
 
 Future<void> showRoomDetailDrawer({
@@ -245,11 +246,7 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
         content: Text('Remove Room ${_room.roomNumber} (${_room.categoryName}) from ${_room.buildingName}?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
-            child: const Text('Delete'),
-          ),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white), child: const Text('Delete')),
         ],
       ),
     );
@@ -261,10 +258,7 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _isError = true;
-        _message = HotelRoomsService.extractErrorMessage(e);
-      });
+      setState(() { _isError = true; _message = HotelRoomsService.extractErrorMessage(e); });
     }
   }
 
@@ -288,28 +282,16 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
             children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(20, 16, 10, 16),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: isDark ? 0.2 : 0.1),
-                  border: Border(bottom: BorderSide(color: border)),
-                ),
+                decoration: BoxDecoration(color: accent.withValues(alpha: isDark ? 0.2 : 0.1), border: Border(bottom: BorderSide(color: border))),
                 child: Row(
                   children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(12)),
-                      child: const Icon(Icons.bed_rounded, color: Colors.white, size: 22),
-                    ),
+                    Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.bed_rounded, color: Colors.white, size: 22)),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Room ${_room.roomNumber}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textPrimary)),
-                          Text('${_room.categoryName} • ${_room.status}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: accent)),
-                        ],
-                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Room ${_room.roomNumber}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textPrimary)),
+                        Text('${_room.categoryName} • ${_room.status}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: accent)),
+                      ]),
                     ),
                     IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.close_rounded, color: textSecondary)),
                   ],
@@ -348,12 +330,34 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
                         _infoRow('Status', _room.status, textPrimary, textSecondary),
                         _infoRow('Bed Config', _room.bedConfig, textPrimary, textSecondary),
                         _infoRow('Active', _room.isActive ? 'Yes' : 'No', textPrimary, textSecondary),
-                        if (_room.amenities.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text('Amenities', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textSecondary)),
-                          const SizedBox(height: 6),
-                          Wrap(spacing: 6, runSpacing: 6, children: _room.amenities.map((a) => Chip(label: Text(a, style: const TextStyle(fontSize: 11.5)))).toList()),
-                        ],
+                        const SizedBox(height: 10),
+                        RoomAmenitiesEditor(
+                          amenities: _room.amenities,
+                          busy: _isSaving,
+                          textPrimary: textPrimary,
+                          textSecondary: textSecondary,
+                          onChanged: (next) async {
+                            setState(() { _isSaving = true; _message = null; });
+                            try {
+                              final warn = await HotelRoomsService.updateRoomDetails(
+                                original: _room,
+                                roomNumber: _room.roomNumber,
+                                categoryId: _room.categoryId,
+                                status: _room.status,
+                                bedConfig: _room.bedConfig,
+                                amenities: next,
+                              );
+                              if (!mounted) return;
+                              final updated = _room.copyWith(amenities: next);
+                              _amenitiesCtrl.text = next.join(', ');
+                              setState(() { _room = updated; _isSaving = false; _isError = false; _message = warn; });
+                              widget.onUpdated(updated);
+                            } catch (e) {
+                              if (!mounted) return;
+                              setState(() { _isSaving = false; _isError = true; _message = HotelRoomsService.extractErrorMessage(e); });
+                            }
+                          },
+                        ),
                         if (_room.status.toLowerCase() == 'occupied') ...[
                           const SizedBox(height: 16),
                           Divider(height: 1, color: border),

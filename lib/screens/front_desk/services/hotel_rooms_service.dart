@@ -117,7 +117,12 @@ class HotelRoomsService {
             final metaAmenities = parseList(rmMeta?['amenities']);
             final roomAmenities = r.amenities.isNotEmpty ? r.amenities : metaAmenities;
             final catPhotos = fullCat?.photos ?? const <String>[];
-            final effectiveAmenities = roomAmenities.isNotEmpty ? roomAmenities : (fullCat?.amenities ?? const <String>[]);
+            final catAmenities = fullCat?.amenities ?? const <String>[];
+            final seenAmenities = <String>{};
+            final effectiveAmenities = <String>[
+              for (final a in [...catAmenities, ...roomAmenities])
+                if (a.trim().isNotEmpty && seenAmenities.add(a.trim().toLowerCase())) a.trim(),
+            ];
             final bedCfg = (r.bedConfig?.trim().isNotEmpty == true ? r.bedConfig! : rmMeta?['bed_config']?.toString().trim()) ?? '';
 
             allRooms.add(
