@@ -3,11 +3,13 @@ import '../../../config/api_constants.dart';
 class GuestIdDocument {
   final String idType;
   final String idNumber;
+  final String customDetails;
   final String? documentUrl;
 
   const GuestIdDocument({
     required this.idType,
     required this.idNumber,
+    this.customDetails = '',
     this.documentUrl,
   });
 
@@ -15,6 +17,7 @@ class GuestIdDocument {
     return GuestIdDocument(
       idType: (json['id_type'] ?? 'ID').toString(),
       idNumber: (json['id_number'] ?? '').toString(),
+      customDetails: (json['custom_details'] ?? '').toString(),
       documentUrl: json['document_url']?.toString(),
     );
   }
@@ -89,6 +92,7 @@ class AvailableRoomOption {
   final double basePrice;
   final String bedConfig;
   final String status;
+  final String? reservedUntil;
   final List<String> amenities;
   final List<String> photos;
 
@@ -103,9 +107,28 @@ class AvailableRoomOption {
     required this.basePrice,
     this.bedConfig = 'Queen',
     this.status = 'Available',
+    this.reservedUntil,
     this.amenities = const [],
     this.photos = const [],
   });
+
+  AvailableRoomOption copyWith({String? status, String? reservedUntil}) {
+    return AvailableRoomOption(
+      id: id,
+      roomNumber: roomNumber,
+      floorId: floorId,
+      floorNumber: floorNumber,
+      buildingId: buildingId,
+      categoryId: categoryId,
+      categoryName: categoryName,
+      basePrice: basePrice,
+      bedConfig: bedConfig,
+      status: status ?? this.status,
+      reservedUntil: reservedUntil ?? this.reservedUntil,
+      amenities: amenities,
+      photos: photos,
+    );
+  }
 
   factory AvailableRoomOption.fromJson(Map<String, dynamic> json) {
     final rawAmenities = json['amenities'];
@@ -121,6 +144,7 @@ class AvailableRoomOption {
       basePrice: double.tryParse((json['base_price'] ?? '0').toString()) ?? 0.0,
       bedConfig: json['bed_config']?.toString() ?? 'Queen',
       status: json['status']?.toString() ?? 'Available',
+      reservedUntil: json['reserved_until']?.toString(),
       amenities: rawAmenities is List ? rawAmenities.map((e) => e.toString()).toList() : const [],
       photos: rawPhotos is List ? rawPhotos.map((e) => e.toString()).toList() : const [],
     );

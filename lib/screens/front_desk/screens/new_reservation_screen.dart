@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/front_desk_booking_models.dart';
 import '../services/front_desk_booking_service.dart';
+import '../services/pms_reservation_service.dart';
 import '../widgets/available_room_picker_card.dart';
 import '../widgets/booking_live_summary_card.dart';
 import '../widgets/booking_receipt_modal.dart';
@@ -109,9 +110,30 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
         checkInDate: _fmtDate(_checkIn),
         checkOutDate: _fmtDate(_checkOut),
       );
+      final merged = <AvailableRoomOption>[...list];
+      try {
+        final cal = await PmsReservationService.fetchCalendar(
+          propertyId: _propertyId,
+          startDate: _fmtDate(_checkIn),
+          endDate: _fmtDate(_checkOut.add(const Duration(days: 30))),
+        );
+        final availableIds = list.map((r) => r.id).toSet();
+        for (final rm in cal.rooms) {
+          final id = rm['id']?.toString() ?? '';
+          if (id.isEmpty || availableIds.contains(id)) continue;
+          final rNo = rm['room_number']?.toString() ?? '';
+          final matchingRes = cal.reservations.where((res) {
+            final matchRoom = res.roomId == id || (rNo.isNotEmpty && res.roomNumber == rNo);
+            return matchRoom && ['checkedin', 'checked_in', 'confirmed', 'tentative'].contains(res.status.toLowerCase());
+          }).toList();
+          matchingRes.sort((a, b) => b.checkOutDate.compareTo(a.checkOutDate));
+          final tillDate = matchingRes.isNotEmpty ? matchingRes.first.checkOutDate : null;
+          merged.add(AvailableRoomOption.fromJson(rm).copyWith(reservedUntil: tillDate));
+        }
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
-        _availableRooms = list;
+        _availableRooms = merged;
         if (_selectedRoom != null && !list.any((r) => r.id == _selectedRoom!.id)) {
           _selectedRoom = null;
         }
@@ -164,7 +186,16 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
           address: _addressCtrl.text.trim(),
           country: _countryCtrl.text.trim(),
           category: _guestCategory,
-          documents: _pendingDocs,
+          documents: _pendingDocs
+              .where((d) => d.bytes != null)
+              .map((d) => (
+                    bytes: d.bytes!,
+                    fileName: d.fileName,
+                    idType: d.idType,
+                    idNumber: d.idNumber,
+                    customDetails: d.customDetails,
+                  ))
+              .toList(),
         );
         guestId = createdGuest.id;
       }

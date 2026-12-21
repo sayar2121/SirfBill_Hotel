@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart';
@@ -53,7 +54,7 @@ class FrontDeskBookingService {
     String address = '',
     String country = 'India',
     String category = 'Regular',
-    List<({Uint8List bytes, String fileName, String idType, String idNumber})> documents = const [],
+    List<({Uint8List bytes, String fileName, String idType, String idNumber, String customDetails})> documents = const [],
   }) async {
     if (documents.isEmpty) {
       final parts = fullName.trim().split(RegExp(r'\s+'));
@@ -79,6 +80,13 @@ class FrontDeskBookingService {
       throw Exception('Unexpected response format from create guest endpoint');
     }
 
+    final meta = documents
+        .map((d) => {
+              'id_type': d.idType.trim(),
+              if (d.idNumber.trim().isNotEmpty) 'id_number': d.idNumber.trim(),
+              if (d.customDetails.trim().isNotEmpty) 'custom_details': d.customDetails.trim(),
+            })
+        .toList();
     final formMap = <String, dynamic>{
       'property_id': propertyId.trim(),
       'full_name': fullName.trim(),
@@ -90,8 +98,7 @@ class FrontDeskBookingService {
       'documents': documents
           .map((d) => MultipartFile.fromBytes(d.bytes, filename: d.fileName))
           .toList(),
-      'id_types': documents.map((d) => d.idType.trim()).join(','),
-      'id_numbers': documents.map((d) => d.idNumber.trim()).join(','),
+      'documents_meta': jsonEncode(meta),
     };
     final res = await _dio.post('/api/hotel/guests/with-documents', data: FormData.fromMap(formMap));
     if (res.data is Map<String, dynamic>) {
@@ -100,6 +107,33 @@ class FrontDeskBookingService {
       return GuestProfileItem.fromJson(inner);
     }
     throw Exception('Unexpected response format from create guest with documents endpoint');
+  }
+
+  /// POST /api/hotel/guests/{guest_id}/documents/batch (multipart/form-data)
+  static Future<GuestProfileItem> uploadGuestDocumentsBatch({
+    required String guestId,
+    required List<({Uint8List bytes, String fileName, String idType, String idNumber, String customDetails})> documents,
+  }) async {
+    final meta = documents
+        .map((d) => {
+              'id_type': d.idType.trim(),
+              if (d.idNumber.trim().isNotEmpty) 'id_number': d.idNumber.trim(),
+              if (d.customDetails.trim().isNotEmpty) 'custom_details': d.customDetails.trim(),
+            })
+        .toList();
+    final formData = FormData.fromMap({
+      'documents': documents
+          .map((d) => MultipartFile.fromBytes(d.bytes, filename: d.fileName))
+          .toList(),
+      'documents_meta': jsonEncode(meta),
+    });
+    final res = await _dio.post('/api/hotel/guests/$guestId/documents/batch', data: formData);
+    if (res.data is Map<String, dynamic>) {
+      final map = res.data as Map<String, dynamic>;
+      final inner = map['guest'] is Map<String, dynamic> ? map['guest'] as Map<String, dynamic> : map;
+      return GuestProfileItem.fromJson(inner);
+    }
+    throw Exception('Unexpected response format from batch document upload endpoint');
   }
 
   /// GET /api/hotel/reservations/available-rooms

@@ -1,16 +1,12 @@
 import 'dart:async';
-import 'dart:typed_data';
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../config/api_constants.dart';
 import '../models/front_desk_booking_models.dart';
 import '../services/front_desk_booking_service.dart';
+import 'guest_identity_documents_section.dart';
 
-typedef PendingGuestDoc = ({
-  Uint8List bytes,
-  String fileName,
-  String idType,
-  String idNumber,
-});
+export 'guest_identity_documents_section.dart' show PendingGuestDoc;
 
 class GuestAutocompleteCard extends StatefulWidget {
   final String propertyId;
@@ -56,19 +52,18 @@ class GuestAutocompleteCard extends StatefulWidget {
 
 class _GuestAutocompleteCardState extends State<GuestAutocompleteCard> {
   final _searchCtrl = TextEditingController();
-  final _docTypeCtrl = TextEditingController(text: 'Aadhaar');
-  final _docNumCtrl = TextEditingController();
+  final List<PendingGuestDoc> _returningExtraDocs = [];
   Timer? _debounce;
   List<GuestProfileItem> _suggestions = const [];
   bool _searching = false;
   bool _loadingProfile = false;
+  bool _uploadingBatch = false;
+  bool _showAddMoreDocs = false;
 
   @override
   void dispose() {
     _debounce?.cancel();
     _searchCtrl.dispose();
-    _docTypeCtrl.dispose();
-    _docNumCtrl.dispose();
     super.dispose();
   }
 
@@ -103,6 +98,8 @@ class _GuestAutocompleteCardState extends State<GuestAutocompleteCard> {
       _loadingProfile = true;
       _suggestions = const [];
       _searchCtrl.clear();
+      _returningExtraDocs.clear();
+      _showAddMoreDocs = false;
     });
     try {
       final full = await FrontDeskBookingService.getGuestProfile(item.id);
@@ -124,29 +121,47 @@ class _GuestAutocompleteCardState extends State<GuestAutocompleteCard> {
     }
   }
 
-  Future<void> _pickDoc() async {
-    if (_docNumCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter ID Number before attaching a document.')),
+  Future<void> _uploadBatchForReturningGuest(GuestProfileItem g) async {
+    final ready = _returningExtraDocs.where((d) => d.bytes != null).toList();
+    if (ready.isEmpty) return;
+    setState(() => _uploadingBatch = true);
+    try {
+      final updated = await FrontDeskBookingService.uploadGuestDocumentsBatch(
+        guestId: g.id,
+        documents: ready
+            .map((d) => (
+                  bytes: d.bytes!,
+                  fileName: d.fileName,
+                  idType: d.idType,
+                  idNumber: d.idNumber,
+                  customDetails: d.customDetails,
+                ))
+            .toList(),
       );
-      return;
+      if (!mounted) return;
+      _returningExtraDocs.clear();
+      _showAddMoreDocs = false;
+      widget.onGuestSelected(updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(backgroundColor: Color(0xFF16A34A), content: Text('Documents uploaded to guest profile.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(FrontDeskBookingService.extractErrorMessage(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _uploadingBatch = false);
     }
-    final res = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'tiff', 'tif', 'webp'],
-      withData: true,
-    );
-    if (res == null || res.files.isEmpty) return;
-    final file = res.files.first;
-    if (file.bytes == null) return;
-    widget.pendingDocs.add((
-      bytes: file.bytes!,
-      fileName: file.name,
-      idType: _docTypeCtrl.text.trim().isEmpty ? 'ID' : _docTypeCtrl.text.trim(),
-      idNumber: _docNumCtrl.text.trim(),
-    ));
-    _docNumCtrl.clear();
-    widget.onDocsChanged();
+  }
+
+  Future<void> _openDocUrl(String? rawUrl) async {
+    if (rawUrl == null || rawUrl.trim().isEmpty) return;
+    final full = rawUrl.startsWith('http') ? rawUrl : '${ApiConstants.baseUrl}$rawUrl';
+    final uri = Uri.tryParse(full);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   @override
@@ -181,6 +196,7 @@ class _GuestAutocompleteCardState extends State<GuestAutocompleteCard> {
                     widget.emailCtrl.clear();
                     widget.addressCtrl.clear();
                     widget.countryCtrl.text = 'India';
+                    _returningExtraDocs.clear();
                     widget.onGuestSelected(null);
                   },
                   icon: const Icon(Icons.person_off_outlined, size: 15),
@@ -254,6 +270,10 @@ class _GuestAutocompleteCardState extends State<GuestAutocompleteCard> {
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF16A34A)),
                         ),
                       ),
+                      TextButton(
+                        onPressed: () => setState(() => _showAddMoreDocs = !_showAddMoreDocs),
+                        child: Text(_showAddMoreDocs ? 'Hide Upload' : '+ Add More Documents', style: const TextStyle(fontSize: 11.5)),
+                      ),
                     ],
                   ),
                   if (g.idDocuments.isNotEmpty) ...[
@@ -261,17 +281,37 @@ class _GuestAutocompleteCardState extends State<GuestAutocompleteCard> {
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
-                      children: g.idDocuments
-                          .map((d) => Chip(
-                                avatar: const Icon(Icons.check_circle, size: 15, color: Color(0xFF16A34A)),
-                                label: Text('${d.idType} ${d.maskedNumber}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-                              ))
-                          .toList(),
+                      children: g.idDocuments.map((d) {
+                        final details = d.customDetails.isNotEmpty ? ' • ${d.customDetails}' : '';
+                        final numTxt = d.idNumber.isNotEmpty ? ' ${d.maskedNumber}' : '';
+                        return ActionChip(
+                          avatar: Icon(
+                            d.documentUrl != null ? Icons.open_in_new_rounded : Icons.check_circle,
+                            size: 15,
+                            color: const Color(0xFF16A34A),
+                          ),
+                          label: Text('${d.idType}$numTxt$details', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          onPressed: d.documentUrl != null ? () => _openDocUrl(d.documentUrl) : null,
+                        );
+                      }).toList(),
                     ),
                   ],
                 ],
               ),
             ),
+            if (_showAddMoreDocs) ...[
+              const SizedBox(height: 12),
+              GuestIdentityDocumentsSection(
+                title: 'Add More Identity Documents',
+                rows: _returningExtraDocs,
+                onChanged: () => setState(() {}),
+                border: widget.border,
+                textPrimary: widget.textPrimary,
+                textSecondary: widget.textSecondary,
+                uploading: _uploadingBatch,
+                onUploadBatch: () => _uploadBatchForReturningGuest(g),
+              ),
+            ],
             const SizedBox(height: 12),
           ],
           Wrap(
@@ -297,35 +337,13 @@ class _GuestAutocompleteCardState extends State<GuestAutocompleteCard> {
           ),
           if (g == null) ...[
             const SizedBox(height: 14),
-            Text('ID Documents (optional)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: widget.textSecondary)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _input(_docTypeCtrl, 'ID Type', width: 130),
-                _input(_docNumCtrl, 'ID Number', width: 170),
-                OutlinedButton.icon(onPressed: _pickDoc, icon: const Icon(Icons.upload_file_rounded, size: 16), label: const Text('Attach ID')),
-              ],
+            GuestIdentityDocumentsSection(
+              rows: widget.pendingDocs,
+              onChanged: widget.onDocsChanged,
+              border: widget.border,
+              textPrimary: widget.textPrimary,
+              textSecondary: widget.textSecondary,
             ),
-            if (widget.pendingDocs.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: List.generate(widget.pendingDocs.length, (i) {
-                  final d = widget.pendingDocs[i];
-                  return Chip(
-                    label: Text('${d.idType}: ${d.idNumber} (${d.fileName})', style: const TextStyle(fontSize: 11.5)),
-                    onDeleted: () {
-                      widget.pendingDocs.removeAt(i);
-                      widget.onDocsChanged();
-                    },
-                  );
-                }),
-              ),
-            ],
           ],
         ],
       ),
