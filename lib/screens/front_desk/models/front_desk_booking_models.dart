@@ -90,6 +90,8 @@ class AvailableRoomOption {
   final String categoryId;
   final String categoryName;
   final double basePrice;
+  final double? defaultBasePrice;
+  final String? appliedRuleName;
   final String bedConfig;
   final String status;
   final String? reservedUntil;
@@ -105,6 +107,8 @@ class AvailableRoomOption {
     required this.categoryId,
     required this.categoryName,
     required this.basePrice,
+    this.defaultBasePrice,
+    this.appliedRuleName,
     this.bedConfig = 'Queen',
     this.status = 'Available',
     this.reservedUntil,
@@ -122,6 +126,8 @@ class AvailableRoomOption {
       categoryId: categoryId,
       categoryName: categoryName,
       basePrice: basePrice,
+      defaultBasePrice: defaultBasePrice,
+      appliedRuleName: appliedRuleName,
       bedConfig: bedConfig,
       status: status ?? this.status,
       reservedUntil: reservedUntil ?? this.reservedUntil,
@@ -133,6 +139,12 @@ class AvailableRoomOption {
   factory AvailableRoomOption.fromJson(Map<String, dynamic> json) {
     final rawAmenities = json['amenities'];
     final rawPhotos = json['photos'];
+    final rawRule = json['applied_pricing_rule'];
+    final ruleName = rawRule is Map ? rawRule['name']?.toString() : null;
+    final effective = double.tryParse((json['effective_rate'] ?? json['base_price'] ?? '0').toString()) ?? 0.0;
+    final defPrice = json['default_base_price'] != null
+        ? double.tryParse(json['default_base_price'].toString())
+        : null;
     return AvailableRoomOption(
       id: json['id']?.toString() ?? '',
       roomNumber: json['room_number']?.toString() ?? '',
@@ -141,7 +153,9 @@ class AvailableRoomOption {
       buildingId: json['building_id']?.toString() ?? '',
       categoryId: json['category_id']?.toString() ?? '',
       categoryName: json['category_name']?.toString() ?? 'Standard',
-      basePrice: double.tryParse((json['base_price'] ?? '0').toString()) ?? 0.0,
+      basePrice: effective,
+      defaultBasePrice: defPrice,
+      appliedRuleName: ruleName,
       bedConfig: json['bed_config']?.toString() ?? 'Queen',
       status: json['status']?.toString() ?? 'Available',
       reservedUntil: json['reserved_until']?.toString(),

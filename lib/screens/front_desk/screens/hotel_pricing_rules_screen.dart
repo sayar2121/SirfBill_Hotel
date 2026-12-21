@@ -1,415 +1,467 @@
 import 'package:material_ui/material_ui.dart';
+import '../../admin/services/hotel_building_service.dart';
+import '../models/hotel_pricing_models.dart';
+import '../services/hotel_pricing_service.dart';
+import '../widgets/pricing_rule_dialogs.dart';
 
 class HotelPricingRulesScreen extends StatefulWidget {
   const HotelPricingRulesScreen({super.key});
 
   @override
-  State<HotelPricingRulesScreen> createState() =>
-      _HotelPricingRulesScreenState();
+  State<HotelPricingRulesScreen> createState() => _HotelPricingRulesScreenState();
 }
 
 class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
   int _activeTab = 0;
-  bool _seasonalEnabled = true;
-  bool _dynamicEnabled = true;
-  bool _offersEnabled = true;
-  String _seasonName = 'Holiday Season';
-  int _seasonAdjustment = 30;
+  bool _loading = true;
+  String? _error;
+  String _propertyId = '';
+  List<HotelPricingRule> _rules = const [];
+  List<Map<String, dynamic>> _categories = const [];
+  List<Map<String, dynamic>> _buildings = const [];
+  List<HotelPricingHistoryItem> _history = const [];
 
-  bool _highOccupancyRule = true;
-  bool _weekdayDiscountRule = true;
-  bool _longStayRule = true;
+  String? _previewCategoryId;
+  DateTime _previewDate = DateTime.now();
+  PricingCalculationPreview? _previewResult;
+  bool _loadingPreview = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAll();
+  }
+
+  String _fmt(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _loadAll() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      if (_propertyId.isEmpty) {
+        final propId = await HotelBuildingService.resolveDefaultPropertyId();
+        final full = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(propId);
+        _propertyId = full?.propertyId ?? propId;
+        final rawBlds = full?.data['buildings'];
+        if (rawBlds is List) {
+          _buildings = rawBlds.whereType<Map>().map((b) => Map<String, dynamic>.from(b)).toList();
+        }
+      }
+      if (_propertyId.isEmpty) {
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
+      final bldIds = _buildings
+          .map((b) => b['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+      final results = await Future.wait([
+        HotelPricingService.fetchPricingRules(propertyId: _propertyId),
+        HotelPricingService.fetchRoomCategories(propertyId: _propertyId),
+        HotelPricingService.fetchPricingHistory(propertyId: _propertyId),
+        ...bldIds.map((bId) => HotelPricingService.fetchRoomCategories(propertyId: _propertyId, buildingId: bId)),
+      ]);
+      if (!mounted) return;
+      final seenCatIds = <String>{};
+      final mergedCats = <Map<String, dynamic>>[];
+      for (final list in [
+        results[1] as List<Map<String, dynamic>>,
+        for (var i = 3; i < results.length; i++) results[i] as List<Map<String, dynamic>>,
+      ]) {
+        for (final c in list) {
+          final id = c['id']?.toString() ?? '';
+          if (id.isNotEmpty && seenCatIds.add(id)) {
+            mergedCats.add(c);
+          }
+        }
+      }
+      setState(() {
+        _rules = results[0] as List<HotelPricingRule>;
+        _categories = mergedCats;
+        _history = results[2] as List<HotelPricingHistoryItem>;
+        _previewCategoryId ??= mergedCats.isNotEmpty ? mergedCats.first['id']?.toString() : null;
+        _loading = false;
+      });
+      if (_previewCategoryId != null) _runPreview();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = HotelPricingService.extractErrorMessage(e);
+      });
+    }
+  }
+
+  Future<void> _runPreview() async {
+    if (_propertyId.isEmpty || _previewCategoryId == null) return;
+    setState(() => _loadingPreview = true);
+    try {
+      final res = await HotelPricingService.calculateEffectiveRate(
+        propertyId: _propertyId,
+        categoryId: _previewCategoryId!,
+        checkInDate: _fmt(_previewDate),
+        checkOutDate: _fmt(_previewDate.add(const Duration(days: 1))),
+      );
+      if (!mounted) return;
+      setState(() {
+        _previewResult = res;
+        _loadingPreview = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingPreview = false);
+    }
+  }
+
+  String _categoryName(String? id) {
+    if (id == null || id.isEmpty) return 'All Categories';
+    final match = _categories.where((c) => c['id']?.toString() == id).firstOrNull;
+    return (match?['name'] ?? 'Category').toString();
+  }
+
+  String _buildingName(String? id) {
+    if (id == null || id.isEmpty) return 'All Buildings';
+    final match = _buildings.where((b) => b['id']?.toString() == id).firstOrNull;
+    return (match?['name'] ?? 'Building').toString();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
-    final isWide = MediaQuery.of(context).size.width >= 950;
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+    final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: borderColor),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(Icons.sell_rounded, size: 22, color: Color(0xFF1D4ED8)),
-                        ),
-                        const SizedBox(width: 12),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Pricing Rules', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                            Text('Set pricing strategy and special rules', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                          ],
-                        ),
-                      ],
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.bar_chart_rounded, size: 17),
-                      label: const Text('View Analytics', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Wrap(
-                    spacing: 4,
-                    children: List.generate(4, (i) {
-                      const labels = ['General Pricing', 'Seasonal Pricing', 'Special Offers', 'Bulk Update'];
-                      final sel = _activeTab == i;
-                      return GestureDetector(
-                        onTap: () => setState(() => _activeTab = i),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: sel ? const Color(0xFF0F172A) : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            labels[i],
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
-                              color: sel ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF475569)),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-                const Divider(height: 24),
-                if (isWide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: _buildBasePriceTable(borderColor)),
-                      const SizedBox(width: 16),
-                      Expanded(child: _buildSeasonalCard(borderColor)),
-                    ],
-                  )
-                else ...[
-                  _buildBasePriceTable(borderColor),
-                  const SizedBox(height: 16),
-                  _buildSeasonalCard(borderColor),
-                ],
-                const SizedBox(height: 16),
-                _buildDynamicRulesCard(borderColor),
-                const SizedBox(height: 16),
-                _buildSpecialOffersCard(borderColor),
-                const SizedBox(height: 16),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1D4ED8).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.info_rounded, size: 18, color: Color(0xFF1D4ED8)),
-                      SizedBox(width: 10),
-                      Text('Pricing rules will be applied automatically during booking.', style: TextStyle(fontSize: 12.5)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-      ),
-    );
-  }
-
-  Widget _buildBasePriceTable(Color borderColor) {
-    const rows = [
-      ('Standard', '₹4,000', '₹4,500'),
-      ('Deluxe', '₹4,500', '₹5,000'),
-      ('Suite', '₹6,500', '₹7,500'),
-      ('Premium', '₹7,000', '₹8,500'),
-    ];
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.payments_outlined, size: 16, color: Color(0xFF1D4ED8)),
-              ),
-              const SizedBox(width: 8),
-              const Text('Base Price by Room Type', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Table(
-            border: TableBorder.all(color: borderColor, borderRadius: BorderRadius.circular(10)),
-            children: [
-              TableRow(
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
-                ),
-                children: const [
-                  Padding(padding: EdgeInsets.all(10), child: Text('Room Type', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-                  Padding(padding: EdgeInsets.all(10), child: Text('Weekday (Mon-Thu)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                  Padding(padding: EdgeInsets.all(10), child: Text('Weekend (Fri-Sun)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                ],
-              ),
-              ...rows.map((r) => TableRow(children: [
-                    Padding(padding: const EdgeInsets.all(10), child: Text(r.$1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
-                    Padding(padding: const EdgeInsets.all(10), child: Text(r.$2, style: const TextStyle(fontSize: 12.5))),
-                    Padding(padding: const EdgeInsets.all(10), child: Text(r.$3, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8)))),
-                  ])),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSeasonalCard(Color borderColor) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fieldFill = isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.calendar_month_outlined, size: 16, color: Color(0xFF1D4ED8)),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text('Seasonal Pricing', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                ],
-              ),
-              Switch(value: _seasonalEnabled, activeThumbColor: const Color(0xFF1D4ED8), onChanged: (v) => setState(() => _seasonalEnabled = v)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            initialValue: _seasonName,
-            decoration: InputDecoration(
-              labelText: 'Season Name',
-              isDense: true,
-              filled: true,
-              fillColor: fieldFill,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-            ),
-            items: const ['Holiday Season', 'Peak Summer', 'Monsoon Offer']
-                .map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 13))))
-                .toList(),
-            onChanged: (v) {
-              if (v != null) setState(() => _seasonName = v);
-            },
-          ),
-          const SizedBox(height: 12),
-          InputDecorator(
-            decoration: InputDecoration(
-              labelText: 'Date Range',
-              isDense: true,
-              filled: true,
-              fillColor: fieldFill,
-              prefixIcon: const Icon(Icons.date_range_outlined, size: 16),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-            ),
-            child: const Text('24 Dec 2026 – 02 Jan 2027', style: TextStyle(fontSize: 12.5)),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: fieldFill,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: borderColor),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Price Adjustment', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                Row(
-                  children: [
-                    IconButton(onPressed: () => setState(() => _seasonAdjustment -= 5), icon: const Icon(Icons.remove_circle_outline, size: 20)),
-                    Text('+$_seasonAdjustment %', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
-                    IconButton(onPressed: () => setState(() => _seasonAdjustment += 5), icon: const Icon(Icons.add_circle_outline, size: 20)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDynamicRulesCard(Color borderColor) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF1D4ED8)),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text('Dynamic Rules', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                ],
-              ),
-              Switch(value: _dynamicEnabled, activeThumbColor: const Color(0xFF1D4ED8), onChanged: (v) => setState(() => _dynamicEnabled = v)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          _ruleRow('Increase price for high occupancy', 'When occupancy > 80%', '+20 %', _highOccupancyRule, (v) => setState(() => _highOccupancyRule = v)),
-          _ruleRow('Apply weekday discount', 'Mon – Thu', '-10 %', _weekdayDiscountRule, (v) => setState(() => _weekdayDiscountRule = v)),
-          _ruleRow('Apply long stay discount', 'Stay 3+ nights', '-15 %', _longStayRule, (v) => setState(() => _longStayRule = v)),
-        ],
-      ),
-    );
-  }
-
-  Widget _ruleRow(String title, String cond, String adj, bool val, ValueChanged<bool> onChanged) {
-    final isPositive = adj.startsWith('+');
-    final badgeColor = isPositive ? const Color(0xFF16A34A) : const Color(0xFF1D4ED8);
-    return Row(
-      children: [
-        Checkbox(value: val, activeColor: const Color(0xFF1D4ED8), onChanged: (v) => onChanged(v ?? false)),
-        Expanded(child: Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500))),
-        Text(cond, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-        const SizedBox(width: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(
-            color: badgeColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(adj, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: badgeColor)),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSpecialOffersCard(Color borderColor) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.card_giftcard_rounded, size: 16, color: Color(0xFF1D4ED8)),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text('Special Offers', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                ],
-              ),
-              Switch(value: _offersEnabled, activeThumbColor: const Color(0xFF1D4ED8), onChanged: (v) => setState(() => _offersEnabled = v)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _offerRow('Corporate Discount', 'For corporate guests', '-15%'),
-          const SizedBox(height: 10),
-          _offerRow('Early Bird Offer', 'Book 30 days in advance', '-10%'),
-        ],
-      ),
-    );
-  }
-
-  Widget _offerRow(String title, String sub, String badge) {
-    return Row(
-      children: [
-        Expanded(
+    return Material(
+      type: MaterialType.transparency,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              Text(sub, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: const Color(0xFF1D4ED8).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.sell_rounded, size: 22, color: Color(0xFF1D4ED8)),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Pricing Rules & Default Rates', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
+                          Text('Rules apply automatically to room bookings & rate previews', style: TextStyle(fontSize: 12, color: textSecondary)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(onPressed: _loading ? null : _loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
+                      ElevatedButton.icon(
+                        onPressed: _propertyId.isEmpty
+                            ? null
+                            : () => showDialog<bool>(
+                                  context: context,
+                                  builder: (_) => PricingRuleFormDialog(
+                                    propertyId: _propertyId,
+                                    categories: _categories,
+                                    buildings: _buildings,
+                                    onSaved: _loadAll,
+                                  ),
+                                ),
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: const Text('Add Pricing Rule'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: List.generate(3, (i) {
+                  final labels = [
+                    'Pricing Rules (${_rules.length})',
+                    'Default Prices & Preview (${_categories.length})',
+                    'Pricing History (${_history.length})',
+                  ];
+                  final sel = _activeTab == i;
+                  return ChoiceChip(
+                    label: Text(labels[i], style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: sel ? Colors.white : textPrimary)),
+                    selected: sel,
+                    selectedColor: const Color(0xFF0F172A),
+                    onSelected: (_) => setState(() => _activeTab = i),
+                  );
+                }),
+              ),
+              const Divider(height: 24),
+              if (_loading)
+                const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+              else if (_error != null)
+                Text(_error!, style: const TextStyle(color: Color(0xFFDC2626)))
+              else if (_activeTab == 0)
+                _buildRulesTab(borderColor, textPrimary, textSecondary)
+              else if (_activeTab == 1)
+                _buildDefaultPricesTab(borderColor, textPrimary, textSecondary)
+              else
+                _buildHistoryTab(borderColor, textPrimary, textSecondary),
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-          decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(14)),
-          child: Text(badge, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-        ),
-        const SizedBox(width: 10),
-        OutlinedButton.icon(
-          onPressed: () {},
-          icon: const Icon(Icons.edit_outlined, size: 14),
-          label: const Text('Edit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  Widget _buildRulesTab(Color borderColor, Color textPrimary, Color textSecondary) {
+    if (_rules.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(child: Text('No pricing rules configured yet. Click "Add Pricing Rule" to create one.')),
+      );
+    }
+    return Column(
+      children: _rules.map((r) {
+        final badgeColor = r.adjustmentType == 'markup'
+            ? const Color(0xFFD97706)
+            : (r.adjustmentType == 'flat_override' ? const Color(0xFF7C3AED) : const Color(0xFF16A34A));
+        final dateRange = (r.startDate != null || r.endDate != null) ? '${r.startDate ?? '...'} → ${r.endDate ?? '...'}' : 'All Dates';
+        final daysTxt = r.daysOfWeek.isEmpty ? 'Every Day' : r.daysOfWeek.join(', ');
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(r.name, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(color: badgeColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+                          child: Text(r.badgeText, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: badgeColor)),
+                        ),
+                        Text('Priority ${r.priority}', style: TextStyle(fontSize: 11, color: textSecondary)),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_categoryName(r.roomCategoryId)} • ${_buildingName(r.buildingId)} • $dateRange • $daysTxt',
+                      style: TextStyle(fontSize: 12, color: textSecondary),
+                    ),
+                    if (r.reason.isNotEmpty) Text('Reason: ${r.reason}', style: TextStyle(fontSize: 11.5, color: textSecondary)),
+                  ],
+                ),
+              ),
+              Switch(
+                value: r.isActive,
+                onChanged: (_) async {
+                  await HotelPricingService.togglePricingRule(r.id);
+                  _loadAll();
+                },
+              ),
+              IconButton(
+                tooltip: 'Edit Rule',
+                onPressed: () => showDialog<bool>(
+                  context: context,
+                  builder: (_) => PricingRuleFormDialog(
+                    propertyId: _propertyId,
+                    categories: _categories,
+                    buildings: _buildings,
+                    existing: r,
+                    onSaved: _loadAll,
+                  ),
+                ),
+                icon: const Icon(Icons.edit_outlined, size: 19),
+              ),
+              IconButton(
+                tooltip: 'Delete Rule',
+                onPressed: () async {
+                  await HotelPricingService.deletePricingRule(r.id);
+                  _loadAll();
+                },
+                icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFDC2626)),
+              ),
+            ],
           ),
-        ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildDefaultPricesTab(Color borderColor, Color textPrimary, Color textSecondary) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Room Category Default Prices', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary)),
+        const SizedBox(height: 10),
+        if (_categories.isEmpty)
+          Text('No room categories found.', style: TextStyle(color: textSecondary))
+        else
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: _categories.map((c) {
+              final id = c['id']?.toString() ?? '';
+              final name = (c['name'] ?? 'Category').toString();
+              final bldName = _buildingName(c['building_id']?.toString());
+              final price = double.tryParse((c['base_price'] ?? '0').toString()) ?? 0;
+              return Container(
+                width: 245,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: textPrimary)),
+                    Text(bldName, style: TextStyle(fontSize: 11, color: textSecondary)),
+                    const SizedBox(height: 4),
+                    Text('₹${price.toStringAsFixed(2)} / night', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => showDialog<bool>(
+                        context: context,
+                        builder: (_) => EditDefaultBasePriceDialog(
+                          categoryId: id,
+                          categoryName: name,
+                          currentBasePrice: price,
+                          onSaved: _loadAll,
+                        ),
+                      ),
+                      icon: const Icon(Icons.edit_rounded, size: 15),
+                      label: const Text('Change Default Price', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+        const Divider(height: 28),
+        Text('Live Effective Rate Preview', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary)),
+        const SizedBox(height: 10),
+        if (_categories.isNotEmpty)
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 220,
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _categories.any((c) => c['id']?.toString() == _previewCategoryId)
+                      ? _previewCategoryId
+                      : _categories.first['id']?.toString(),
+                  decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
+                  items: _categories
+                      .map((c) => DropdownMenuItem<String>(value: c['id']?.toString(), child: Text((c['name'] ?? '').toString())))
+                      .toList(),
+                  onChanged: (v) {
+                    setState(() => _previewCategoryId = v);
+                    _runPreview();
+                  },
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _previewDate,
+                    firstDate: DateTime.now().subtract(const Duration(days: 7)),
+                    lastDate: DateTime.now().add(const Duration(days: 365)),
+                  );
+                  if (picked != null) {
+                    setState(() => _previewDate = picked);
+                    _runPreview();
+                  }
+                },
+                icon: const Icon(Icons.calendar_today_rounded, size: 15),
+                label: Text('Stay Date: ${_fmt(_previewDate)}'),
+              ),
+              if (_loadingPreview) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+            ],
+          ),
+        if (_previewResult != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1D4ED8).withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Wrap(
+              spacing: 18,
+              runSpacing: 8,
+              children: [
+                Text('Default: ₹${_previewResult!.defaultBasePrice.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w700, color: textSecondary)),
+                Text('Effective Rate: ₹${_previewResult!.effectiveRate.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                Text('Adjustment: ${_previewResult!.adjustmentAmount >= 0 ? '+' : ''}₹${_previewResult!.adjustmentAmount.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary)),
+                if (_previewResult!.appliedRule != null)
+                  Text('Rule: ${_previewResult!.appliedRule!['name']}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
+              ],
+            ),
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildHistoryTab(Color borderColor, Color textPrimary, Color textSecondary) {
+    if (_history.isEmpty) {
+      return const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Center(child: Text('No pricing history recorded yet.')));
+    }
+    return Column(
+      children: _history.map((h) {
+        final pctTxt = h.percentage != null ? ' • ${h.percentage!.toStringAsFixed(1)}% (${h.adjustmentType ?? ''})' : '';
+        final priceChange = (h.previousBasePrice != null && h.newBasePrice != null)
+            ? ' • ₹${h.previousBasePrice!.toStringAsFixed(0)} → ₹${h.newBasePrice!.toStringAsFixed(0)}'
+            : '';
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: borderColor)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${h.action}${h.ruleName.isNotEmpty ? ' — ${h.ruleName}' : ''}$pctTxt$priceChange', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
+                    if (h.notes.isNotEmpty) Text(h.notes, style: TextStyle(fontSize: 12, color: textSecondary)),
+                    Text('By ${h.changedByName.isNotEmpty ? h.changedByName : 'Admin'} • ${h.createdAt.split('.').first.replaceAll('T', ' ')}', style: TextStyle(fontSize: 11, color: textSecondary)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 }

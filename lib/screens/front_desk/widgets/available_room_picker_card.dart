@@ -239,7 +239,20 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
                             const Spacer(),
                             Text(r.categoryName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent)),
                             Text('${r.bedConfig} • Fl ${r.floorNumber}', style: TextStyle(fontSize: 11, color: widget.textSecondary)),
-                            Text('₹${r.basePrice.toStringAsFixed(0)}/night', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: widget.textPrimary)),
+                            Row(
+                              children: [
+                                Text('₹${r.basePrice.toStringAsFixed(0)}/night', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: widget.textPrimary)),
+                                if (r.defaultBasePrice != null && (r.defaultBasePrice! - r.basePrice).abs() > 0.01) ...[
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '₹${r.defaultBasePrice!.toStringAsFixed(0)}',
+                                    style: TextStyle(fontSize: 10.5, decoration: TextDecoration.lineThrough, color: widget.textSecondary),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            if (r.appliedRuleName != null && r.appliedRuleName!.isNotEmpty)
+                              Text(r.appliedRuleName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
                           ],
                         ),
                       ),
