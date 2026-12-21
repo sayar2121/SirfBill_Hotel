@@ -1,6 +1,7 @@
 /// Dashboard KPI Strip Widget
+library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RoomKpiStrip extends StatelessWidget {
   final int totalRooms;

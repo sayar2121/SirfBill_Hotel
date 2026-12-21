@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../front_desk/models/hotel_floor_model.dart';
 
 class RoomManagementCard extends StatelessWidget {

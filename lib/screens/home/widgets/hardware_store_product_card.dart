@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../../models/hardware_product_model.dart';
 import 'hardware_detail_dialog.dart';

@@ -1,4 +1,5 @@
 /// Front Desk Models - Main Export
+library;
 
 // Auth & Building
 export 'auth_models.dart'

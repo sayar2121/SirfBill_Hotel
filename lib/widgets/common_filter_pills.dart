@@ -1,5 +1,5 @@
 import 'common_date_picker_modal.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable Segmented Pill for Primary Filters (e.g. Order Types, Floors, Categories)
 class CommonFilterTypePill extends StatelessWidget {

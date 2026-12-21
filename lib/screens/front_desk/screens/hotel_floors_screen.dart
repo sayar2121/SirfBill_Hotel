@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../../../widgets/search_and_filter_bar.dart';
 import '../../admin/models/hotel_building_model.dart';

@@ -1,4 +1,5 @@
 /// Front desk WebSocket event models.
+library;
 
 enum FrontDeskWsEvent {
   roomStatusUpdated,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum StockTransferType {
   interBranch(label: 'Inter-Branch', description: 'Central Commissary ➔ Outlet Branch'),

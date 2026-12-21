@@ -65,6 +65,7 @@ dependencies:
   video_player_win: ^3.3.1
   web: ^1.1.2
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

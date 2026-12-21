@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Luxury executive hero banner for the Certified POS Hardware Store.
 class AdminHardwareHeroBanner extends StatelessWidget {

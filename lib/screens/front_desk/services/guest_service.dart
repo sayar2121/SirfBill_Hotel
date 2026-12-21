@@ -1,4 +1,5 @@
 /// Guest Management Service
+library;
 
 import 'dart:convert';
 import 'package:dio/dio.dart';

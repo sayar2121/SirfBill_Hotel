@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'hardware_store_dialog.dart';
 
 /// 1. Subtle dotted canvas background painter.

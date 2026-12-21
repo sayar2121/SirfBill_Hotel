@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../widgets/restaurant_module_card.dart';
 import 'bento_card_primitives.dart';
 import 'hardware_promo_banner.dart';

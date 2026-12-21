@@ -1,6 +1,7 @@
 /// Occupancy Chart Widget
+library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/room_inventory_models.dart';
 
 class OccupancyChart extends StatelessWidget {
@@ -164,7 +165,7 @@ class _DonutChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2 - 20;
-    final strokeWidth = 24.0;
+    const strokeWidth = 24.0;
 
     double startAngle = -3.14159 / 2; // Start from top
 

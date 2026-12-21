@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/banquet_kpi_strip.dart';
 import '../widgets/banquet_quotation_dialog.dart';
 

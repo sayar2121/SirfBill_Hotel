@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/inventory_kpi_strip.dart';
 
 class HotelInventoryScreen extends StatefulWidget {

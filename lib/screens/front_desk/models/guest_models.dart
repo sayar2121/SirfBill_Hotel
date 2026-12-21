@@ -1,4 +1,5 @@
 /// Guest Models
+library;
 
 class GuestDocument {
   final String idType;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../config/api_constants.dart';
 import '../models/inventory_models.dart';
 import 'inventory_status_badge.dart';

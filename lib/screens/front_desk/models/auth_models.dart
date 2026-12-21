@@ -1,4 +1,5 @@
 /// Authentication & User Models
+library;
 
 class FrontDeskAuthUser {
   final String id;

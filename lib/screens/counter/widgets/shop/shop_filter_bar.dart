@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Filter & search toolbar for shops list.
 class ShopFilterBar extends StatelessWidget {

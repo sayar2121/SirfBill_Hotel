@@ -230,7 +230,7 @@ class _GuestDetailDialogState extends State<GuestDetailDialog> {
               decoration: _inputDecoration('Address')),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: _category,
+            initialValue: _category,
             items: ['Regular', 'VIP', 'Corporate', 'OTA']
                 .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                 .toList(),
@@ -249,10 +249,10 @@ class _GuestDetailDialogState extends State<GuestDetailDialog> {
               const SizedBox(width: 12),
               ElevatedButton(
                 onPressed: _isLoading ? null : _save,
-                child: Text(_isLoading ? 'Saving...' : 'Save'),
                 style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF16A34A),
                     foregroundColor: Colors.white),
+                child: Text(_isLoading ? 'Saving...' : 'Save'),
               ),
             ],
           ),

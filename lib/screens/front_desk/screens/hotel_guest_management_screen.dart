@@ -1,6 +1,7 @@
 /// Guest Management Screen
+library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/index.dart';
 import '../services/index.dart';
 import '../../../widgets/app_toast.dart';
@@ -26,9 +27,9 @@ class _HotelGuestManagementScreenState
   String _propertyId = '';
   List<HotelGuest> _guests = [];
   int _total = 0;
-  int _limit = 50;
+  final int _limit = 50;
   int _offset = 0;
-  String _searchQuery = '';
+  final String _searchQuery = '';
   final _searchCtrl = TextEditingController();
   final _scrollController = ScrollController();
 

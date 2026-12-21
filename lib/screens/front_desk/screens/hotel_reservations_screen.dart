@@ -1,6 +1,7 @@
 /// Reservations Screen
+library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../models/index.dart';
 import '../services/index.dart';
@@ -25,7 +26,7 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
   String _propertyId = '';
   List<HotelReservation> _reservations = [];
   int _total = 0;
-  int _limit = 50;
+  final int _limit = 50;
   int _offset = 0;
   String _searchQuery = '';
   String _statusFilter = 'All';
@@ -289,7 +290,7 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
               const SizedBox(width: 12),
               _FilterChip(
                 label: _sourceFilter,
-                options: [
+                options: const [
                   'All',
                   'WalkIn',
                   'Phone',
@@ -305,7 +306,7 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
               const SizedBox(width: 12),
               _FilterChip(
                 label: _statusFilter,
-                options: [
+                options: const [
                   'All',
                   'Pending',
                   'Confirmed',

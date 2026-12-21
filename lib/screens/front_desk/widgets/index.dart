@@ -1,4 +1,5 @@
 /// Front Desk Widgets - Main Export
+library;
 
 export 'dashboard_kpi_strip.dart' show RoomKpiStrip;
 export 'occupancy_chart.dart' show OccupancyChart;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens a global right-side sliding panel (`SlideTransition`) on every screen size
 /// (mobile, tablet, desktop, and web) with each card's own content widget.

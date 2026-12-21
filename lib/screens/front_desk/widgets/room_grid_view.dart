@@ -1,6 +1,7 @@
 /// Room Grid View Widget
+library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/room_inventory_models.dart';
 
 class RoomGridView extends StatelessWidget {
@@ -118,7 +119,7 @@ class _FloorSection extends StatelessWidget {
                     room: r,
                     categoryName: categories
                         .firstWhere((c) => c.id == r.categoryId,
-                            orElse: () => RoomCategoryResponse(
+                            orElse: () => const RoomCategoryResponse(
                                 id: '',
                                 name: 'Unknown',
                                 basePrice: '0',
@@ -174,7 +175,7 @@ class _RoomStatusChip extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('${room.roomNumber}',
+              Text(room.roomNumber,
                   style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,

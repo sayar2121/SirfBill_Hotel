@@ -1,4 +1,5 @@
 /// Check-in/out models
+library;
 
 class CheckInRequest {
   final String roomId;

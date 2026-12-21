@@ -1,6 +1,7 @@
 /// Guest Dialogs - Extracted from Guest Management Screen
+library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/index.dart';
 import '../services/index.dart';
 import '../../../widgets/app_toast.dart';
@@ -118,7 +119,7 @@ class _NewGuestDialogState extends State<NewGuestDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _category,
+                        initialValue: _category,
                         items: ['Regular', 'VIP', 'Corporate', 'OTA']
                             .map((e) =>
                                 DropdownMenuItem(value: e, child: Text(e)))
@@ -142,7 +143,7 @@ class _NewGuestDialogState extends State<NewGuestDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _idTypeCtrl.text,
+                        initialValue: _idTypeCtrl.text,
                         items: [
                           'Aadhaar',
                           'Passport',

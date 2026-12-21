@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NewServiceRequestDialog extends StatefulWidget {
   final void Function(String room, String service, int qty, String amount, String note) onSubmit;

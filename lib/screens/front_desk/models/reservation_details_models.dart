@@ -1,4 +1,5 @@
 /// Reservation Models
+library;
 
 import 'guest_models.dart';
 

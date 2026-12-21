@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/inventory_ops_models.dart';
 
 class PoDetailsItemsTable extends StatelessWidget {

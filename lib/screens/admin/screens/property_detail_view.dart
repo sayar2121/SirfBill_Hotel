@@ -1,7 +1,8 @@
 /// Property Detail View Widget (Read-only)
+library;
 
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../../shared/widgets/app_card.dart' show AppCard;
 import '../models/hotel_property_model.dart';

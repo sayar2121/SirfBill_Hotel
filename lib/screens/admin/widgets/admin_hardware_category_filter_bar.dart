@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Filter chip bar for browsing hardware categories (All, Printers, Terminals, etc.)
 class AdminHardwareCategoryFilterBar extends StatelessWidget {

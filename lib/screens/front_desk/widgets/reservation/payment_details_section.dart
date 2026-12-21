@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../reservation_form_widgets.dart';
 
 class PaymentDetailsSection extends StatelessWidget {

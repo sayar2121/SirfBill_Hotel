@@ -1,4 +1,5 @@
 /// Front Desk Services - Main Export
+library;
 
 export 'auth_service.dart' show FrontDeskAuthService;
 export 'building_service.dart' show FrontDeskBuildingService;

@@ -1,4 +1,5 @@
 /// Operations Service (Housekeeping, Room Service, Maintenance, Staff)
+library;
 
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart';

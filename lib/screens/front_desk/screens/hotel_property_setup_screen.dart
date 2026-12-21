@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HotelPropertySetupScreen extends StatefulWidget {
   final int initialSection; // 0 = Property Details, 1 = Building Management, 2 = Floor Management

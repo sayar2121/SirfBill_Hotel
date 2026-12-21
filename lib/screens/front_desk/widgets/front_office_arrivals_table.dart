@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'guest_check_in_dialog.dart';
 import 'guest_check_out_dialog.dart';
 

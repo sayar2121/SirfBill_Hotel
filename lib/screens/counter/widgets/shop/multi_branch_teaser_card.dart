@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Information teaser card for upcoming Multi-Branch management features.
 class MultiBranchTeaserCard extends StatelessWidget {

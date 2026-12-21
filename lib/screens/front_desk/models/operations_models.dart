@@ -1,4 +1,5 @@
 /// Operations Models (Housekeeping, Room Service, Maintenance)
+library;
 
 /// Housekeeping Models
 

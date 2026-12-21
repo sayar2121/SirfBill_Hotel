@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Five role-based access areas for SirfBill Hotel's unified authentication.
 enum HotelRole {

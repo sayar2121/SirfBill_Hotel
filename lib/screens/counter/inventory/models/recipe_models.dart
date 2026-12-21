@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum RecipeCostStatus {
   ideal(label: 'IDEAL (≤30%)', color: Color(0xFF10B981)),

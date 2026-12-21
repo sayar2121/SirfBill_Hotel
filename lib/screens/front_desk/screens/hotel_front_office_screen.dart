@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/front_office_arrivals_table.dart';
 import '../widgets/front_office_charts_panel.dart';
 import '../widgets/front_office_kpi_grid.dart';

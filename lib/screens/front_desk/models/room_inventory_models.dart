@@ -1,6 +1,7 @@
 /// Room Inventory Models (Floors, Categories, Rooms, Rate Plans)
+library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HotelFloorItem {
   final String id;

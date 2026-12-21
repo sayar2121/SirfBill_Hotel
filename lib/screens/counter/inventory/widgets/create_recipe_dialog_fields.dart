@@ -82,8 +82,9 @@ mixin _RecipeDialogFieldBuildersMixin on State<CreateRecipeDialog> {
               onChanged: (val) {
                 setState(() {
                   line.ingredient = val;
-                  if (val != null && val.recipeUom.isNotEmpty)
+                  if (val != null && val.recipeUom.isNotEmpty) {
                     line.unit = val.recipeUom;
+                  }
                 });
               },
             );

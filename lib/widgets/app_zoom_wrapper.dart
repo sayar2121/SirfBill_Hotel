@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Global responsive wrapper applied at [MaterialApp.router] root.
 /// Clamps extreme OS font-scaling multipliers while letting Flutter's

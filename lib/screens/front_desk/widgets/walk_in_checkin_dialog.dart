@@ -110,7 +110,7 @@ class _WalkInCheckInDialogState extends State<_WalkInCheckInDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _idTypeCtrl.text,
+                        initialValue: _idTypeCtrl.text,
                         items: [
                           'Aadhaar',
                           'Passport',
@@ -140,8 +140,8 @@ class _WalkInCheckInDialogState extends State<_WalkInCheckInDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _selectedCategoryId,
-                        hint: Text('Room Category *'),
+                        initialValue: _selectedCategoryId,
+                        hint: const Text('Room Category *'),
                         items: widget.categories
                             .map((c) => DropdownMenuItem(
                                 value: c.id,
@@ -157,8 +157,8 @@ class _WalkInCheckInDialogState extends State<_WalkInCheckInDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _selectedRoomId,
-                        hint: Text('Room *'),
+                        initialValue: _selectedRoomId,
+                        hint: const Text('Room *'),
                         items: _availableRooms
                             .map((r) => DropdownMenuItem(
                                 value: r.id,
@@ -177,8 +177,8 @@ class _WalkInCheckInDialogState extends State<_WalkInCheckInDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _selectedRatePlanId,
-                        hint: Text('Rate Plan'),
+                        initialValue: _selectedRatePlanId,
+                        hint: const Text('Rate Plan'),
                         items: widget.ratePlans
                             .map((p) => DropdownMenuItem(
                                 value: p.id,
@@ -225,7 +225,7 @@ class _WalkInCheckInDialogState extends State<_WalkInCheckInDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _paymentMode,
+                        initialValue: _paymentMode,
                         items: ['Cash', 'Card', 'UPI']
                             .map((e) =>
                                 DropdownMenuItem(value: e, child: Text(e)))

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../inventory/screens/hotel_inventory_screen.dart';
 import '../../counter/widgets/about/about_us_dialog.dart';
 import 'package:flutter/services.dart';

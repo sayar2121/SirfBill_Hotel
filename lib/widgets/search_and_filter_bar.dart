@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable search field + filter ChoiceChips bar matching the Floor Management style.
 class SearchAndFilterBar extends StatelessWidget {

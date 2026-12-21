@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/accounts_integrations_panel.dart';
 import '../widgets/accounts_kpi_strip.dart';
 

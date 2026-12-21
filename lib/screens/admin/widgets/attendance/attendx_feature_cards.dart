@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'attendx_links.dart';
 
 /// Responsive feature grid + 3-step onboarding banner for AttendX24 Pro.

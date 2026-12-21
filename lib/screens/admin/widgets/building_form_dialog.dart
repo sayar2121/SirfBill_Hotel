@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'building_image_picker.dart';
 import '../models/hotel_amenities_catalog.dart';
 import '../models/hotel_building_model.dart';

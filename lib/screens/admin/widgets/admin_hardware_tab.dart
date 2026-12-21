@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../../models/hardware_product_model.dart';
 import '../../../services/hardware/hardware_service.dart';
@@ -30,7 +30,9 @@ class AdminHardwareTab extends StatefulWidget {
 class _AdminHardwareTabState extends State<AdminHardwareTab>
     with _AdminHardwareTablesMixin {
   int _currentViewIndex = 0; // 0: Products Table, 1: Orders Table
+  @override
   List<HardwareProduct> _products = [];
+  @override
   List<HardwareOrderModel> _orders = [];
   bool _isLoading = true;
   String? _error;
@@ -82,6 +84,7 @@ class _AdminHardwareTabState extends State<AdminHardwareTab>
     }
   }
 
+  @override
   Future<void> _handleSeedCatalog() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -121,6 +124,7 @@ class _AdminHardwareTabState extends State<AdminHardwareTab>
     }
   }
 
+  @override
   Future<void> _handleDeleteProduct(HardwareProduct product) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -153,6 +157,7 @@ class _AdminHardwareTabState extends State<AdminHardwareTab>
     }
   }
 
+  @override
   void _showAddProductDialog([HardwareProduct? product]) {
     showDialog(
       context: context,

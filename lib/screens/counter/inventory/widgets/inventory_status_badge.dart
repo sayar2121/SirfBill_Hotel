@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable Badge for stock levels, statuses, and tags
 class InventoryStatusBadge extends StatelessWidget {

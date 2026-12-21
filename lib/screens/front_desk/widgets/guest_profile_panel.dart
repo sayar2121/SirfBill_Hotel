@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GuestProfile {
   final String name, phone, email, category, totalSpent, lastStay, address, dob, gender, nationality, idProof, notes;

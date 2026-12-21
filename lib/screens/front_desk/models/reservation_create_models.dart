@@ -1,4 +1,5 @@
 /// Reservation Create Requests
+library;
 
 abstract class BaseReservationCreate {
   final String propertyId;

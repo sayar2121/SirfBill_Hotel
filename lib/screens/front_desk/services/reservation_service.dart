@@ -1,4 +1,5 @@
 /// Reservation Service
+library;
 
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart' show ApiClient;
