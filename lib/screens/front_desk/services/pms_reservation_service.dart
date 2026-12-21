@@ -38,6 +38,7 @@ class PmsReservationService {
   static Future<({int total, int offset, int limit, List<PmsReservationSummary> reservations})>
       fetchReservations({
     required String propertyId,
+    String? q,
     String? source,
     String? status,
     String? checkInFrom,
@@ -56,6 +57,7 @@ class PmsReservationService {
         'property_id': propertyId,
         'limit': limit,
         'offset': offset,
+        if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
         if (source != null && source.isNotEmpty) 'source': source,
         if (status != null && status.isNotEmpty) 'status': status,
         if (checkInFrom != null && checkInFrom.isNotEmpty) 'check_in_from': checkInFrom,

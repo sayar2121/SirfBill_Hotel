@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/pms_reservation_models.dart';
@@ -27,11 +28,18 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
   String? _sourceFilter;
   String? _statusFilter;
   String _search = '';
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
     _loadInitial();
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadInitial() async {
@@ -65,6 +73,7 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
     try {
       final res = await PmsReservationService.fetchReservations(
         propertyId: _propertyId,
+        q: _search,
         source: _sourceFilter,
         status: _statusFilter,
         limit: _limit,
@@ -203,7 +212,14 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
               SizedBox(
                 width: 240,
                 child: TextField(
-                  onChanged: (v) => setState(() => _search = v),
+                  onChanged: (v) {
+                    setState(() {
+                      _search = v;
+                      _offset = 0;
+                    });
+                    _searchDebounce?.cancel();
+                    _searchDebounce = Timer(const Duration(milliseconds: 300), _loadPage);
+                  },
                   decoration: InputDecoration(
                     hintText: 'Search guest name, code, room, method...',
                     prefixIcon: const Icon(Icons.search_rounded, size: 18),
