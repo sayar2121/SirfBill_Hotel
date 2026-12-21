@@ -205,31 +205,32 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
             ],
           ),
           const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: TextField(
+              onChanged: (v) {
+                setState(() {
+                  _search = v;
+                  _offset = 0;
+                });
+                _searchDebounce?.cancel();
+                _searchDebounce = Timer(const Duration(milliseconds: 300), _loadPage);
+              },
+              decoration: InputDecoration(
+                hintText: 'Search guest name, code, room, method...',
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                filled: true,
+                fillColor: cardBg,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: border)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 10,
             runSpacing: 10,
             children: [
-              SizedBox(
-                width: 240,
-                child: TextField(
-                  onChanged: (v) {
-                    setState(() {
-                      _search = v;
-                      _offset = 0;
-                    });
-                    _searchDebounce?.cancel();
-                    _searchDebounce = Timer(const Duration(milliseconds: 300), _loadPage);
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Search guest name, code, room, method...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                    filled: true,
-                    fillColor: cardBg,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: border)),
-                  ),
-                ),
-              ),
               DropdownButton<String?>(
                 value: _sourceFilter,
                 hint: const Text('All Sources'),
