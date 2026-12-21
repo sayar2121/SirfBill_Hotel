@@ -160,20 +160,6 @@ mixin _HotelDashboardSidebarMixin on ConsumerState<HotelDashboardScreen> {
                                   subTab: hotelSubTabForRooms(1),
                                 ),
                                 _subMenuTile(
-                                  label: 'Room Amenities',
-                                  active: _roomsSubIndex == 2,
-                                  onTap: () =>
-                                      setState(() => _roomsSubIndex = 2),
-                                  subTab: hotelSubTabForRooms(2),
-                                ),
-                                _subMenuTile(
-                                  label: 'Room Configuration',
-                                  active: _roomsSubIndex == 3,
-                                  onTap: () =>
-                                      setState(() => _roomsSubIndex = 3),
-                                  subTab: hotelSubTabForRooms(3),
-                                ),
-                                _subMenuTile(
                                   label: 'Pricing Rules',
                                   active: _roomsSubIndex == 4,
                                   onTap: () =>
