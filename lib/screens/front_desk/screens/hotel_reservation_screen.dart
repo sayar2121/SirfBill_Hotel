@@ -99,13 +99,23 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
     }
   }
 
+  String _displayGuestName(PmsReservationSummary r) {
+    return (r.guestName == 'Guest' || r.guestName.isEmpty)
+        ? (_guestNamesById[r.guestId] ?? r.guestName)
+        : r.guestName;
+  }
+
   List<PmsReservationSummary> get _filtered {
     final q = _search.trim().toLowerCase();
     if (q.isEmpty) return _reservations;
     return _reservations.where((r) {
-      return r.bookingCode.toLowerCase().contains(q) ||
-          r.guestName.toLowerCase().contains(q) ||
-          (r.roomNumber ?? '').toLowerCase().contains(q);
+      return _displayGuestName(r).toLowerCase().contains(q) ||
+          r.bookingCode.toLowerCase().contains(q) ||
+          (r.roomNumber ?? '').toLowerCase().contains(q) ||
+          r.source.toLowerCase().contains(q) ||
+          r.status.toLowerCase().contains(q) ||
+          r.checkInDate.toLowerCase().contains(q) ||
+          r.checkOutDate.toLowerCase().contains(q);
     }).toList();
   }
 
@@ -195,7 +205,7 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
                 child: TextField(
                   onChanged: (v) => setState(() => _search = v),
                   decoration: InputDecoration(
-                    hintText: 'Search code, guest, room...',
+                    hintText: 'Search guest name, code, room, method...',
                     prefixIcon: const Icon(Icons.search_rounded, size: 18),
                     filled: true,
                     fillColor: cardBg,
@@ -259,9 +269,7 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
                   runSpacing: 12,
                   children: items.map((r) {
                     final accent = reservationStatusColor(r.status);
-                    final displayGuestName = (r.guestName == 'Guest' || r.guestName.isEmpty)
-                        ? (_guestNamesById[r.guestId] ?? r.guestName)
-                        : r.guestName;
+                    final displayGuestName = _displayGuestName(r);
                     return SizedBox(
                       width: cardW,
                       child: InkWell(
