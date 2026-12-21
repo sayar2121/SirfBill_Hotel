@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
+import '../services/front_desk_booking_service.dart';
 import '../services/hotel_rooms_service.dart';
 import '../services/pms_reservation_service.dart';
+import 'booking_receipt_modal.dart';
+import 'reservation_edit_dialog.dart';
 import 'reservation_lifecycle_dialogs.dart';
 
 Future<void> showReservationDetailPanel({
@@ -144,6 +147,8 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
     final lowerStatus = status.toLowerCase();
     final canCheckIn = lowerStatus == 'confirmed' || lowerStatus == 'tentative';
     final canTransfer = lowerStatus == 'checkedin' || lowerStatus == 'checked_in';
+    final canEdit = lowerStatus != 'checkedout' && lowerStatus != 'checked_out' && lowerStatus != 'cancelled';
+    final canDelete = ['tentative', 'confirmed', 'cancelled'].contains(lowerStatus);
     final canCancel = lowerStatus != 'checkedin' &&
         lowerStatus != 'checked_in' &&
         lowerStatus != 'checkedout' &&
@@ -169,6 +174,22 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: textPrimary),
                     ),
                   ),
+                  if (d != null && canEdit)
+                    IconButton(
+                      tooltip: 'Edit Reservation',
+                      onPressed: () => showDialog<bool>(
+                        context: context,
+                        builder: (_) => ReservationEditDialog(
+                          details: d,
+                          workspaceRooms: _workspaceRooms,
+                          onSuccess: () {
+                            widget.onMutated();
+                            _load();
+                          },
+                        ),
+                      ),
+                      icon: const Icon(Icons.edit_outlined, color: Color(0xFF1D4ED8)),
+                    ),
                   IconButton(onPressed: _load, icon: Icon(Icons.refresh_rounded, color: textSecondary)),
                   IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.close_rounded, color: textSecondary)),
                 ],
@@ -196,6 +217,10 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                                   _row('Occupancy', '${d.summary.adults} Adults, ${d.summary.children} Children', textPrimary, textSecondary),
                                   _row('Total Amount', '₹${d.summary.totalAmount.toStringAsFixed(2)}', textPrimary, textSecondary),
                                   _row('Advance Paid', '₹${d.summary.advanceAmount.toStringAsFixed(2)}', textPrimary, textSecondary),
+                                  if ((d.summary.specialRequests ?? '').isNotEmpty)
+                                    _row('Requests', d.summary.specialRequests!, textPrimary, textSecondary),
+                                  if ((d.rawReservation['internal_notes']?.toString() ?? '').isNotEmpty)
+                                    _row('Internal Notes', d.rawReservation['internal_notes'].toString(), textPrimary, textSecondary),
                                   if (d.partner != null) _row(d.partnerType ?? 'Partner', (d.partner!['name'] ?? d.partner!['group_name'] ?? '').toString(), textPrimary, textSecondary),
                                   if (d.folio != null) ...[
                                     const Divider(height: 22),
@@ -229,6 +254,24 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          final receipt = await FrontDeskBookingService.fetchReceipt(d.summary.id);
+                          if (!context.mounted) return;
+                          await showDialog<void>(context: context, builder: (_) => BookingReceiptModal(initialResult: receipt));
+                          widget.onMutated();
+                          _load();
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(FrontDeskBookingService.extractErrorMessage(e))),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                      label: const Text('Receipt / Collect Due'),
+                    ),
                     if (canCheckIn)
                       ElevatedButton.icon(
                         onPressed: () => _openCheckIn(d),
@@ -273,6 +316,44 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                         style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
                         icon: const Icon(Icons.cancel_outlined, size: 16),
                         label: const Text('Cancel'),
+                      ),
+                    if (canDelete)
+                      TextButton.icon(
+                        onPressed: () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('Delete Reservation'),
+                              content: Text('Permanently delete ${d.summary.bookingCode}? Associated folio/payments will be removed.'),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok != true || !context.mounted) return;
+                          try {
+                            await PmsReservationService.deleteReservation(d.summary.id);
+                            if (!context.mounted) return;
+                            widget.onMutated();
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Deleted ${d.summary.bookingCode}.')),
+                            );
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(PmsReservationService.extractErrorMessage(e))),
+                            );
+                          }
+                        },
+                        style: TextButton.styleFrom(foregroundColor: const Color(0xFFB91C1C)),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                        label: const Text('Delete'),
                       ),
                   ],
                 ),

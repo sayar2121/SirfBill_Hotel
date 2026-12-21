@@ -155,6 +155,10 @@ class PmsReservationSummary {
             res['caller_name'] ??
             'Guest')
         .toString();
+    final rawRooms = res['rooms'];
+    final firstRoom = rawRooms is List && rawRooms.isNotEmpty && rawRooms.first is Map
+        ? rawRooms.first as Map
+        : const {};
     return PmsReservationSummary(
       id: res['id']?.toString() ?? '',
       bookingCode: res['booking_code']?.toString() ?? '',
@@ -168,10 +172,10 @@ class PmsReservationSummary {
       nights: (res['nights'] as num?)?.toInt() ?? 1,
       adults: (res['adults'] as num?)?.toInt() ?? 1,
       children: (res['children'] as num?)?.toInt() ?? 0,
-      totalAmount: double.tryParse((res['total_amount'] ?? '0').toString()) ?? 0,
+      totalAmount: double.tryParse((res['total_amount'] ?? res['total_estimated_charges'] ?? '0').toString()) ?? 0,
       advanceAmount: double.tryParse((res['advance_amount'] ?? '0').toString()) ?? 0,
-      roomNumber: res['room_number']?.toString(),
-      roomId: res['room_id']?.toString(),
+      roomNumber: (res['room_number'] ?? firstRoom['room_number'])?.toString(),
+      roomId: (res['room_id'] ?? firstRoom['room_id'])?.toString(),
       specialRequests: res['special_requests']?.toString(),
     );
   }

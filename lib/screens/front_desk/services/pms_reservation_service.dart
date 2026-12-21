@@ -181,6 +181,23 @@ class PmsReservationService {
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : const {};
   }
 
+  /// PATCH /api/hotel/reservations/{reservation_id}
+  static Future<Map<String, dynamic>> updateReservation({
+    required String reservationId,
+    required Map<String, dynamic> payload,
+  }) async {
+    final res = await _dio.patch(
+      '/api/hotel/reservations/$reservationId',
+      data: payload,
+    );
+    return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : const {};
+  }
+
+  /// DELETE /api/hotel/reservations/{reservation_id}
+  static Future<void> deleteReservation(String reservationId) async {
+    await _dio.delete('/api/hotel/reservations/$reservationId');
+  }
+
   /// PATCH /api/hotel/reservations/{reservation_id}/cancel?reason=...&cancellation_fee=...
   static Future<void> cancelReservation({
     required String reservationId,
