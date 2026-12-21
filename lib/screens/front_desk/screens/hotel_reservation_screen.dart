@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/pms_reservation_models.dart';
+import '../services/front_desk_booking_service.dart';
 import '../services/pms_reservation_service.dart';
 import '../widgets/partner_master_dialog.dart';
 import '../widgets/reservation_detail_panel.dart';
@@ -15,6 +16,7 @@ class HotelReservationScreen extends StatefulWidget {
 
 class _HotelReservationScreenState extends State<HotelReservationScreen> {
   final List<PmsReservationSummary> _reservations = [];
+  Map<String, String> _guestNamesById = const {};
   bool _loading = true;
   String? _error;
   String _propertyId = '';
@@ -68,9 +70,21 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
         limit: _limit,
         offset: _offset,
       );
+      final nameMap = Map<String, String>.from(_guestNamesById);
+      if (nameMap.isEmpty) {
+        try {
+          final guests = await FrontDeskBookingService.searchGuests(propertyId: _propertyId, query: '');
+          for (final g in guests) {
+            if (g.id.isNotEmpty && g.fullName.isNotEmpty) {
+              nameMap[g.id] = g.fullName;
+            }
+          }
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _total = res.total;
+        _guestNamesById = nameMap;
         _reservations
           ..clear()
           ..addAll(res.reservations);
@@ -245,6 +259,9 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
                   runSpacing: 12,
                   children: items.map((r) {
                     final accent = reservationStatusColor(r.status);
+                    final displayGuestName = (r.guestName == 'Guest' || r.guestName.isEmpty)
+                        ? (_guestNamesById[r.guestId] ?? r.guestName)
+                        : r.guestName;
                     return SizedBox(
                       width: cardW,
                       child: InkWell(
@@ -262,7 +279,7 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
                             children: [
                               Row(
                                 children: [
-                                  Expanded(child: Text(r.guestName, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary))),
+                                  Expanded(child: Text(displayGuestName, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary))),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),

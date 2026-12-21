@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/hotel_room_model.dart';
+import 'room_occupancy_badge.dart';
 
 class ColorCodedRoomCard extends StatelessWidget {
   final HotelRoomItem room;
+  final RoomOccupancyInfo? occupancyInfo;
   final bool isDark;
   final VoidCallback onTap;
 
   const ColorCodedRoomCard({
     super.key,
     required this.room,
+    this.occupancyInfo,
     required this.isDark,
     required this.onTap,
   });
@@ -117,6 +120,13 @@ class ColorCodedRoomCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.5, color: textSecondary),
+                    ),
+                    const SizedBox(height: 6),
+                    RoomOccupancyBanner(
+                      roomStatus: room.status,
+                      info: occupancyInfo,
+                      accent: accent,
+                      compact: true,
                     ),
                     const SizedBox(height: 8),
                     Wrap(

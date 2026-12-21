@@ -3,10 +3,12 @@ import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_room_model.dart';
 import '../services/hotel_floor_room_service.dart';
 import '../services/hotel_rooms_service.dart';
+import 'room_occupancy_badge.dart';
 
 Future<void> showRoomDetailDrawer({
   required BuildContext context,
   required HotelRoomItem room,
+  RoomOccupancyInfo? occupancyInfo,
   required List<RoomCategoryOption> categories,
   List<HotelRoomItem> transferCandidates = const [],
   required ValueChanged<HotelRoomItem> onUpdated,
@@ -20,6 +22,7 @@ Future<void> showRoomDetailDrawer({
     dialogMaxWidth: 560,
     child: RoomDetailDrawer(
       room: room,
+      occupancyInfo: occupancyInfo,
       categories: categories,
       transferCandidates: transferCandidates,
       onUpdated: onUpdated,
@@ -31,6 +34,7 @@ Future<void> showRoomDetailDrawer({
 
 class RoomDetailDrawer extends StatefulWidget {
   final HotelRoomItem room;
+  final RoomOccupancyInfo? occupancyInfo;
   final List<RoomCategoryOption> categories;
   final List<HotelRoomItem> transferCandidates;
   final ValueChanged<HotelRoomItem> onUpdated;
@@ -40,6 +44,7 @@ class RoomDetailDrawer extends StatefulWidget {
   const RoomDetailDrawer({
     super.key,
     required this.room,
+    this.occupancyInfo,
     required this.categories,
     this.transferCandidates = const [],
     required this.onUpdated,
@@ -109,18 +114,18 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
   Future<void> _saveEdits() async {
     final nextNumber = _roomNumberCtrl.text.trim();
     if (nextNumber.isEmpty) {
-      setState(() {
-        _isError = true;
-        _message = 'Room number is required.';
-      });
+      setState(() { _isError = true; _message = 'Room number is required.'; });
       return;
     }
+    final proceed = await confirmOccupiedStatusOverride(
+      context,
+      currentStatus: _room.status,
+      nextStatus: _editStatus,
+      guestName: _activeStay?.guestName ?? widget.occupancyInfo?.guestName,
+    );
+    if (!proceed || !mounted) return;
 
-    setState(() {
-      _isSaving = true;
-      _message = null;
-      _isError = false;
-    });
+    setState(() { _isSaving = true; _message = null; _isError = false; });
 
     final nextAmenities = _amenitiesCtrl.text
         .split(',')
@@ -162,6 +167,9 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
         _isError = false;
         _message = warning ?? 'Room updated successfully.';
       });
+      if (_room.status.toLowerCase() != _editStatus.toLowerCase()) {
+        await saveRoomStatusActor(_room.id);
+      }
       widget.onUpdated(updated);
       if (updated.status.toLowerCase() == 'occupied') {
         _loadActiveStay();
@@ -326,6 +334,9 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
                         const SizedBox(height: 14),
                       ],
                       if (!_isEditing) ...[
+                        RoomOccupancyBanner(roomStatus: _room.status, info: widget.occupancyInfo, accent: accent),
+                        if (widget.occupancyInfo != null || ['occupied', 'reserved'].contains(_room.status.toLowerCase()))
+                          const SizedBox(height: 10),
                         if (_room.photos.isNotEmpty) _photoSection('Room Photos', _room.photos, border, textSecondary),
                         if (_room.categoryPhotos.isNotEmpty) _photoSection('Category Photos', _room.categoryPhotos, border, textSecondary),
                         _infoRow('Category', _room.categoryName, textPrimary, textSecondary),
@@ -434,18 +445,10 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
                       )
                     : Row(
                         children: [
-                          TextButton.icon(
-                            onPressed: _confirmDelete,
-                            style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
-                            icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                            label: const Text('Delete'),
-                          ),
+                          TextButton.icon(onPressed: _confirmDelete, style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)), icon: const Icon(Icons.delete_outline_rounded, size: 16), label: const Text('Delete')),
                           const Spacer(),
                           ElevatedButton.icon(
-                            onPressed: () => setState(() {
-                              _message = null;
-                              _isEditing = true;
-                            }),
+                            onPressed: () => setState(() { _message = null; _isEditing = true; }),
                             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
                             icon: const Icon(Icons.edit_outlined, size: 16),
                             label: const Text('Edit'),
@@ -460,38 +463,31 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
     );
   }
 
-  Widget _photoSection(String title, List<String> photos, Color border, Color textSecondary) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textSecondary)),
-        const SizedBox(height: 6),
-        SizedBox(
-          height: 130,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: photos.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) => ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.network(HotelRoomItem.fullPhotoUrl(photos[i]), width: 190, height: 130, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 190, height: 130, color: border, child: Icon(Icons.broken_image_outlined, color: textSecondary))),
+  Widget _photoSection(String title, List<String> photos, Color border, Color textSecondary) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textSecondary)),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 130,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: photos.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(HotelRoomItem.fullPhotoUrl(photos[i]), width: 190, height: 130, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 190, height: 130, color: border, child: Icon(Icons.broken_image_outlined, color: textSecondary))),
+              ),
             ),
           ),
-        ),
-      ]),
-    );
-  }
+        ]),
+      );
 
-  Widget _infoRow(String label, String value, Color textPrimary, Color textSecondary) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+  Widget _infoRow(String label, String value, Color textPrimary, Color textSecondary) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(width: 110, child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textSecondary))),
           Expanded(child: Text(value.isEmpty ? '—' : value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textPrimary))),
-        ],
-      ),
-    );
-  }
+        ]),
+      );
 }

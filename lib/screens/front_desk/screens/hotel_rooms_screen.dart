@@ -4,9 +4,11 @@ import '../models/hotel_floor_model.dart';
 import '../models/hotel_room_model.dart';
 import '../services/hotel_floor_room_service.dart';
 import '../services/hotel_rooms_service.dart';
+import '../services/pms_reservation_service.dart';
 import '../widgets/add_room_to_floor_dialog.dart';
 import '../widgets/color_coded_room_card.dart';
 import '../widgets/room_detail_drawer.dart';
+import '../widgets/room_occupancy_badge.dart';
 
 class HotelRoomsScreen extends StatefulWidget {
   const HotelRoomsScreen({super.key});
@@ -20,6 +22,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
   final List<HotelFloorItem> _floors = [];
   final List<RoomCategoryOption> _categories = [];
   final List<HotelRoomItem> _rooms = [];
+  final Map<String, RoomOccupancyInfo> _occupancyByRoomId = {};
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -43,6 +46,35 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
     });
     try {
       final data = await HotelRoomsService.loadWorkspace();
+      final occMap = <String, RoomOccupancyInfo>{};
+      if (data.propertyId.isNotEmpty) {
+        try {
+          final now = DateUtils.dateOnly(DateTime.now());
+          String fmt(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+          final cal = await PmsReservationService.fetchCalendar(
+            propertyId: data.propertyId,
+            startDate: fmt(now),
+            endDate: fmt(now.add(const Duration(days: 30))),
+          );
+          for (final rm in data.rooms) {
+            final savedActor = await loadRoomStatusActor(rm.id);
+            final activeRes = cal.reservations.where((res) {
+              final match = res.roomId == rm.id || res.roomNumber == rm.roomNumber;
+              return match && ['checkedin', 'checked_in', 'confirmed', 'tentative'].contains(res.status.toLowerCase());
+            }).firstOrNull;
+            if (activeRes != null || savedActor != null) {
+              occMap[rm.id] = RoomOccupancyInfo(
+                guestName: activeRes?.guestName,
+                bookingCode: activeRes?.bookingCode,
+                checkInDate: activeRes?.checkInDate,
+                checkOutDate: activeRes?.checkOutDate,
+                reservationStatus: activeRes?.status,
+                updatedByLabel: savedActor ?? (activeRes != null ? 'Front Desk Officer' : null),
+              );
+            }
+          }
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _propertyName = data.propertyName;
@@ -58,6 +90,9 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
         _rooms
           ..clear()
           ..addAll(data.rooms);
+        _occupancyByRoomId
+          ..clear()
+          ..addAll(occMap);
         _isLoading = false;
       });
     } catch (e) {
@@ -142,6 +177,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
     showRoomDetailDrawer(
       context: context,
       room: room,
+      occupancyInfo: _occupancyByRoomId[room.id],
       categories: _categories,
       transferCandidates: transferCandidates,
       onUpdated: (updated) {
@@ -149,6 +185,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
           final idx = _rooms.indexWhere((r) => r.id == updated.id);
           if (idx >= 0) _rooms[idx] = updated;
         });
+        _loadWorkspace();
       },
       onDeleted: (roomId) {
         setState(() => _rooms.removeWhere((r) => r.id == roomId));
@@ -203,6 +240,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
                       width: cardWidth,
                       child: ColorCodedRoomCard(
                         room: room,
+                        occupancyInfo: _occupancyByRoomId[room.id],
                         isDark: isDark,
                         onTap: () => _openRoomDrawer(room),
                       ),
