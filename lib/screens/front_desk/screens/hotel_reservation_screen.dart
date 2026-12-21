@@ -262,7 +262,7 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
                             children: [
                               Row(
                                 children: [
-                                  Expanded(child: Text(r.bookingCode, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: textPrimary))),
+                                  Expanded(child: Text(r.guestName, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary))),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
@@ -271,9 +271,9 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
                                 ],
                               ),
                               const SizedBox(height: 6),
-                              Text(r.guestName, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textPrimary)),
+                              Text('Booking Method: ${r.source}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textSecondary)),
                               const SizedBox(height: 4),
-                              Text('${r.checkInDate} → ${r.checkOutDate} (${r.nights}N) • ${r.source}', style: TextStyle(fontSize: 11.5, color: textSecondary)),
+                              Text('${r.checkInDate} → ${r.checkOutDate} (${r.nights}N)', style: TextStyle(fontSize: 11.5, color: textSecondary)),
                               const SizedBox(height: 6),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -128,10 +128,18 @@ class _BookingReceiptModalState extends State<BookingReceiptModal> {
               _row('Guest', '${r.guestName} (${r.guestPhone})'),
               _row('Dates', '${r.checkInDate} → ${r.checkOutDate} (${r.nights}N)'),
               const Divider(height: 18),
-              ...r.rooms.map((rm) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text('Room ${rm.roomNumber} (${rm.categoryName}) • ₹${rm.nightlyRate.toStringAsFixed(0)}/night', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  )),
+              ...r.rooms.map((rm) {
+                final ruleTxt = (rm.pricingRuleName != null && rm.pricingRuleName!.isNotEmpty)
+                    ? ' • [${rm.pricingRuleName!}${rm.pricingAdjustmentAmount != null ? ': ${rm.pricingAdjustmentAmount! >= 0 ? '+' : ''}₹${rm.pricingAdjustmentAmount!.toStringAsFixed(0)}/night' : ''}]'
+                    : '';
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    'Room ${rm.roomNumber} (${rm.categoryName}) • ₹${rm.nightlyRate.toStringAsFixed(0)}/night$ruleTxt',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                );
+              }),
               const Divider(height: 18),
               _row('Total Charges', '₹${_result.totalCharges.toStringAsFixed(2)}'),
               _row('Advance / Paid', '₹${_result.advancePaid.toStringAsFixed(2)}'),

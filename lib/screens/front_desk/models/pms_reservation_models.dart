@@ -149,12 +149,18 @@ class PmsReservationSummary {
         ? json['reservation'] as Map<String, dynamic>
         : json;
     final guest = json['guest'] is Map ? json['guest'] as Map : const {};
-    final guestName = (res['guest_name'] ??
-            guest['full_name'] ??
-            guest['name'] ??
-            res['caller_name'] ??
-            'Guest')
-        .toString();
+    String firstNonEmpty(List<dynamic> candidates, String fallback) {
+      for (final c in candidates) {
+        final s = c?.toString().trim() ?? '';
+        if (s.isNotEmpty && s.toLowerCase() != 'null') return s;
+      }
+      return fallback;
+    }
+
+    final guestName = firstNonEmpty(
+      [res['guest_name'], guest['full_name'], guest['name'], res['caller_name']],
+      'Guest',
+    );
     final rawRooms = res['rooms'];
     final firstRoom = rawRooms is List && rawRooms.isNotEmpty && rawRooms.first is Map
         ? rawRooms.first as Map

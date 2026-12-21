@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/front_desk_booking_models.dart';
+import '../models/hotel_pricing_models.dart';
 import '../services/front_desk_booking_service.dart';
+import '../services/hotel_pricing_service.dart';
 import '../services/pms_reservation_service.dart';
 import '../widgets/available_room_picker_card.dart';
 import '../widgets/booking_live_summary_card.dart';
+import '../widgets/booking_payment_card.dart';
 import '../widgets/booking_receipt_modal.dart';
 import '../widgets/guest_autocomplete_card.dart';
 
@@ -44,6 +47,8 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
   final _discountCtrl = TextEditingController(text: '0.00');
 
   // Step 3: Payment & Check-In
+  List<HotelPricingRule> _pricingRules = const [];
+  String _selectedRuleChoice = 'auto';
   final _advanceCtrl = TextEditingController(text: '0.00');
   final _requestsCtrl = TextEditingController();
   String _paymentMode = 'UPI';
@@ -88,6 +93,9 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
       setState(() => _loadingInit = false);
       if (_propertyId.isNotEmpty) {
         _loadAvailableRooms();
+        HotelPricingService.fetchPricingRules(propertyId: _propertyId, isActive: true).then((rules) {
+          if (mounted) setState(() => _pricingRules = rules);
+        }).catchError((_) {});
       }
     } catch (e) {
       if (!mounted) return;
@@ -139,7 +147,7 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
         }
         if (_selectedRoom == null && list.isNotEmpty) {
           _selectedRoom = list.first;
-          _nightlyRateCtrl.text = list.first.basePrice.toStringAsFixed(2);
+          _applySelectedPricingRule();
         }
         _loadingRooms = false;
       });
@@ -150,6 +158,30 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
         _roomsError = FrontDeskBookingService.extractErrorMessage(e);
       });
     }
+  }
+
+  void _applySelectedPricingRule() {
+    final room = _selectedRoom;
+    if (room == null) return;
+    final base = room.defaultBasePrice ?? room.basePrice;
+    double rate;
+    if (_selectedRuleChoice == 'auto') {
+      rate = room.basePrice;
+    } else if (_selectedRuleChoice == 'none') {
+      rate = base;
+    } else {
+      final rule = _pricingRules.where((r) => r.id == _selectedRuleChoice).firstOrNull;
+      if (rule == null) {
+        rate = room.basePrice;
+      } else if (rule.adjustmentType == 'flat_override' && rule.flatOverride != null) {
+        rate = rule.flatOverride!;
+      } else if (rule.adjustmentType == 'markup') {
+        rate = base * (1 + rule.percentage / 100);
+      } else {
+        rate = (base * (1 - rule.percentage / 100)).clamp(0, double.infinity);
+      }
+    }
+    _nightlyRateCtrl.text = rate.toStringAsFixed(2);
   }
 
   Future<void> _submitBooking() async {
@@ -219,6 +251,8 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
             'room_id': _selectedRoom!.id,
             'nightly_rate': _nightlyRateCtrl.text.trim().isEmpty ? '0.00' : _nightlyRateCtrl.text.trim(),
             'discount_amount': _discountCtrl.text.trim().isEmpty ? '0.00' : _discountCtrl.text.trim(),
+            if (_selectedRuleChoice != 'auto' && _selectedRuleChoice != 'none')
+              'pricing_rule_id': _selectedRuleChoice,
             'is_complimentary': false,
             'accompanying_guests': [],
           },
@@ -231,6 +265,11 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
         context: context,
         builder: (_) => BookingReceiptModal(initialResult: result),
       );
+      if (!mounted) return;
+      if (widget.onBack != null) {
+        widget.onBack!();
+        return;
+      }
       _loadAvailableRooms();
     } catch (e) {
       if (!mounted) return;
@@ -301,7 +340,7 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
           selectedRoom: _selectedRoom,
           onRoomSelected: (r) => setState(() {
             _selectedRoom = r;
-            _nightlyRateCtrl.text = r.basePrice.toStringAsFixed(2);
+            _applySelectedPricingRule();
           }),
           nightlyRateCtrl: _nightlyRateCtrl,
           discountCtrl: _discountCtrl,
@@ -311,7 +350,27 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
           textSecondary: textSecondary,
         ),
         const SizedBox(height: 16),
-        _buildPaymentCard(cardBg, border, textPrimary),
+        BookingPaymentCard(
+          pricingRules: _pricingRules,
+          selectedRuleChoice: _selectedRuleChoice,
+          onRuleChoiceChanged: (v) => setState(() {
+            _selectedRuleChoice = v;
+            _applySelectedPricingRule();
+          }),
+          advanceCtrl: _advanceCtrl,
+          requestsCtrl: _requestsCtrl,
+          paymentMode: _paymentMode,
+          onPaymentModeChanged: (v) => setState(() => _paymentMode = v),
+          adults: _adults,
+          onAdultsChanged: (v) => _adults = v,
+          children: _children,
+          onChildrenChanged: (v) => _children = v,
+          checkInNow: _checkInNow,
+          onCheckInNowChanged: (v) => setState(() => _checkInNow = v),
+          cardBg: cardBg,
+          border: border,
+          textPrimary: textPrimary,
+        ),
       ],
     );
 
@@ -382,95 +441,6 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildPaymentCard(Color cardBg, Color border, Color textPrimary) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: const Color(0xFF1E3A8A).withValues(alpha: 0.14),
-                child: const Text('3', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF1E3A8A))),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text('Payment & Check-In', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: textPrimary)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              SizedBox(
-                width: 170,
-                child: TextFormField(
-                  controller: _advanceCtrl,
-                  decoration: InputDecoration(labelText: 'Advance Paid (₹)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-                ),
-              ),
-              SizedBox(
-                width: 170,
-                child: DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: _paymentMode,
-                  decoration: InputDecoration(labelText: 'Payment Mode', border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-                  items: const ['Cash', 'UPI', 'Card', 'BankTransfer', 'Online']
-                      .map((m) => DropdownMenuItem(value: m, child: Text(m)))
-                      .toList(),
-                  onChanged: (v) { if (v != null) setState(() => _paymentMode = v); },
-                ),
-              ),
-              SizedBox(
-                width: 100,
-                child: TextFormField(
-                  initialValue: '$_adults',
-                  decoration: InputDecoration(labelText: 'Adults', border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-                  onChanged: (v) => _adults = int.tryParse(v) ?? 1,
-                ),
-              ),
-              SizedBox(
-                width: 100,
-                child: TextFormField(
-                  initialValue: '$_children',
-                  decoration: InputDecoration(labelText: 'Children', border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-                  onChanged: (v) => _children = int.tryParse(v) ?? 0,
-                ),
-              ),
-              SizedBox(
-                width: 260,
-                child: TextFormField(
-                  controller: _requestsCtrl,
-                  decoration: InputDecoration(labelText: 'Special Requests', border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Check-in Immediately', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textPrimary)),
-                    const Text('On = CheckedIn & Room Occupied • Off = Reserve for Later', style: TextStyle(fontSize: 11.5)),
-                  ],
-                ),
-              ),
-              Switch(value: _checkInNow, onChanged: (v) => setState(() => _checkInNow = v)),
-            ],
-          ),
-        ],
       ),
     );
   }

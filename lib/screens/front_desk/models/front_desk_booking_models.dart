@@ -171,6 +171,10 @@ class BookingReceiptRoom {
   final double nightlyRate;
   final double discountAmount;
   final bool isComplimentary;
+  final double? defaultBasePrice;
+  final String? pricingRuleId;
+  final String? pricingRuleName;
+  final double? pricingAdjustmentAmount;
 
   const BookingReceiptRoom({
     required this.roomNumber,
@@ -178,6 +182,10 @@ class BookingReceiptRoom {
     required this.nightlyRate,
     required this.discountAmount,
     required this.isComplimentary,
+    this.defaultBasePrice,
+    this.pricingRuleId,
+    this.pricingRuleName,
+    this.pricingAdjustmentAmount,
   });
 
   factory BookingReceiptRoom.fromJson(Map<String, dynamic> json) {
@@ -187,6 +195,14 @@ class BookingReceiptRoom {
       nightlyRate: double.tryParse((json['nightly_rate'] ?? '0').toString()) ?? 0,
       discountAmount: double.tryParse((json['discount_amount'] ?? '0').toString()) ?? 0,
       isComplimentary: json['is_complimentary'] == true,
+      defaultBasePrice: json['default_base_price'] != null
+          ? double.tryParse(json['default_base_price'].toString())
+          : null,
+      pricingRuleId: json['pricing_rule_id']?.toString(),
+      pricingRuleName: json['pricing_rule_name']?.toString(),
+      pricingAdjustmentAmount: json['pricing_adjustment_amount'] != null
+          ? double.tryParse(json['pricing_adjustment_amount'].toString())
+          : null,
     );
   }
 }
