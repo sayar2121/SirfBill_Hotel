@@ -1,134 +1,49 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../admin/services/hotel_building_service.dart';
-import '../models/hotel_pricing_models.dart';
-import '../services/hotel_pricing_service.dart';
+import '../../../notifiers/pricing_rules_notifier.dart';
+import '../../../providers/hotel_property_context_provider.dart';
+import '../../../providers/pricing_rules_provider.dart';
 import '../widgets/pricing_rule_dialogs.dart';
 
-class HotelPricingRulesScreen extends StatefulWidget {
+class HotelPricingRulesScreen extends ConsumerStatefulWidget {
   const HotelPricingRulesScreen({super.key});
 
   @override
-  State<HotelPricingRulesScreen> createState() => _HotelPricingRulesScreenState();
+  ConsumerState<HotelPricingRulesScreen> createState() => _HotelPricingRulesScreenState();
 }
 
-class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
+class _HotelPricingRulesScreenState extends ConsumerState<HotelPricingRulesScreen> {
   int _activeTab = 0;
-  bool _loading = true;
-  String? _error;
-  String _propertyId = '';
-  List<HotelPricingRule> _rules = const [];
-  List<Map<String, dynamic>> _categories = const [];
-  List<Map<String, dynamic>> _buildings = const [];
-  List<HotelPricingHistoryItem> _history = const [];
-
-  String? _previewCategoryId;
   DateTime _previewDate = DateTime.now();
-  PricingCalculationPreview? _previewResult;
-  bool _loadingPreview = false;
 
   @override
   void initState() {
     super.initState();
-    _loadAll();
-  }
-
-  String _fmt(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-  Future<void> _loadAll() async {
-    setState(() {
-      _loading = true;
-      _error = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(pricingRulesProvider.notifier).ensureLoaded();
     });
-    try {
-      if (_propertyId.isEmpty) {
-        final propId = await HotelBuildingService.resolveDefaultPropertyId();
-        final full = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(propId);
-        _propertyId = full?.propertyId ?? propId;
-        final rawBlds = full?.data['buildings'];
-        if (rawBlds is List) {
-          _buildings = rawBlds.whereType<Map>().map((b) => Map<String, dynamic>.from(b)).toList();
-        }
-      }
-      if (_propertyId.isEmpty) {
-        if (mounted) setState(() => _loading = false);
-        return;
-      }
-      final bldIds = _buildings
-          .map((b) => b['id']?.toString() ?? '')
-          .where((id) => id.isNotEmpty)
-          .toList();
-      final results = await Future.wait([
-        HotelPricingService.fetchPricingRules(propertyId: _propertyId),
-        HotelPricingService.fetchRoomCategories(propertyId: _propertyId),
-        HotelPricingService.fetchPricingHistory(propertyId: _propertyId),
-        ...bldIds.map((bId) => HotelPricingService.fetchRoomCategories(propertyId: _propertyId, buildingId: bId)),
-      ]);
-      if (!mounted) return;
-      final seenCatIds = <String>{};
-      final mergedCats = <Map<String, dynamic>>[];
-      for (final list in [
-        results[1] as List<Map<String, dynamic>>,
-        for (var i = 3; i < results.length; i++) results[i] as List<Map<String, dynamic>>,
-      ]) {
-        for (final c in list) {
-          final id = c['id']?.toString() ?? '';
-          if (id.isNotEmpty && seenCatIds.add(id)) {
-            mergedCats.add(c);
-          }
-        }
-      }
-      setState(() {
-        _rules = results[0] as List<HotelPricingRule>;
-        _categories = mergedCats;
-        _history = results[2] as List<HotelPricingHistoryItem>;
-        _previewCategoryId ??= mergedCats.isNotEmpty ? mergedCats.first['id']?.toString() : null;
-        _loading = false;
-      });
-      if (_previewCategoryId != null) _runPreview();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = HotelPricingService.extractErrorMessage(e);
-      });
-    }
   }
 
-  Future<void> _runPreview() async {
-    if (_propertyId.isEmpty || _previewCategoryId == null) return;
-    setState(() => _loadingPreview = true);
-    try {
-      final res = await HotelPricingService.calculateEffectiveRate(
-        propertyId: _propertyId,
-        categoryId: _previewCategoryId!,
-        checkInDate: _fmt(_previewDate),
-        checkOutDate: _fmt(_previewDate.add(const Duration(days: 1))),
-      );
-      if (!mounted) return;
-      setState(() {
-        _previewResult = res;
-        _loadingPreview = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _loadingPreview = false);
-    }
-  }
+  String _fmt(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  String _categoryName(String? id) {
+  String _categoryName(List<Map<String, dynamic>> categories, String? id) {
     if (id == null || id.isEmpty) return 'All Categories';
-    final match = _categories.where((c) => c['id']?.toString() == id).firstOrNull;
+    final match = categories.where((c) => c['id']?.toString() == id).firstOrNull;
     return (match?['name'] ?? 'Category').toString();
   }
 
-  String _buildingName(String? id) {
+  String _buildingName(List<Map<String, dynamic>> buildings, String? id) {
     if (id == null || id.isEmpty) return 'All Buildings';
-    final match = _buildings.where((b) => b['id']?.toString() == id).firstOrNull;
+    final match = buildings.where((b) => b['id']?.toString() == id).firstOrNull;
     return (match?['name'] ?? 'Building').toString();
   }
 
   @override
   Widget build(BuildContext context) {
+    final ctx = ref.watch(hotelPropertyContextProvider);
+    final pState = ref.watch(pricingRulesProvider);
+    final notifier = ref.read(pricingRulesProvider.notifier);
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
@@ -173,17 +88,17 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
                   Wrap(
                     spacing: 8,
                     children: [
-                      OutlinedButton.icon(onPressed: _loading ? null : _loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
+                      OutlinedButton.icon(onPressed: pState.loading ? null : () => notifier.loadAll(previewDate: _previewDate), icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
                       ElevatedButton.icon(
-                        onPressed: _propertyId.isEmpty
+                        onPressed: ctx.propertyId.isEmpty
                             ? null
                             : () => showDialog<bool>(
                                   context: context,
                                   builder: (_) => PricingRuleFormDialog(
-                                    propertyId: _propertyId,
-                                    categories: _categories,
-                                    buildings: _buildings,
-                                    onSaved: _loadAll,
+                                    propertyId: ctx.propertyId,
+                                    categories: pState.categories,
+                                    buildings: ctx.buildings,
+                                    onSaved: () => notifier.loadAll(previewDate: _previewDate),
                                   ),
                                 ),
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
@@ -200,9 +115,9 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
                 runSpacing: 6,
                 children: List.generate(3, (i) {
                   final labels = [
-                    'Pricing Rules (${_rules.length})',
-                    'Default Prices & Preview (${_categories.length})',
-                    'Pricing History (${_history.length})',
+                    'Pricing Rules (${pState.rules.length})',
+                    'Default Prices & Preview (${pState.categories.length})',
+                    'Pricing History (${pState.history.length})',
                   ];
                   final sel = _activeTab == i;
                   return ChoiceChip(
@@ -214,16 +129,16 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
                 }),
               ),
               const Divider(height: 24),
-              if (_loading)
+              if (pState.loading && !pState.initialized)
                 const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
-              else if (_error != null)
-                Text(_error!, style: const TextStyle(color: Color(0xFFDC2626)))
+              else if (pState.error != null)
+                Text(pState.error!, style: const TextStyle(color: Color(0xFFDC2626)))
               else if (_activeTab == 0)
-                _buildRulesTab(borderColor, textPrimary, textSecondary)
+                _buildRulesTab(ctx.propertyId, ctx.buildings, pState, notifier, borderColor, textPrimary, textSecondary)
               else if (_activeTab == 1)
-                _buildDefaultPricesTab(borderColor, textPrimary, textSecondary)
+                _buildDefaultPricesTab(ctx.buildings, pState, notifier, borderColor, textPrimary, textSecondary)
               else
-                _buildHistoryTab(borderColor, textPrimary, textSecondary),
+                _buildHistoryTab(pState, borderColor, textPrimary, textSecondary),
             ],
           ),
         ),
@@ -231,15 +146,12 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
     );
   }
 
-  Widget _buildRulesTab(Color borderColor, Color textPrimary, Color textSecondary) {
-    if (_rules.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 32),
-        child: Center(child: Text('No pricing rules configured yet. Click "Add Pricing Rule" to create one.')),
-      );
+  Widget _buildRulesTab(String propertyId, List<Map<String, dynamic>> buildings, PricingRulesState pState, PricingRulesNotifier notifier, Color borderColor, Color textPrimary, Color textSecondary) {
+    if (pState.rules.isEmpty) {
+      return const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Center(child: Text('No pricing rules configured yet. Click "Add Pricing Rule" to create one.')));
     }
     return Column(
-      children: _rules.map((r) {
+      children: pState.rules.map((r) {
         final badgeColor = r.adjustmentType == 'markup'
             ? const Color(0xFFD97706)
             : (r.adjustmentType == 'flat_override' ? const Color(0xFF7C3AED) : const Color(0xFF16A34A));
@@ -270,43 +182,21 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${_categoryName(r.roomCategoryId)} • ${_buildingName(r.buildingId)} • $dateRange • $daysTxt',
-                      style: TextStyle(fontSize: 12, color: textSecondary),
-                    ),
+                    Text('${_categoryName(pState.categories, r.roomCategoryId)} • ${_buildingName(buildings, r.buildingId)} • $dateRange • $daysTxt', style: TextStyle(fontSize: 12, color: textSecondary)),
                     if (r.reason.isNotEmpty) Text('Reason: ${r.reason}', style: TextStyle(fontSize: 11.5, color: textSecondary)),
                   ],
                 ),
               ),
-              Switch(
-                value: r.isActive,
-                onChanged: (_) async {
-                  await HotelPricingService.togglePricingRule(r.id);
-                  _loadAll();
-                },
-              ),
+              Switch(value: r.isActive, onChanged: (_) => notifier.toggleRule(r.id)),
               IconButton(
                 tooltip: 'Edit Rule',
                 onPressed: () => showDialog<bool>(
                   context: context,
-                  builder: (_) => PricingRuleFormDialog(
-                    propertyId: _propertyId,
-                    categories: _categories,
-                    buildings: _buildings,
-                    existing: r,
-                    onSaved: _loadAll,
-                  ),
+                  builder: (_) => PricingRuleFormDialog(propertyId: propertyId, categories: pState.categories, buildings: buildings, existing: r, onSaved: () => notifier.loadAll(previewDate: _previewDate)),
                 ),
                 icon: const Icon(Icons.edit_outlined, size: 19),
               ),
-              IconButton(
-                tooltip: 'Delete Rule',
-                onPressed: () async {
-                  await HotelPricingService.deletePricingRule(r.id);
-                  _loadAll();
-                },
-                icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFDC2626)),
-              ),
+              IconButton(tooltip: 'Delete Rule', onPressed: () => notifier.deleteRule(r.id), icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFDC2626))),
             ],
           ),
         );
@@ -314,22 +204,22 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
     );
   }
 
-  Widget _buildDefaultPricesTab(Color borderColor, Color textPrimary, Color textSecondary) {
+  Widget _buildDefaultPricesTab(List<Map<String, dynamic>> buildings, PricingRulesState pState, PricingRulesNotifier notifier, Color borderColor, Color textPrimary, Color textSecondary) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Room Category Default Prices', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary)),
         const SizedBox(height: 10),
-        if (_categories.isEmpty)
+        if (pState.categories.isEmpty)
           Text('No room categories found.', style: TextStyle(color: textSecondary))
         else
           Wrap(
             spacing: 12,
             runSpacing: 12,
-            children: _categories.map((c) {
+            children: pState.categories.map((c) {
               final id = c['id']?.toString() ?? '';
               final name = (c['name'] ?? 'Category').toString();
-              final bldName = _buildingName(c['building_id']?.toString());
+              final bldName = _buildingName(buildings, c['building_id']?.toString());
               final price = double.tryParse((c['base_price'] ?? '0').toString()) ?? 0;
               return Container(
                 width: 245,
@@ -346,12 +236,7 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
                     OutlinedButton.icon(
                       onPressed: () => showDialog<bool>(
                         context: context,
-                        builder: (_) => EditDefaultBasePriceDialog(
-                          categoryId: id,
-                          categoryName: name,
-                          currentBasePrice: price,
-                          onSaved: _loadAll,
-                        ),
+                        builder: (_) => EditDefaultBasePriceDialog(categoryId: id, categoryName: name, currentBasePrice: price, onSaved: () => notifier.loadAll(previewDate: _previewDate)),
                       ),
                       icon: const Icon(Icons.edit_rounded, size: 15),
                       label: const Text('Change Default Price', style: TextStyle(fontSize: 12)),
@@ -364,7 +249,7 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
         const Divider(height: 28),
         Text('Live Effective Rate Preview', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary)),
         const SizedBox(height: 10),
-        if (_categories.isNotEmpty)
+        if (pState.categories.isNotEmpty)
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -374,56 +259,41 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
                 width: 220,
                 child: DropdownButtonFormField<String>(
                   isExpanded: true,
-                  initialValue: _categories.any((c) => c['id']?.toString() == _previewCategoryId)
-                      ? _previewCategoryId
-                      : _categories.first['id']?.toString(),
+                  initialValue: pState.categories.any((c) => c['id']?.toString() == pState.previewCategoryId) ? pState.previewCategoryId : pState.categories.first['id']?.toString(),
                   decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
-                  items: _categories
-                      .map((c) => DropdownMenuItem<String>(value: c['id']?.toString(), child: Text((c['name'] ?? '').toString())))
-                      .toList(),
-                  onChanged: (v) {
-                    setState(() => _previewCategoryId = v);
-                    _runPreview();
-                  },
+                  items: pState.categories.map((c) => DropdownMenuItem<String>(value: c['id']?.toString(), child: Text((c['name'] ?? '').toString()))).toList(),
+                  onChanged: (v) => notifier.runPreview(categoryId: v, date: _previewDate),
                 ),
               ),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _previewDate,
-                    firstDate: DateTime.now().subtract(const Duration(days: 7)),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                  );
+                  final picked = await showDatePicker(context: context, initialDate: _previewDate, firstDate: DateTime.now().subtract(const Duration(days: 7)), lastDate: DateTime.now().add(const Duration(days: 365)));
                   if (picked != null) {
                     setState(() => _previewDate = picked);
-                    _runPreview();
+                    notifier.runPreview(date: picked);
                   }
                 },
                 icon: const Icon(Icons.calendar_today_rounded, size: 15),
                 label: Text('Stay Date: ${_fmt(_previewDate)}'),
               ),
-              if (_loadingPreview) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+              if (pState.loadingPreview) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             ],
           ),
-        if (_previewResult != null) ...[
+        if (pState.previewResult != null) ...[
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1D4ED8).withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: const Color(0xFF1D4ED8).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
             child: Wrap(
               spacing: 18,
               runSpacing: 8,
               children: [
-                Text('Default: ₹${_previewResult!.defaultBasePrice.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w700, color: textSecondary)),
-                Text('Effective Rate: ₹${_previewResult!.effectiveRate.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
-                Text('Adjustment: ${_previewResult!.adjustmentAmount >= 0 ? '+' : ''}₹${_previewResult!.adjustmentAmount.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary)),
-                if (_previewResult!.appliedRule != null)
-                  Text('Rule: ${_previewResult!.appliedRule!['name']}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
+                Text('Default: ₹${pState.previewResult!.defaultBasePrice.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w700, color: textSecondary)),
+                Text('Effective Rate: ₹${pState.previewResult!.effectiveRate.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                Text('Adjustment: ${pState.previewResult!.adjustmentAmount >= 0 ? '+' : ''}₹${pState.previewResult!.adjustmentAmount.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary)),
+                if (pState.previewResult!.appliedRule != null)
+                  Text('Rule: ${pState.previewResult!.appliedRule!['name']}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
               ],
             ),
           ),
@@ -432,16 +302,14 @@ class _HotelPricingRulesScreenState extends State<HotelPricingRulesScreen> {
     );
   }
 
-  Widget _buildHistoryTab(Color borderColor, Color textPrimary, Color textSecondary) {
-    if (_history.isEmpty) {
+  Widget _buildHistoryTab(PricingRulesState pState, Color borderColor, Color textPrimary, Color textSecondary) {
+    if (pState.history.isEmpty) {
       return const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Center(child: Text('No pricing history recorded yet.')));
     }
     return Column(
-      children: _history.map((h) {
+      children: pState.history.map((h) {
         final pctTxt = h.percentage != null ? ' • ${h.percentage!.toStringAsFixed(1)}% (${h.adjustmentType ?? ''})' : '';
-        final priceChange = (h.previousBasePrice != null && h.newBasePrice != null)
-            ? ' • ₹${h.previousBasePrice!.toStringAsFixed(0)} → ₹${h.newBasePrice!.toStringAsFixed(0)}'
-            : '';
+        final priceChange = (h.previousBasePrice != null && h.newBasePrice != null) ? ' • ₹${h.previousBasePrice!.toStringAsFixed(0)} → ₹${h.newBasePrice!.toStringAsFixed(0)}' : '';
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(12),

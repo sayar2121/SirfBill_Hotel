@@ -1,72 +1,37 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/banquet_provider.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../../banquet/models/banquet_models.dart';
 import '../../banquet/services/banquet_service.dart';
 import '../../banquet/widgets/banquet_hall_card.dart';
 import '../../banquet/widgets/banquet_hall_detail_panel.dart';
 import '../../banquet/widgets/banquet_hall_dialog.dart';
 import '../../banquet/widgets/banquet_package_dialog.dart';
-import '../services/hotel_building_service.dart';
 
-class AdminBanquetHallsScreen extends StatefulWidget {
+class AdminBanquetHallsScreen extends ConsumerStatefulWidget {
   const AdminBanquetHallsScreen({super.key});
 
   @override
-  State<AdminBanquetHallsScreen> createState() => _AdminBanquetHallsScreenState();
+  ConsumerState<AdminBanquetHallsScreen> createState() => _AdminBanquetHallsScreenState();
 }
 
-class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
+class _AdminBanquetHallsScreenState extends ConsumerState<AdminBanquetHallsScreen> {
   int _tab = 0;
-  String _propertyId = '';
-  String? _selectedBuildingId;
   String _search = '';
-  List<Map<String, dynamic>> _buildings = const [];
-  List<BanquetHall> _halls = const [];
-  List<BanquetPackage> _packages = const [];
-  bool _loading = true;
-  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
-    try {
-      if (_propertyId.isEmpty) {
-        final propId = await HotelBuildingService.resolveDefaultPropertyId();
-        final full = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(propId);
-        _propertyId = full?.propertyId ?? propId;
-        final rawBlds = full?.data['buildings'];
-        if (rawBlds is List) {
-          _buildings = rawBlds.whereType<Map>().map((b) => Map<String, dynamic>.from(b)).toList();
-        }
-      }
-      if (_propertyId.isEmpty) {
-        if (mounted) setState(() => _loading = false);
-        return;
-      }
-      final results = await Future.wait([
-        BanquetService.fetchHalls(propertyId: _propertyId, buildingId: _selectedBuildingId),
-        BanquetService.fetchPackages(propertyId: _propertyId),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _halls = results[0] as List<BanquetHall>;
-        _packages = results[1] as List<BanquetPackage>;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() { _loading = false; _error = BanquetService.extractErrorMessage(e); });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(banquetProvider.notifier).ensureLoaded();
+    });
   }
 
   Future<void> _deletePackage(BanquetPackage p) async {
     try {
       await BanquetService.deletePackage(p.id);
-      _load();
+      if (mounted) ref.read(banquetProvider.notifier).loadAll();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -77,14 +42,18 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ctx = ref.watch(hotelPropertyContextProvider);
+    final bState = ref.watch(banquetProvider);
+    final notifier = ref.read(banquetProvider.notifier);
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
     final subBg = isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC);
 
     final q = _search.trim().toLowerCase();
-    final filteredHalls = _halls.where((h) => q.isEmpty || h.name.toLowerCase().contains(q) || h.hallType.toLowerCase().contains(q) || h.buildingName.toLowerCase().contains(q)).toList();
-    final filteredPackages = _packages.where((p) => q.isEmpty || p.name.toLowerCase().contains(q) || p.category.toLowerCase().contains(q)).toList();
+    final filteredHalls = bState.halls.where((h) => q.isEmpty || h.name.toLowerCase().contains(q) || h.hallType.toLowerCase().contains(q) || h.buildingName.toLowerCase().contains(q)).toList();
+    final filteredPackages = bState.packages.where((p) => q.isEmpty || p.name.toLowerCase().contains(q) || p.category.toLowerCase().contains(q)).toList();
 
     return Material(
       type: MaterialType.transparency,
@@ -122,25 +91,25 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (_tab == 0 && _buildings.isNotEmpty)
+                    if (_tab == 0 && ctx.buildings.isNotEmpty)
                       DropdownButton<String?>(
-                        value: _buildings.any((b) => b['id']?.toString() == _selectedBuildingId) ? _selectedBuildingId : null,
+                        value: ctx.buildings.any((b) => b['id']?.toString() == bState.selectedBuildingId) ? bState.selectedBuildingId : null,
                         hint: const Text('All Buildings'),
                         items: [
                           const DropdownMenuItem<String?>(value: null, child: Text('All Buildings')),
-                          ..._buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString()))),
+                          ...ctx.buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString()))),
                         ],
-                        onChanged: (v) { setState(() => _selectedBuildingId = v); _load(); },
+                        onChanged: notifier.setBuilding,
                       ),
-                    OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
+                    OutlinedButton.icon(onPressed: notifier.loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
                     ElevatedButton.icon(
-                      onPressed: _propertyId.isEmpty
+                      onPressed: ctx.propertyId.isEmpty
                           ? null
                           : () => showDialog<void>(
                                 context: context,
                                 builder: (_) => _tab == 0
-                                    ? BanquetHallDialog(propertyId: _propertyId, buildings: _buildings, onSaved: _load)
-                                    : BanquetPackageDialog(propertyId: _propertyId, onSaved: _load),
+                                    ? BanquetHallDialog(propertyId: ctx.propertyId, buildings: ctx.buildings, onSaved: notifier.loadAll)
+                                    : BanquetPackageDialog(propertyId: ctx.propertyId, onSaved: notifier.loadAll),
                               ),
                       style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
                       icon: const Icon(Icons.add_rounded, size: 17),
@@ -155,13 +124,13 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
               spacing: 8,
               children: [
                 ChoiceChip(
-                  label: Text('Halls & Conference Rooms (${_halls.length})', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _tab == 0 ? Colors.white : null)),
+                  label: Text('Halls & Conference Rooms (${bState.halls.length})', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _tab == 0 ? Colors.white : null)),
                   selected: _tab == 0,
                   selectedColor: const Color(0xFF0F172A),
                   onSelected: (_) => setState(() => _tab = 0),
                 ),
                 ChoiceChip(
-                  label: Text('Packages & Rentals (${_packages.length})', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _tab == 1 ? Colors.white : null)),
+                  label: Text('Packages & Rentals (${bState.packages.length})', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _tab == 1 ? Colors.white : null)),
                   selected: _tab == 1,
                   selectedColor: const Color(0xFF0F172A),
                   onSelected: (_) => setState(() => _tab = 1),
@@ -181,21 +150,21 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            if (_loading)
+            if (bState.loading && bState.halls.isEmpty && bState.packages.isEmpty)
               const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
-            else if (_error != null)
-              Text(_error!, style: const TextStyle(color: Color(0xFFDC2626)))
+            else if (bState.error != null)
+              Text(bState.error!, style: const TextStyle(color: Color(0xFFDC2626)))
             else if (_tab == 0)
-              _buildHallsGrid(filteredHalls, cardBg, borderColor, subBg)
+              _buildHallsGrid(filteredHalls, ctx.propertyId, ctx.buildings, notifier.loadAll, cardBg, borderColor, subBg)
             else
-              _buildPackagesGrid(filteredPackages, cardBg, borderColor, subBg),
+              _buildPackagesGrid(filteredPackages, ctx.propertyId, notifier.loadAll, cardBg, borderColor),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHallsGrid(List<BanquetHall> items, Color cardBg, Color borderColor, Color subBg) {
+  Widget _buildHallsGrid(List<BanquetHall> items, String propertyId, List<Map<String, dynamic>> buildings, VoidCallback onMutated, Color cardBg, Color borderColor, Color subBg) {
     if (items.isEmpty) {
       return Container(
         width: double.infinity,
@@ -222,10 +191,10 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
                   onTap: () => showBanquetHallDetailPanel(
                     context: context,
                     hall: h,
-                    propertyId: _propertyId,
-                    buildings: _buildings,
+                    propertyId: propertyId,
+                    buildings: buildings,
                     canEdit: true,
-                    onMutated: _load,
+                    onMutated: onMutated,
                   ),
                 ),
               )).toList(),
@@ -234,7 +203,7 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
     );
   }
 
-  Widget _buildPackagesGrid(List<BanquetPackage> items, Color cardBg, Color borderColor, Color subBg) {
+  Widget _buildPackagesGrid(List<BanquetPackage> items, String propertyId, VoidCallback onMutated, Color cardBg, Color borderColor) {
     if (items.isEmpty) {
       return Container(
         width: double.infinity,
@@ -258,7 +227,7 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
                     Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
                     IconButton(
                       icon: const Icon(Icons.edit_outlined, size: 18),
-                      onPressed: () => showDialog<void>(context: context, builder: (_) => BanquetPackageDialog(propertyId: _propertyId, existing: p, onSaved: _load)),
+                      onPressed: () => showDialog<void>(context: context, builder: (_) => BanquetPackageDialog(propertyId: propertyId, existing: p, onSaved: onMutated)),
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),

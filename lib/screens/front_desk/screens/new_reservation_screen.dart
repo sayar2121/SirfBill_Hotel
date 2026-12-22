@@ -1,9 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../admin/services/hotel_building_service.dart';
+import '../../../providers/hotel_property_context_provider.dart';
+import '../../../providers/pricing_rules_provider.dart';
 import '../models/front_desk_booking_models.dart';
 import '../models/hotel_pricing_models.dart';
 import '../services/front_desk_booking_service.dart';
-import '../services/hotel_pricing_service.dart';
 import '../services/pms_reservation_service.dart';
 import '../widgets/available_room_picker_card.dart';
 import '../widgets/booking_live_summary_card.dart';
@@ -11,15 +12,15 @@ import '../widgets/booking_payment_card.dart';
 import '../widgets/booking_receipt_modal.dart';
 import '../widgets/guest_autocomplete_card.dart';
 
-class NewReservationScreen extends StatefulWidget {
+class NewReservationScreen extends ConsumerStatefulWidget {
   final VoidCallback? onBack;
   const NewReservationScreen({super.key, this.onBack});
 
   @override
-  State<NewReservationScreen> createState() => _NewReservationScreenState();
+  ConsumerState<NewReservationScreen> createState() => _NewReservationScreenState();
 }
 
-class _NewReservationScreenState extends State<NewReservationScreen> {
+class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
   String _propertyId = '';
   String _propertyName = '';
   bool _loadingInit = true;
@@ -84,17 +85,18 @@ class _NewReservationScreenState extends State<NewReservationScreen> {
 
   Future<void> _initProperty() async {
     try {
-      final propId = await HotelBuildingService.resolveDefaultPropertyId();
-      final full = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(propId);
+      final ctx = await ref.read(hotelPropertyContextProvider.notifier).ensureLoaded();
       if (!mounted) return;
-      _propertyId = full?.propertyId ?? propId;
-      final propMap = full?.data['property'];
-      _propertyName = propMap is Map ? (propMap['name']?.toString() ?? '') : '';
+      _propertyId = ctx.propertyId;
+      _propertyName = ctx.propertyName;
       setState(() => _loadingInit = false);
       if (_propertyId.isNotEmpty) {
         _loadAvailableRooms();
-        HotelPricingService.fetchPricingRules(propertyId: _propertyId, isActive: true).then((rules) {
-          if (mounted) setState(() => _pricingRules = rules);
+        ref.read(pricingRulesProvider.notifier).ensureLoaded().then((_) {
+          if (!mounted) return;
+          setState(() {
+            _pricingRules = ref.read(pricingRulesProvider).rules.where((r) => r.isActive).toList();
+          });
         }).catchError((_) {});
       }
     } catch (e) {

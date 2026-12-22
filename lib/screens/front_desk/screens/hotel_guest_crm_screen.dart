@@ -1,106 +1,37 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../admin/services/hotel_building_service.dart';
+import '../../../notifiers/guest_crm_notifier.dart';
+import '../../../providers/guest_crm_provider.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../models/guest_crm_models.dart';
 import '../services/guest_crm_service.dart';
 import '../widgets/guest_crm_form_dialog.dart';
 import '../widgets/guest_profile_panel.dart';
 
-class HotelGuestCrmScreen extends StatefulWidget {
+class HotelGuestCrmScreen extends ConsumerStatefulWidget {
   const HotelGuestCrmScreen({super.key});
 
   @override
-  State<HotelGuestCrmScreen> createState() => _HotelGuestCrmScreenState();
+  ConsumerState<HotelGuestCrmScreen> createState() => _HotelGuestCrmScreenState();
 }
 
-class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
-  String _propertyId = '';
-  String _search = '';
-  String _filter = 'All';
+class _HotelGuestCrmScreenState extends ConsumerState<HotelGuestCrmScreen> {
   String _profileTab = 'Overview';
   Timer? _debounce;
-
-  bool _loading = true;
-  bool _loadingDetail = false;
-  String? _error;
-
-  GuestCrmStats _stats = const GuestCrmStats();
-  List<GuestCrmProfile> _guests = const [];
-  GuestCrmProfile? _selectedDetail;
 
   @override
   void initState() {
     super.initState();
-    _initAndLoad();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(guestCrmProvider.notifier).ensureLoaded();
+    });
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     super.dispose();
-  }
-
-  Future<void> _initAndLoad() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      if (_propertyId.isEmpty) {
-        final propId = await HotelBuildingService.resolveDefaultPropertyId();
-        final full = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(propId);
-        _propertyId = full?.propertyId ?? propId;
-      }
-      if (_propertyId.isEmpty) {
-        if (mounted) setState(() => _loading = false);
-        return;
-      }
-      final results = await Future.wait([
-        GuestCrmService.fetchStats(_propertyId),
-        GuestCrmService.fetchGuests(
-          propertyId: _propertyId,
-          q: _search,
-          category: _filter,
-        ),
-      ]);
-      if (!mounted) return;
-      final list = results[1] as List<GuestCrmProfile>;
-      setState(() {
-        _stats = results[0] as GuestCrmStats;
-        _guests = list;
-        _loading = false;
-      });
-      if (list.isNotEmpty) {
-        final keepId = _selectedDetail?.id;
-        final target = list.where((g) => g.id == keepId).firstOrNull ?? list.first;
-        _loadDetail(target);
-      } else {
-        setState(() => _selectedDetail = null);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = GuestCrmService.extractErrorMessage(e);
-      });
-    }
-  }
-
-  Future<void> _loadDetail(GuestCrmProfile summary) async {
-    setState(() {
-      _selectedDetail = summary;
-      _loadingDetail = true;
-    });
-    try {
-      final full = await GuestCrmService.fetchGuestDetail(summary.id);
-      if (!mounted) return;
-      setState(() {
-        _selectedDetail = full;
-        _loadingDetail = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _loadingDetail = false);
-    }
   }
 
   Future<void> _deleteGuest(GuestCrmProfile g) async {
@@ -121,10 +52,8 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
     );
     if (ok != true || !mounted) return;
     try {
-      await GuestCrmService.deleteGuest(g.id);
+      await ref.read(guestCrmProvider.notifier).deleteGuest(g.id);
       if (!mounted) return;
-      _selectedDetail = null;
-      _initAndLoad();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Deleted ${g.fullName}.')));
     } catch (e) {
       if (!mounted) return;
@@ -136,6 +65,10 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ctx = ref.watch(hotelPropertyContextProvider);
+    final gState = ref.watch(guestCrmProvider);
+    final notifier = ref.read(guestCrmProvider.notifier);
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
@@ -148,26 +81,23 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildKpis(cardBg, borderColor, isDark),
+            _buildKpis(gState.stats, cardBg, isDark),
             const SizedBox(height: 16),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))),
-              ),
+            if (gState.error != null)
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(gState.error!, style: const TextStyle(color: Color(0xFFDC2626)))),
             if (isWide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 315, child: _buildGuestList(cardBg, borderColor, isDark)),
+                  SizedBox(width: 315, child: _buildGuestList(ctx.propertyId, gState, notifier, cardBg, borderColor, isDark)),
                   const SizedBox(width: 16),
-                  Expanded(child: _buildDetailArea(cardBg, borderColor, isDark)),
+                  Expanded(child: _buildDetailArea(ctx.propertyId, gState, notifier, cardBg, borderColor, isDark)),
                 ],
               )
             else ...[
-              _buildGuestList(cardBg, borderColor, isDark),
+              _buildGuestList(ctx.propertyId, gState, notifier, cardBg, borderColor, isDark),
               const SizedBox(height: 16),
-              _buildDetailArea(cardBg, borderColor, isDark),
+              _buildDetailArea(ctx.propertyId, gState, notifier, cardBg, borderColor, isDark),
             ],
           ],
         ),
@@ -175,11 +105,11 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
     );
   }
 
-  Widget _buildDetailArea(Color cardBg, Color borderColor, bool isDark) {
-    if (_loading && _selectedDetail == null) {
+  Widget _buildDetailArea(String propertyId, GuestCrmState gState, GuestCrmNotifier notifier, Color cardBg, Color borderColor, bool isDark) {
+    if (gState.loading && gState.selectedDetail == null) {
       return const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()));
     }
-    if (_selectedDetail == null) {
+    if (gState.selectedDetail == null) {
       return Container(
         padding: const EdgeInsets.all(36),
         decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor)),
@@ -187,39 +117,29 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
       );
     }
     return GuestProfilePanel(
-      guest: _selectedDetail!,
-      loadingDetail: _loadingDetail,
+      guest: gState.selectedDetail!,
+      loadingDetail: gState.loadingDetail,
       activeTab: _profileTab,
       onTabChanged: (t) => setState(() => _profileTab = t),
       onEditProfile: () => showDialog<void>(
         context: context,
-        builder: (_) => GuestCrmFormDialog(
-          propertyId: _propertyId,
-          existing: _selectedDetail,
-          onSaved: (updated) {
-            setState(() => _selectedDetail = updated);
-            _initAndLoad();
-          },
-        ),
+        builder: (_) => GuestCrmFormDialog(propertyId: propertyId, existing: gState.selectedDetail, onSaved: notifier.setSelected),
       ),
-      onDeleteGuest: () => _deleteGuest(_selectedDetail!),
-      onGuestUpdated: (updated) {
-        setState(() => _selectedDetail = updated);
-        _initAndLoad();
-      },
+      onDeleteGuest: () => _deleteGuest(gState.selectedDetail!),
+      onGuestUpdated: notifier.setSelected,
       cardBg: cardBg,
       borderColor: borderColor,
       isDark: isDark,
     );
   }
 
-  Widget _buildKpis(Color cardBg, Color borderColor, bool isDark) {
+  Widget _buildKpis(GuestCrmStats stats, Color cardBg, bool isDark) {
     final kpis = [
-      ('Total Guests', '${_stats.totalGuests}', Icons.person_rounded, const Color(0xFF2563EB)),
-      ('VIP Guests', '${_stats.vipCount}', Icons.workspace_premium_rounded, const Color(0xFF16A34A)),
-      ('Loyal Guests', '${_stats.loyalCount}', Icons.star_rounded, const Color(0xFF7C3AED)),
-      ('Repeat Guests', '${_stats.repeatGuestsPercentage.toStringAsFixed(1)}%', Icons.repeat_rounded, const Color(0xFF0284C7)),
-      ('New This Month', '${_stats.newThisMonth}', Icons.calendar_month_rounded, const Color(0xFFEA580C)),
+      ('Total Guests', '${stats.totalGuests}', Icons.person_rounded, const Color(0xFF2563EB)),
+      ('VIP Guests', '${stats.vipCount}', Icons.workspace_premium_rounded, const Color(0xFF16A34A)),
+      ('Loyal Guests', '${stats.loyalCount}', Icons.star_rounded, const Color(0xFF7C3AED)),
+      ('Repeat Guests', '${stats.repeatGuestsPercentage.toStringAsFixed(1)}%', Icons.repeat_rounded, const Color(0xFF0284C7)),
+      ('New This Month', '${stats.newThisMonth}', Icons.calendar_month_rounded, const Color(0xFFEA580C)),
     ];
 
     return LayoutBuilder(
@@ -261,7 +181,7 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
     );
   }
 
-  Widget _buildGuestList(Color cardBg, Color borderColor, bool isDark) {
+  Widget _buildGuestList(String propertyId, GuestCrmState gState, GuestCrmNotifier notifier, Color cardBg, Color borderColor, bool isDark) {
     final fieldFill = isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC);
     return Container(
       padding: const EdgeInsets.all(16),
@@ -274,18 +194,9 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
             children: [
               const Text('Guest List', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               ElevatedButton.icon(
-                onPressed: _propertyId.isEmpty
+                onPressed: propertyId.isEmpty
                     ? null
-                    : () => showDialog<void>(
-                          context: context,
-                          builder: (_) => GuestCrmFormDialog(
-                            propertyId: _propertyId,
-                            onSaved: (created) {
-                              setState(() => _selectedDetail = created);
-                              _initAndLoad();
-                            },
-                          ),
-                        ),
+                    : () => showDialog<void>(context: context, builder: (_) => GuestCrmFormDialog(propertyId: propertyId, onSaved: notifier.setSelected)),
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
                 icon: const Icon(Icons.add_rounded, size: 15),
                 label: const Text('Add Guest', style: TextStyle(fontSize: 12)),
@@ -295,9 +206,8 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
           const SizedBox(height: 12),
           TextField(
             onChanged: (v) {
-              _search = v;
               _debounce?.cancel();
-              _debounce = Timer(const Duration(milliseconds: 300), _initAndLoad);
+              _debounce = Timer(const Duration(milliseconds: 300), () => notifier.setSearch(v));
             },
             decoration: InputDecoration(
               hintText: 'Search name, phone, email, code...',
@@ -313,32 +223,29 @@ class _HotelGuestCrmScreenState extends State<HotelGuestCrmScreen> {
             spacing: 6,
             runSpacing: 6,
             children: ['All', 'VIP', 'Corporate', 'Loyal', 'Regular'].map((c) {
-              final sel = _filter == c;
+              final sel = gState.categoryFilter == c;
               return ChoiceChip(
                 label: Text(c, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: sel ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF475569)))),
                 selected: sel,
                 selectedColor: const Color(0xFF0F172A),
-                onSelected: (_) {
-                  setState(() => _filter = c);
-                  _initAndLoad();
-                },
+                onSelected: (_) => notifier.setCategory(c),
               );
             }).toList(),
           ),
           const SizedBox(height: 12),
-          if (_loading && _guests.isEmpty)
+          if (gState.loading && gState.guests.isEmpty)
             const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: CircularProgressIndicator()))
-          else if (_guests.isEmpty)
+          else if (gState.guests.isEmpty)
             const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: Text('No guests found.')))
           else
-            ..._guests.map((g) {
-              final sel = _selectedDetail?.id == g.id;
+            ...gState.guests.map((g) {
+              final sel = gState.selectedDetail?.id == g.id;
               final color = _catColor(g.category);
               final initials = g.fullName.trim().split(' ').where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join();
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: InkWell(
-                  onTap: () => _loadDetail(g),
+                  onTap: () => notifier.selectGuest(g),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.all(11),
