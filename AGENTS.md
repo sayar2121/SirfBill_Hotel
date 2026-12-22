@@ -131,3 +131,15 @@ ESC/POS rasterizing: `lib/utils/esc_pos_raster_helper.dart` (1-bit dither, botto
 | LAN printing (Dart) | `lib/utils/lan_thermal_printer_service.dart` |
 | ESC/POS rasterizer | `lib/utils/esc_pos_raster_helper.dart` |
 | Docker build | `Dockerfile`, `docker-compose.yml`, `nginx/nginx.conf` |
+
+---
+
+## Mandatory Project Standards (All Future Work)
+
+1. **Strict 500-Line File Limit:** No Dart file may exceed **500 lines**. Refactor into focused models, notifiers, services, and widget files whenever a file approaches 500 lines.
+2. **Industrial-Standard Riverpod State Management:**
+   - All feature modules must use **Riverpod `NotifierProvider`** (`lib/notifiers/` + `lib/providers/`) with `ConsumerStatefulWidget` / `ConsumerWidget` — never duplicate API fetching in local `StatefulWidget.initState()`.
+   - Share `hotelPropertyContextProvider` (`ensureLoaded()` with in-flight deduplication) for `propertyId`, `propertyName`, `buildings`, and `rooms` instead of calling `resolveDefaultPropertyId()` or `fetchPropertyFullDetailsWithFallback()` per screen.
+   - Keep cross-screen state synchronized via shared providers (e.g. `banquetProvider`, `guestCrmProvider`, `pricingRulesProvider`, `hotelDashboardProvider`).
+   - Wrap screens in `ProviderScope(...)` in widget tests.
+3. **Global Side Detail Panels:** Use `showResponsiveDetailPanel` (`lib/widgets/responsive_detail_panel.dart`) for detail drawers across modules.
