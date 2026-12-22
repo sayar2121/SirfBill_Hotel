@@ -73,6 +73,11 @@ class BanquetService {
     return BanquetHall.fromJson(res.data as Map<String, dynamic>);
   }
 
+  static Future<BanquetHall> updateHallStatus(String hallId, String status) async {
+    final res = await _dio.patch('/api/hotel/banquets/halls/$hallId/status', data: {'status': status});
+    return BanquetHall.fromJson(res.data as Map<String, dynamic>);
+  }
+
   static Future<BanquetHall> uploadHallPhotos(
     String hallId,
     List<({Uint8List bytes, String fileName})> files,

@@ -21,9 +21,20 @@ class BanquetHallCard extends StatelessWidget {
     required this.onTap,
   });
 
+  Color _hallStatusColor(String st) => switch (st.toLowerCase()) {
+        'available' => const Color(0xFF16A34A),
+        'booked' => const Color(0xFFDC2626),
+        'quoted' => const Color(0xFF7C3AED),
+        'maintenance' => const Color(0xFFD97706),
+        'inactive' => const Color(0xFF64748B),
+        _ => const Color(0xFF16A34A),
+      };
+
   @override
   Widget build(BuildContext context) {
     final thumb = hall.photos.isNotEmpty ? BanquetHall.fullPhotoUrl(hall.photos.first) : '';
+    final effectiveStatus = statusLabel ?? hall.status;
+    final effectiveColor = statusColor ?? _hallStatusColor(hall.status);
     final specs = [
       '${hall.capacity} Guests',
       if (hall.areaSqft != null) '${hall.areaSqft!.toStringAsFixed(0)} sq.ft',
@@ -70,11 +81,11 @@ class BanquetHallCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: statusColor ?? (hall.isActive ? const Color(0xFF16A34A) : const Color(0xFF64748B)),
+                        color: effectiveColor,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        statusLabel ?? (hall.isActive ? 'Available' : 'Inactive'),
+                        effectiveStatus,
                         style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -106,6 +117,10 @@ class BanquetHallCard extends StatelessWidget {
                     Text(specs, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     Text('Base Rent: ₹${hall.baseRent.toStringAsFixed(0)} / day', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
+                    if (hall.nextBookingDate != null && hall.nextBookingDate!.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text('Next booking: ${hall.nextBookingDate}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF7C3AED))),
+                    ],
                     if (hall.pricingByEventType.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Wrap(

@@ -48,8 +48,29 @@ class BanquetHallDetailPanel extends StatefulWidget {
 }
 
 class _BanquetHallDetailPanelState extends State<BanquetHallDetailPanel> {
+  late BanquetHall _hall;
   bool _deleting = false;
+  bool _updatingStatus = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _hall = widget.hall;
+  }
+
+  Future<void> _setStatus(String status) async {
+    setState(() { _updatingStatus = true; _error = null; });
+    try {
+      final updated = await BanquetService.updateHallStatus(_hall.id, status);
+      if (!mounted) return;
+      setState(() { _hall = updated; _updatingStatus = false; });
+      widget.onMutated();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _updatingStatus = false; _error = BanquetService.extractErrorMessage(e); });
+    }
+  }
 
   Future<void> _deleteHall() async {
     final ok = await showDialog<bool>(
@@ -82,7 +103,7 @@ class _BanquetHallDetailPanelState extends State<BanquetHallDetailPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final h = widget.hall;
+    final h = _hall;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF0F172A) : Colors.white;
     final border = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
@@ -116,7 +137,7 @@ class _BanquetHallDetailPanelState extends State<BanquetHallDetailPanel> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(h.name, style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: textPrimary)),
-                        Text('${h.hallType} • ${h.isActive ? 'Active' : 'Inactive'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent)),
+                        Text('${h.hallType} • ${h.status}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent)),
                       ],
                     ),
                   ),
@@ -176,6 +197,9 @@ class _BanquetHallDetailPanelState extends State<BanquetHallDetailPanel> {
                       ),
                       const SizedBox(height: 14),
                     ],
+                    _row('Status', h.status, textPrimary, textSecondary),
+                    if (h.nextBookingDate != null && h.nextBookingDate!.isNotEmpty)
+                      _row('Next Booking', h.nextBookingDate!, textPrimary, textSecondary),
                     _row('Building', h.buildingName.isNotEmpty ? h.buildingName : 'Property-Wide', textPrimary, textSecondary),
                     if (h.floorNumber != null) _row('Floor', 'Floor ${h.floorNumber}', textPrimary, textSecondary),
                     _row('Base Rent', '₹${h.baseRent.toStringAsFixed(0)} / day', textPrimary, textSecondary),
@@ -207,6 +231,23 @@ class _BanquetHallDetailPanelState extends State<BanquetHallDetailPanel> {
                       Text('Amenities (${h.amenities.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
                       const SizedBox(height: 6),
                       Wrap(spacing: 6, runSpacing: 6, children: h.amenities.map((a) => Chip(label: Text(a, style: const TextStyle(fontSize: 11.5)))).toList()),
+                    ],
+                    if (widget.canEdit) ...[
+                      const Divider(height: 22),
+                      Text('Manual Status Override', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: ['Available', 'Maintenance', 'Inactive'].map((s) {
+                          final sel = h.manualStatus.toLowerCase() == s.toLowerCase();
+                          return ChoiceChip(
+                            label: Text(s, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: sel ? Colors.white : textPrimary)),
+                            selected: sel,
+                            selectedColor: const Color(0xFF1E3A8A),
+                            onSelected: _updatingStatus ? null : (_) => _setStatus(s),
+                          );
+                        }).toList(),
+                      ),
                     ],
                   ],
                 ),

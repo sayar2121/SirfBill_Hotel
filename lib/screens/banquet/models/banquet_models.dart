@@ -46,6 +46,9 @@ class BanquetHall {
   final int? parkingSlots;
   final String description;
   final bool isActive;
+  final String status;
+  final String manualStatus;
+  final String? nextBookingDate;
   final Map<String, double>? suggestedPricing;
 
   const BanquetHall({
@@ -70,6 +73,9 @@ class BanquetHall {
     this.parkingSlots,
     this.description = '',
     this.isActive = true,
+    this.status = 'Available',
+    this.manualStatus = 'Available',
+    this.nextBookingDate,
     this.suggestedPricing,
   });
 
@@ -125,6 +131,9 @@ class BanquetHall {
       parkingSlots: (json['parking_slots'] as num?)?.toInt(),
       description: (json['description'] ?? '').toString(),
       isActive: json['is_active'] != false,
+      status: (json['status'] ?? (json['is_active'] == false ? 'Inactive' : 'Available')).toString(),
+      manualStatus: (json['manual_status'] ?? 'Available').toString(),
+      nextBookingDate: json['next_booking_date']?.toString(),
       suggestedPricing: suggested,
     );
   }

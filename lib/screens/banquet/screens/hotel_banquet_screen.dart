@@ -102,20 +102,6 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
     };
   }
 
-  ({String label, Color color}) _hallLiveStatus(BanquetHall h) {
-    if (!h.isActive) return (label: 'Inactive', color: const Color(0xFF64748B));
-    final today = DateTime.now();
-    final todayStr = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-    final upcoming = _bookings
-        .where((b) => b.hallId == h.id && b.eventDate.compareTo(todayStr) >= 0 && b.status.toLowerCase() != 'cancelled' && b.status.toLowerCase() != 'completed')
-        .toList()
-      ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
-    final confirmed = upcoming.where((b) => b.status.toLowerCase() == 'confirmed').firstOrNull;
-    if (confirmed != null) return (label: 'Booked (${confirmed.eventDate})', color: const Color(0xFFDC2626));
-    if (upcoming.isNotEmpty) return (label: '${upcoming.first.status} (${upcoming.first.eventDate})', color: const Color(0xFF7C3AED));
-    return (label: 'Available', color: const Color(0xFF16A34A));
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -411,13 +397,10 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
                   spacing: 12,
                   runSpacing: 12,
                   children: _halls.map((h) {
-                    final st = _hallLiveStatus(h);
                     return SizedBox(
                       width: cardW,
                       child: BanquetHallCard(
                         hall: h,
-                        statusLabel: st.label,
-                        statusColor: st.color,
                         cardBg: subBg,
                         borderColor: borderColor,
                         subBg: cardBg,
