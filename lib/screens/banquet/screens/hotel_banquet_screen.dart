@@ -336,7 +336,7 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
         children: [
           Row(
             children: [
-              Expanded(child: Text('${b.bookingCode} • ${b.eventTitle}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
+              Expanded(child: Text('${b.hallName.isNotEmpty ? b.hallName : 'Banquet Hall'} • ${b.eventTitle}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(color: stColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
