@@ -140,6 +140,7 @@ class _HotelGuestManagementScreenState
         _showNewGuestDialog(phone: _searchQuery.trim());
       }
     } catch (e) {
+      if (!mounted) return;
       AppToast.show(
         context,
         HotelBuildingService.extractErrorMessage(e),
