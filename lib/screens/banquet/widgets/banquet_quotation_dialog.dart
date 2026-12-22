@@ -206,7 +206,17 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
         'tax_amount': _num(_taxCtrl).toStringAsFixed(2),
         'advance_paid': _num(_advanceCtrl).toStringAsFixed(2),
         'payment_mode': _paymentMode,
-        'packages': _selectedPkgIds.toList(),
+        'packages': widget.packages
+            .where((p) => _selectedPkgIds.contains(p.id))
+            .map((p) => {
+                  'id': p.id,
+                  'name': p.name,
+                  'category': p.category,
+                  'price': p.price,
+                  'unit': p.unit,
+                  'quantity': p.unit == 'per_plate' ? (int.tryParse(_guestsCtrl.text.trim()) ?? 100) : 1,
+                })
+            .toList(),
         'notes': _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
         'status': _status,
       });
@@ -397,18 +407,30 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
               ),
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-                child: Wrap(
-                  spacing: 18,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.spaceBetween,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF7C3AED).withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.25)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Subtotal: ₹${_subtotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const Text('Detailed Pricing Breakdown', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    _priceRow('Hall Rent (${_selectedHall?.name ?? 'Hall'})', _num(_hallRentCtrl)),
+                    if (_num(_cateringCtrl) > 0) _priceRow('Catering (${_guestsCtrl.text} guests)', _num(_cateringCtrl)),
+                    if (_num(_decorCtrl) > 0) _priceRow('Decoration', _num(_decorCtrl)),
+                    if (_num(_addServicesCtrl) > 0) _priceRow('Packages & Add-ons (${_selectedPkgIds.length})', _num(_addServicesCtrl)),
+                    const Divider(height: 14),
+                    _priceRow('Subtotal', _subtotal, bold: true),
                     if (_effectiveDiscount > 0)
-                      Text('Discount: -₹${_effectiveDiscount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF16A34A))),
-                    Text('Total Quotation: ₹${_totalQuotation.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text('Balance Due: ₹${balance.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
+                      _priceRow('Discount', -_effectiveDiscount, color: const Color(0xFF16A34A)),
+                    if (_num(_taxCtrl) > 0) _priceRow('Tax', _num(_taxCtrl)),
+                    const Divider(height: 14),
+                    _priceRow('Total Quotation', _totalQuotation, bold: true),
+                    _priceRow('Advance Paid', _num(_advanceCtrl), color: const Color(0xFF1D4ED8)),
+                    _priceRow('Balance Due', balance.toDouble(), bold: true, color: const Color(0xFFD97706)),
                   ],
                 ),
               ),
@@ -424,6 +446,23 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
           child: Text(_saving ? 'Saving...' : 'Create Quotation & Receipt'),
         ),
       ],
+    );
+  }
+
+  Widget _priceRow(String label, double amount, {bool bold = false, Color? color}) {
+    final sign = amount < 0 ? '-' : '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),
+          Text(
+            '$sign₹${amount.abs().toStringAsFixed(0)}',
+            style: TextStyle(fontSize: 12.5, fontWeight: bold ? FontWeight.w800 : FontWeight.w700, color: color),
+          ),
+        ],
+      ),
     );
   }
 }
