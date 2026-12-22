@@ -1,4 +1,5 @@
 import '../../../config/api_constants.dart';
+import '../../front_desk/models/front_desk_booking_models.dart';
 
 class BanquetStats {
   final int totalHalls;
@@ -191,7 +192,7 @@ class BanquetPayment {
       amount: double.tryParse((json['amount'] ?? '0').toString()) ?? 0,
       mode: (json['mode'] ?? 'Cash').toString(),
       referenceNo: (json['reference_no'] ?? '').toString(),
-      createdAt: (json['created_at'] ?? '').toString(),
+      createdAt: (json['paid_at'] ?? json['created_at'] ?? '').toString(),
     );
   }
 }
@@ -218,6 +219,7 @@ class BanquetBooking {
   final double decorationAmount;
   final double additionalServices;
   final double discountAmount;
+  final double discountPercentage;
   final double taxAmount;
   final double totalQuotation;
   final double advancePaid;
@@ -225,6 +227,8 @@ class BanquetBooking {
   final String paymentStatus;
   final String status;
   final String notes;
+  final List<GuestIdDocument> clientDocuments;
+  final String? receiptUrl;
   final List<BanquetPayment> payments;
 
   const BanquetBooking({
@@ -249,6 +253,7 @@ class BanquetBooking {
     this.decorationAmount = 0,
     this.additionalServices = 0,
     this.discountAmount = 0,
+    this.discountPercentage = 0,
     this.taxAmount = 0,
     this.totalQuotation = 0,
     this.advancePaid = 0,
@@ -256,14 +261,28 @@ class BanquetBooking {
     this.paymentStatus = 'Pending',
     this.status = 'Quoted',
     this.notes = '',
+    this.clientDocuments = const [],
+    this.receiptUrl,
     this.payments = const [],
   });
+
+  String get fullReceiptUrl {
+    final raw = receiptUrl?.trim() ?? '';
+    if (raw.isEmpty) return '';
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    final base = ApiConstants.baseUrl.replaceAll(RegExp(r'/+$'), '');
+    return '$base${raw.startsWith('/') ? raw : '/$raw'}';
+  }
 
   factory BanquetBooking.fromJson(Map<String, dynamic> json) {
     final rawPay = json['payments'];
     final pays = rawPay is List
         ? rawPay.whereType<Map<String, dynamic>>().map(BanquetPayment.fromJson).toList()
         : const <BanquetPayment>[];
+    final rawDocs = json['client_documents'];
+    final docs = rawDocs is List
+        ? rawDocs.whereType<Map<String, dynamic>>().map(GuestIdDocument.fromJson).toList()
+        : const <GuestIdDocument>[];
     double d(String k) => double.tryParse((json[k] ?? '0').toString()) ?? 0;
     return BanquetBooking(
       id: json['id']?.toString() ?? '',
@@ -287,6 +306,7 @@ class BanquetBooking {
       decorationAmount: d('decoration_amount'),
       additionalServices: d('additional_services'),
       discountAmount: d('discount_amount'),
+      discountPercentage: d('discount_percentage'),
       taxAmount: d('tax_amount'),
       totalQuotation: d('total_quotation'),
       advancePaid: d('advance_paid'),
@@ -294,6 +314,8 @@ class BanquetBooking {
       paymentStatus: (json['payment_status'] ?? 'Pending').toString(),
       status: (json['status'] ?? 'Quoted').toString(),
       notes: (json['notes'] ?? '').toString(),
+      clientDocuments: docs,
+      receiptUrl: json['receipt_url']?.toString(),
       payments: pays,
     );
   }

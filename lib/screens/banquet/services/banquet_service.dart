@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart';
 import '../../admin/services/hotel_building_service.dart';
+import '../../front_desk/models/front_desk_booking_models.dart';
 import '../models/banquet_models.dart';
 
 class BanquetService {
@@ -187,6 +189,46 @@ class BanquetService {
 
   static Future<void> deleteBooking(String id) async {
     await _dio.delete('/api/hotel/banquets/bookings/$id');
+  }
+
+  static Future<String> fetchBookingReceiptUrl(String id) async {
+    final res = await _dio.get('/api/hotel/banquets/bookings/$id/receipt');
+    if (res.data is Map<String, dynamic>) {
+      return (res.data as Map<String, dynamic>)['receipt_url']?.toString() ?? '';
+    }
+    return '';
+  }
+
+  static Future<List<GuestIdDocument>> uploadBookingDocuments({
+    required String bookingId,
+    required List<({Uint8List bytes, String fileName, String idType, String idNumber, String customDetails})> documents,
+  }) async {
+    final meta = documents
+        .map((d) => {
+              'id_type': d.idType.trim(),
+              if (d.idNumber.trim().isNotEmpty) 'id_number': d.idNumber.trim(),
+              if (d.customDetails.trim().isNotEmpty) 'custom_details': d.customDetails.trim(),
+            })
+        .toList();
+    final formData = FormData.fromMap({
+      'documents': documents.map((d) => MultipartFile.fromBytes(d.bytes, filename: d.fileName)).toList(),
+      'documents_meta': jsonEncode(meta),
+    });
+    final res = await _dio.post('/api/hotel/banquets/bookings/$bookingId/documents', data: formData);
+    final raw = res.data is Map<String, dynamic> ? (res.data as Map<String, dynamic>)['client_documents'] : null;
+    if (raw is List) {
+      return raw.whereType<Map<String, dynamic>>().map(GuestIdDocument.fromJson).toList();
+    }
+    return const [];
+  }
+
+  static Future<List<GuestIdDocument>> deleteBookingDocument(String bookingId, int docIndex) async {
+    final res = await _dio.delete('/api/hotel/banquets/bookings/$bookingId/documents/$docIndex');
+    final raw = res.data is Map<String, dynamic> ? (res.data as Map<String, dynamic>)['client_documents'] : null;
+    if (raw is List) {
+      return raw.whereType<Map<String, dynamic>>().map(GuestIdDocument.fromJson).toList();
+    }
+    return const [];
   }
 
   static String extractErrorMessage(Object e) => HotelBuildingService.extractErrorMessage(e);

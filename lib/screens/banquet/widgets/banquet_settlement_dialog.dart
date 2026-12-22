@@ -1,14 +1,19 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../config/api_constants.dart';
+import '../../front_desk/widgets/guest_identity_documents_section.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
 
 class BanquetSettlementDialog extends StatefulWidget {
   final String bookingId;
+  final String? initialReceiptUrl;
   final VoidCallback onMutated;
 
   const BanquetSettlementDialog({
     super.key,
     required this.bookingId,
+    this.initialReceiptUrl,
     required this.onMutated,
   });
 
@@ -20,40 +25,42 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
   bool _loading = true;
   bool _busy = false;
   bool _editing = false;
+  bool _showUploadDocs = false;
   String? _error;
   BanquetBooking? _booking;
+  String? _receiptUrl;
 
   final _payAmtCtrl = TextEditingController();
   final _payRefCtrl = TextEditingController();
   String _payMode = 'UPI';
   bool _settleComplete = true;
+  final List<PendingGuestDoc> _extraDocs = [];
 
   late TextEditingController _rentCtrl;
   late TextEditingController _cateringCtrl;
   late TextEditingController _decorCtrl;
-  late TextEditingController _discountCtrl;
+  late TextEditingController _discountPctCtrl;
+  late TextEditingController _discountAmtCtrl;
   late TextEditingController _notesCtrl;
 
   @override
   void initState() {
     super.initState();
+    _receiptUrl = widget.initialReceiptUrl;
     _rentCtrl = TextEditingController();
     _cateringCtrl = TextEditingController();
     _decorCtrl = TextEditingController();
-    _discountCtrl = TextEditingController();
+    _discountPctCtrl = TextEditingController();
+    _discountAmtCtrl = TextEditingController();
     _notesCtrl = TextEditingController();
     _load();
   }
 
   @override
   void dispose() {
-    _payAmtCtrl.dispose();
-    _payRefCtrl.dispose();
-    _rentCtrl.dispose();
-    _cateringCtrl.dispose();
-    _decorCtrl.dispose();
-    _discountCtrl.dispose();
-    _notesCtrl.dispose();
+    for (final c in [_payAmtCtrl, _payRefCtrl, _rentCtrl, _cateringCtrl, _decorCtrl, _discountPctCtrl, _discountAmtCtrl, _notesCtrl]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -75,8 +82,28 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
     _rentCtrl.text = b.hallRent.toStringAsFixed(0);
     _cateringCtrl.text = b.cateringAmount.toStringAsFixed(0);
     _decorCtrl.text = b.decorationAmount.toStringAsFixed(0);
-    _discountCtrl.text = b.discountAmount.toStringAsFixed(0);
+    _discountPctCtrl.text = b.discountPercentage.toStringAsFixed(0);
+    _discountAmtCtrl.text = b.discountAmount.toStringAsFixed(0);
     _notesCtrl.text = b.notes;
+    if (b.receiptUrl != null && b.receiptUrl!.isNotEmpty) _receiptUrl = b.receiptUrl;
+  }
+
+  Future<void> _openReceiptPdf() async {
+    var raw = _receiptUrl ?? '';
+    if (raw.isEmpty) {
+      setState(() => _busy = true);
+      try {
+        raw = await BanquetService.fetchBookingReceiptUrl(widget.bookingId);
+        if (mounted) setState(() { _receiptUrl = raw; _busy = false; });
+      } catch (e) {
+        if (mounted) setState(() { _busy = false; _error = BanquetService.extractErrorMessage(e); });
+        return;
+      }
+    }
+    if (raw.isEmpty) return;
+    final full = raw.startsWith('http') ? raw : '${ApiConstants.baseUrl}$raw';
+    final uri = Uri.tryParse(full);
+    if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _collectPayment() async {
@@ -110,7 +137,8 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
         'hall_rent': _rentCtrl.text.trim(),
         'catering_amount': _cateringCtrl.text.trim(),
         'decoration_amount': _decorCtrl.text.trim(),
-        'discount_amount': _discountCtrl.text.trim(),
+        'discount_percentage': _discountPctCtrl.text.trim(),
+        'discount_amount': _discountAmtCtrl.text.trim(),
         'notes': _notesCtrl.text.trim(),
       });
       if (!mounted) return;
@@ -123,39 +151,48 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
     }
   }
 
-  Future<void> _cancelBooking() async {
+  Future<void> _uploadDocs() async {
+    final ready = _extraDocs.where((d) => d.bytes != null).toList();
+    if (ready.isEmpty) return;
     setState(() { _busy = true; _error = null; });
     try {
-      final updated = await BanquetService.cancelBooking(widget.bookingId);
-      if (!mounted) return;
-      setState(() { _booking = updated; _busy = false; });
-      widget.onMutated();
+      await BanquetService.uploadBookingDocuments(
+        bookingId: widget.bookingId,
+        documents: ready.map((d) => (bytes: d.bytes!, fileName: d.fileName, idType: d.idType, idNumber: d.idNumber, customDetails: d.customDetails)).toList(),
+      );
+      _extraDocs.clear();
+      _showUploadDocs = false;
+      await _load();
+      if (mounted) setState(() => _busy = false);
     } catch (e) {
-      if (!mounted) return;
-      setState(() { _busy = false; _error = BanquetService.extractErrorMessage(e); });
+      if (mounted) setState(() { _busy = false; _error = BanquetService.extractErrorMessage(e); });
     }
   }
 
-  Future<void> _deleteBooking() async {
+  Future<void> _runAction(Future<void> Function() fn, {bool closeAfter = false}) async {
     setState(() { _busy = true; _error = null; });
     try {
-      await BanquetService.deleteBooking(widget.bookingId);
+      await fn();
       if (!mounted) return;
-      Navigator.pop(context);
       widget.onMutated();
+      if (closeAfter) { Navigator.pop(context); } else { await _load(); setState(() => _busy = false); }
     } catch (e) {
-      if (!mounted) return;
-      setState(() { _busy = false; _error = BanquetService.extractErrorMessage(e); });
+      if (mounted) setState(() { _busy = false; _error = BanquetService.extractErrorMessage(e); });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final b = _booking;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final border = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+    final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
     return AlertDialog(
       title: Text(b != null ? '${b.bookingCode} • ${b.eventTitle}' : 'Event Quotation & Settlement'),
       content: SizedBox(
-        width: 540,
+        width: 580,
         child: _loading
             ? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
             : SingleChildScrollView(
@@ -175,10 +212,11 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            SizedBox(width: 120, child: TextField(controller: _rentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hall Rent', isDense: true, border: OutlineInputBorder()))),
-                            SizedBox(width: 120, child: TextField(controller: _cateringCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Catering', isDense: true, border: OutlineInputBorder()))),
-                            SizedBox(width: 120, child: TextField(controller: _decorCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Decor', isDense: true, border: OutlineInputBorder()))),
-                            SizedBox(width: 120, child: TextField(controller: _discountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 125, child: TextField(controller: _rentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hall Rent', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 125, child: TextField(controller: _cateringCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Catering', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 125, child: TextField(controller: _decorCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Decor', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 125, child: TextField(controller: _discountPctCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Disc %', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 125, child: TextField(controller: _discountAmtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Disc Amt (₹)', isDense: true, border: OutlineInputBorder()))),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -192,9 +230,53 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
                           ],
                         ),
                       ] else ...[
-                        _kv('Total Quotation', '₹${b.totalQuotation.toStringAsFixed(0)}'),
+                        _kv('Total Quotation', '₹${b.totalQuotation.toStringAsFixed(0)}${b.discountAmount > 0 ? ' (after ₹${b.discountAmount.toStringAsFixed(0)} discount)' : ''}'),
                         _kv('Advance Paid', '₹${b.advancePaid.toStringAsFixed(0)}'),
                         _kv('Balance Due', '₹${b.balanceDue.toStringAsFixed(0)}'),
+                      ],
+                      const Divider(height: 18),
+                      Row(
+                        children: [
+                          Expanded(child: Text('Client Documents (${b.clientDocuments.length})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+                          TextButton.icon(
+                            onPressed: () => setState(() => _showUploadDocs = !_showUploadDocs),
+                            icon: const Icon(Icons.upload_file_rounded, size: 16),
+                            label: Text(_showUploadDocs ? 'Hide' : '+ Add Documents'),
+                          ),
+                        ],
+                      ),
+                      if (b.clientDocuments.isNotEmpty)
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: List.generate(b.clientDocuments.length, (i) {
+                            final d = b.clientDocuments[i];
+                            return InputChip(
+                              avatar: const Icon(Icons.open_in_new_rounded, size: 15),
+                              label: Text('${d.idType} ${d.maskedNumber}${d.customDetails.isNotEmpty ? ' • ${d.customDetails}' : ''}', style: const TextStyle(fontSize: 11.5)),
+                              onPressed: d.documentUrl != null
+                                  ? () async {
+                                      final u = d.documentUrl!.startsWith('http') ? d.documentUrl! : '${ApiConstants.baseUrl}${d.documentUrl}';
+                                      final uri = Uri.tryParse(u);
+                                      if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                    }
+                                  : null,
+                              onDeleted: _busy ? null : () => _runAction(() => BanquetService.deleteBookingDocument(b.id, i)),
+                            );
+                          }),
+                        ),
+                      if (_showUploadDocs) ...[
+                        const SizedBox(height: 8),
+                        GuestIdentityDocumentsSection(
+                          title: 'Upload Client Documents',
+                          rows: _extraDocs,
+                          onChanged: () => setState(() {}),
+                          border: border,
+                          textPrimary: textPrimary,
+                          textSecondary: textSecondary,
+                          uploading: _busy,
+                          onUploadBatch: _uploadDocs,
+                        ),
                       ],
                       if (b.balanceDue > 0 && b.status != 'Cancelled') ...[
                         const Divider(height: 20),
@@ -228,7 +310,7 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
                           onPressed: _busy ? null : _collectPayment,
                           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
                           icon: const Icon(Icons.payments_outlined, size: 16),
-                          label: const Text('Record Payment'),
+                          label: const Text('Record Payment & Update Receipt'),
                         ),
                       ],
                       if (b.payments.isNotEmpty) ...[
@@ -246,12 +328,19 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
               ),
       ),
       actions: [
+        if (b != null)
+          ElevatedButton.icon(
+            onPressed: _busy ? null : _openReceiptPdf,
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
+            icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
+            label: const Text('PDF Receipt'),
+          ),
         if (b != null && b.status != 'Completed' && b.status != 'Cancelled')
           TextButton(onPressed: _busy ? null : () => setState(() => _editing = !_editing), child: Text(_editing ? 'Close Edit' : 'Edit Quote')),
         if (b != null && b.status != 'Completed' && b.status != 'Cancelled')
-          TextButton(onPressed: _busy ? null : _cancelBooking, style: TextButton.styleFrom(foregroundColor: const Color(0xFFD97706)), child: const Text('Cancel Event')),
+          TextButton(onPressed: _busy ? null : () => _runAction(() => BanquetService.cancelBooking(b.id)), style: TextButton.styleFrom(foregroundColor: const Color(0xFFD97706)), child: const Text('Cancel Event')),
         if (b != null && b.status != 'Completed')
-          TextButton(onPressed: _busy ? null : _deleteBooking, style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)), child: const Text('Delete')),
+          TextButton(onPressed: _busy ? null : () => _runAction(() => BanquetService.deleteBooking(b.id), closeAfter: true), style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)), child: const Text('Delete')),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
       ],
     );

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import '../../front_desk/widgets/guest_identity_documents_section.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
+import 'banquet_settlement_dialog.dart';
 
 class BanquetQuotationDialog extends StatefulWidget {
   final String propertyId;
@@ -52,6 +54,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
   List<BanquetHall> _availableHalls = const [];
   BanquetHall? _selectedHall;
   final Set<String> _selectedPkgIds = {};
+  final List<PendingGuestDoc> _clientDocs = [];
 
   final _titleCtrl = TextEditingController();
   final _clientNameCtrl = TextEditingController();
@@ -64,7 +67,8 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
   final _cateringCtrl = TextEditingController(text: '0');
   final _decorCtrl = TextEditingController(text: '0');
   final _addServicesCtrl = TextEditingController(text: '0');
-  final _discountCtrl = TextEditingController(text: '0');
+  final _discountPctCtrl = TextEditingController(text: '0');
+  final _discountAmtCtrl = TextEditingController(text: '0');
   final _taxCtrl = TextEditingController(text: '0');
   final _advanceCtrl = TextEditingController(text: '0');
   final _notesCtrl = TextEditingController();
@@ -75,9 +79,21 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_hallRentCtrl, _cateringCtrl, _decorCtrl, _addServicesCtrl, _discountCtrl, _taxCtrl, _advanceCtrl]) {
+    for (final c in [_hallRentCtrl, _cateringCtrl, _decorCtrl, _addServicesCtrl, _discountPctCtrl, _discountAmtCtrl, _taxCtrl, _advanceCtrl]) {
       c.addListener(() => setState(() {}));
     }
+    _guestsCtrl.addListener(() {
+      if (_selectedHall != null) {
+        final p = _selectedHall!.suggestedPricing ?? _selectedHall!.pricingByEventType[_eventType];
+        final plate = p?['per_plate'] ?? 0;
+        if (plate > 0) {
+          final guests = int.tryParse(_guestsCtrl.text.trim()) ?? 100;
+          _cateringCtrl.text = (plate * guests).toStringAsFixed(0);
+        }
+      }
+      _recalcFromPackages();
+      setState(() {});
+    });
     _loadAvailableHalls();
   }
 
@@ -86,15 +102,26 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
     for (final c in [
       _titleCtrl, _clientNameCtrl, _clientPhoneCtrl, _clientEmailCtrl, _guestsCtrl,
       _startTimeCtrl, _endTimeCtrl, _hallRentCtrl, _cateringCtrl, _decorCtrl,
-      _addServicesCtrl, _discountCtrl, _taxCtrl, _advanceCtrl, _notesCtrl,
+      _addServicesCtrl, _discountPctCtrl, _discountAmtCtrl, _taxCtrl, _advanceCtrl, _notesCtrl,
     ]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  String _fmt(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  String _fmt(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  double _num(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
+
+  double get _subtotal => _num(_hallRentCtrl) + _num(_cateringCtrl) + _num(_decorCtrl) + _num(_addServicesCtrl);
+  double get _effectiveDiscount {
+    final amt = _num(_discountAmtCtrl);
+    final pct = _num(_discountPctCtrl);
+    if (amt > 0) return amt;
+    if (pct > 0) return _subtotal * pct / 100;
+    return 0;
+  }
+
+  double get _totalQuotation => (_subtotal + _num(_taxCtrl) - _effectiveDiscount).clamp(0, double.infinity);
 
   Future<void> _loadAvailableHalls() async {
     setState(() { _loadingHalls = true; _error = null; });
@@ -108,11 +135,15 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
       if (!mounted) return;
       setState(() {
         _availableHalls = list;
-        if (_selectedHall != null && !list.any((h) => h.id == _selectedHall!.id)) {
-          _selectedHall = null;
-        }
-        if (_selectedHall == null && list.isNotEmpty) {
+        final matched = _selectedHall != null
+            ? list.where((h) => h.id == _selectedHall!.id).firstOrNull
+            : null;
+        if (matched != null) {
+          _selectHall(matched);
+        } else if (list.isNotEmpty) {
           _selectHall(list.first);
+        } else {
+          _selectedHall = null;
         }
         _loadingHalls = false;
       });
@@ -126,12 +157,11 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
     _selectedHall = h;
     final p = h.suggestedPricing ?? h.pricingByEventType[_eventType];
     final guests = int.tryParse(_guestsCtrl.text.trim()) ?? 100;
-    final rent = p?['hall_rent'] ?? h.baseRent;
+    _hallRentCtrl.text = (p?['hall_rent'] ?? h.baseRent).toStringAsFixed(0);
     final plate = p?['per_plate'] ?? 0;
+    _cateringCtrl.text = (plate * guests).toStringAsFixed(0);
     final decor = p?['decoration_base'] ?? 0;
-    _hallRentCtrl.text = rent.toStringAsFixed(0);
-    if (plate > 0) _cateringCtrl.text = (plate * guests).toStringAsFixed(0);
-    if (decor > 0) _decorCtrl.text = decor.toStringAsFixed(0);
+    _decorCtrl.text = decor.toStringAsFixed(0);
   }
 
   void _recalcFromPackages() {
@@ -142,12 +172,6 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
     }
     _addServicesCtrl.text = add.toStringAsFixed(0);
   }
-
-  double _num(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
-
-  double get _totalQuotation =>
-      (_num(_hallRentCtrl) + _num(_cateringCtrl) + _num(_decorCtrl) + _num(_addServicesCtrl) + _num(_taxCtrl) - _num(_discountCtrl))
-          .clamp(0, double.infinity);
 
   Future<void> _submit() async {
     if (_selectedHall == null) {
@@ -160,7 +184,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
     }
     setState(() { _saving = true; _error = null; });
     try {
-      await BanquetService.createBooking({
+      final created = await BanquetService.createBooking({
         'property_id': widget.propertyId,
         if (_selectedHall!.buildingId != null) 'building_id': _selectedHall!.buildingId,
         'hall_id': _selectedHall!.id,
@@ -177,7 +201,8 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
         'catering_amount': _num(_cateringCtrl).toStringAsFixed(2),
         'decoration_amount': _num(_decorCtrl).toStringAsFixed(2),
         'additional_services': _num(_addServicesCtrl).toStringAsFixed(2),
-        'discount_amount': _num(_discountCtrl).toStringAsFixed(2),
+        'discount_amount': _num(_discountAmtCtrl).toStringAsFixed(2),
+        'discount_percentage': _num(_discountPctCtrl).toStringAsFixed(2),
         'tax_amount': _num(_taxCtrl).toStringAsFixed(2),
         'advance_paid': _num(_advanceCtrl).toStringAsFixed(2),
         'payment_mode': _paymentMode,
@@ -185,9 +210,29 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
         'notes': _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
         'status': _status,
       });
+
+      final readyDocs = _clientDocs.where((d) => d.bytes != null).toList();
+      if (readyDocs.isNotEmpty) {
+        await BanquetService.uploadBookingDocuments(
+          bookingId: created.id,
+          documents: readyDocs
+              .map((d) => (bytes: d.bytes!, fileName: d.fileName, idType: d.idType, idNumber: d.idNumber, customDetails: d.customDetails))
+              .toList(),
+        );
+      }
+
       if (!mounted) return;
-      Navigator.pop(context);
+      final nav = Navigator.of(context);
+      nav.pop();
       widget.onCreated();
+      await showDialog<void>(
+        context: nav.context,
+        builder: (_) => BanquetSettlementDialog(
+          bookingId: created.id,
+          initialReceiptUrl: created.receiptUrl,
+          onMutated: widget.onCreated,
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() { _saving = false; _error = BanquetService.extractErrorMessage(e); });
@@ -196,12 +241,16 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final border = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+    final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final balance = (_totalQuotation - _num(_advanceCtrl)).clamp(0, double.infinity);
 
     return AlertDialog(
       title: const Text('New Event Quotation & Booking'),
       content: SizedBox(
-        width: 620,
+        width: 640,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -237,12 +286,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
                       initialValue: _eventType,
                       decoration: const InputDecoration(labelText: 'Event Type', isDense: true, border: OutlineInputBorder()),
                       items: _eventTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          setState(() => _eventType = v);
-                          _loadAvailableHalls();
-                        }
-                      },
+                      onChanged: (v) { if (v != null) { setState(() => _eventType = v); _loadAvailableHalls(); } },
                     ),
                   ),
                   SizedBox(
@@ -268,36 +312,50 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
                     labelText: _availableHalls.isEmpty ? 'No free halls on ${_fmt(_eventDate)}' : 'Available Hall *',
                     border: const OutlineInputBorder(),
                   ),
-                  items: _availableHalls
-                      .map((h) => DropdownMenuItem(
-                            value: h.id,
-                            child: Text('${h.name} (${h.capacity} guests • ₹${(h.suggestedPricing?['hall_rent'] ?? h.baseRent).toStringAsFixed(0)})'),
-                          ))
-                      .toList(),
+                  items: _availableHalls.map((h) {
+                    final area = h.areaSqft != null ? ' • ${h.areaSqft!.toStringAsFixed(0)} sq.ft' : '';
+                    return DropdownMenuItem(
+                      value: h.id,
+                      child: Text('${h.name} (${h.capacity} guests$area • ₹${(h.suggestedPricing?['hall_rent'] ?? h.baseRent).toStringAsFixed(0)})'),
+                    );
+                  }).toList(),
                   onChanged: (id) {
                     final h = _availableHalls.where((x) => x.id == id).firstOrNull;
                     if (h != null) setState(() => _selectHall(h));
                   },
                 ),
+              if (_selectedHall != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Specs: ${_selectedHall!.hallType} • ${_selectedHall!.capacity} Guests'
+                  '${_selectedHall!.areaSqft != null ? ' • ${_selectedHall!.areaSqft!.toStringAsFixed(0)} sq.ft' : ''}'
+                  '${_selectedHall!.dimensions.isNotEmpty ? ' (${_selectedHall!.dimensions})' : ''}'
+                  '${_selectedHall!.cateringIncluded ? ' • Catering Incl.' : ''}',
+                  style: TextStyle(fontSize: 11.5, color: textSecondary, fontWeight: FontWeight.w600),
+                ),
+              ],
               const SizedBox(height: 10),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  SizedBox(width: 295, child: TextField(controller: _clientNameCtrl, decoration: const InputDecoration(labelText: 'Client Name *', border: OutlineInputBorder()))),
-                  SizedBox(width: 295, child: TextField(controller: _clientPhoneCtrl, decoration: const InputDecoration(labelText: 'Client Phone *', border: OutlineInputBorder()))),
+                  SizedBox(width: 205, child: TextField(controller: _clientNameCtrl, decoration: const InputDecoration(labelText: 'Client Name *', border: OutlineInputBorder()))),
+                  SizedBox(width: 205, child: TextField(controller: _clientPhoneCtrl, decoration: const InputDecoration(labelText: 'Client Phone *', border: OutlineInputBorder()))),
+                  SizedBox(width: 205, child: TextField(controller: _clientEmailCtrl, decoration: const InputDecoration(labelText: 'Client Email', border: OutlineInputBorder()))),
                   SizedBox(width: 295, child: TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'Event Title', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _guestsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Guests', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _startTimeCtrl, decoration: const InputDecoration(labelText: 'Start (HH:mm)', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _hallRentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hall Rent (₹)', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _cateringCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Catering (₹)', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _decorCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Decor (₹)', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _addServicesCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Add-ons (₹)', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _discountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount (₹)', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _taxCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Tax (₹)', border: OutlineInputBorder()))),
-                  SizedBox(width: 142, child: TextField(controller: _advanceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Advance Paid (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 100, child: TextField(controller: _guestsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Guests', border: OutlineInputBorder()))),
+                  SizedBox(width: 100, child: TextField(controller: _startTimeCtrl, decoration: const InputDecoration(labelText: 'Start', border: OutlineInputBorder()))),
+                  SizedBox(width: 100, child: TextField(controller: _endTimeCtrl, decoration: const InputDecoration(labelText: 'End', border: OutlineInputBorder()))),
+                  SizedBox(width: 145, child: TextField(controller: _hallRentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hall Rent (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 145, child: TextField(controller: _cateringCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Catering (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 145, child: TextField(controller: _decorCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Decor (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 145, child: TextField(controller: _addServicesCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Add-ons (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 145, child: TextField(controller: _discountPctCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount (%)', border: OutlineInputBorder()))),
+                  SizedBox(width: 145, child: TextField(controller: _discountAmtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount Amt (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 145, child: TextField(controller: _taxCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Tax (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 145, child: TextField(controller: _advanceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Advance Paid (₹)', border: OutlineInputBorder()))),
                   SizedBox(
-                    width: 142,
+                    width: 160,
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: _paymentMode,
@@ -320,27 +378,35 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
                     return FilterChip(
                       label: Text('${p.name} (₹${p.price.toStringAsFixed(0)}/${p.unit})', style: const TextStyle(fontSize: 11.5)),
                       selected: sel,
-                      onSelected: (v) {
-                        setState(() {
-                          if (v) {
-                            _selectedPkgIds.add(p.id);
-                          } else {
-                            _selectedPkgIds.remove(p.id);
-                          }
-                          _recalcFromPackages();
-                        });
-                      },
+                      onSelected: (v) => setState(() {
+                        if (v) { _selectedPkgIds.add(p.id); } else { _selectedPkgIds.remove(p.id); }
+                        _recalcFromPackages();
+                      }),
                     );
                   }).toList(),
                 ),
               ],
               const SizedBox(height: 12),
+              GuestIdentityDocumentsSection(
+                title: 'Client Identity Documents (optional)',
+                rows: _clientDocs,
+                onChanged: () => setState(() {}),
+                border: border,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+              ),
+              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Wrap(
+                  spacing: 18,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
+                    Text('Subtotal: ₹${_subtotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    if (_effectiveDiscount > 0)
+                      Text('Discount: -₹${_effectiveDiscount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF16A34A))),
                     Text('Total Quotation: ₹${_totalQuotation.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     Text('Balance Due: ₹${balance.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
                   ],
@@ -355,7 +421,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
         ElevatedButton(
           onPressed: _saving ? null : _submit,
           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
-          child: Text(_saving ? 'Saving...' : 'Create Quotation'),
+          child: Text(_saving ? 'Saving...' : 'Create Quotation & Receipt'),
         ),
       ],
     );
