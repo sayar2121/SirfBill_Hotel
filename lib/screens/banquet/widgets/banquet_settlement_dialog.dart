@@ -63,7 +63,6 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
   final _payAmtCtrl = TextEditingController();
   final _payRefCtrl = TextEditingController();
   String _payMode = 'UPI';
-  bool _settleComplete = true;
   final List<PendingGuestDoc> _extraDocs = [];
 
   final _titleCtrl = TextEditingController();
@@ -165,7 +164,7 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
         'amount': amt.toStringAsFixed(2),
         'mode': _payMode,
         if (_payRefCtrl.text.trim().isNotEmpty) 'reference_no': _payRefCtrl.text.trim(),
-        'settle_and_complete': _settleComplete,
+        'settle_and_complete': false,
       });
       if (!mounted) return;
       _syncCtrls(updated);
@@ -406,11 +405,12 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
                             SizedBox(width: 190, child: TextField(controller: _payRefCtrl, decoration: const InputDecoration(labelText: 'Reference No', isDense: true, border: OutlineInputBorder()))),
                           ],
                         ),
-                        CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Settle & Mark Completed if balance becomes 0', style: TextStyle(fontSize: 12)),
-                          value: _settleComplete,
-                          onChanged: (v) => setState(() => _settleComplete = v ?? true),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            'Full payment marks the booking as Paid. Hall remains booked & status stays Confirmed until the event end date passes.',
+                            style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          ),
                         ),
                         ElevatedButton.icon(
                           onPressed: _busy ? null : _collectPayment,

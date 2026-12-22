@@ -295,6 +295,16 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
                     decoration: BoxDecoration(color: stColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
                     child: Text(b.status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: stColor)),
                   ),
+                  const SizedBox(width: 6),
+                  Builder(builder: (_) {
+                    final paid = b.paymentStatus.toLowerCase() == 'paid' || b.balanceDue <= 0;
+                    final pColor = paid ? const Color(0xFF16A34A) : (b.advancePaid > 0 ? const Color(0xFFD97706) : const Color(0xFF64748B));
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: pColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
+                      child: Text(paid ? 'Paid' : b.paymentStatus, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: pColor)),
+                    );
+                  }),
                 ],
               ),
               const SizedBox(height: 6),
