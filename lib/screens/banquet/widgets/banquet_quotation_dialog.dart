@@ -1,49 +1,35 @@
 import 'package:material_ui/material_ui.dart';
+import '../models/banquet_models.dart';
+import '../services/banquet_service.dart';
 
 class BanquetQuotationDialog extends StatefulWidget {
-  final String eventName;
-  final String hallName;
-  final int hallRent;
-  final int catering;
-  final int decoration;
-  final int additionalServices;
-  final int advancePaid;
-  final int eventExpenses;
+  final String propertyId;
+  final String? buildingId;
+  final List<BanquetPackage> packages;
+  final VoidCallback onCreated;
 
   const BanquetQuotationDialog({
     super.key,
-    this.eventName = 'Sharma Wedding Reception',
-    this.hallName = 'Grand Maharaja Banquet Hall',
-    this.hallRent = 50000,
-    this.catering = 80000,
-    this.decoration = 20000,
-    this.additionalServices = 10000,
-    this.advancePaid = 60000,
-    this.eventExpenses = 42000,
+    required this.propertyId,
+    this.buildingId,
+    required this.packages,
+    required this.onCreated,
   });
 
   static Future<void> show(
     BuildContext context, {
-    String eventName = 'Sharma Wedding Reception',
-    String hallName = 'Grand Maharaja Banquet Hall',
-    int hallRent = 50000,
-    int catering = 80000,
-    int decoration = 20000,
-    int additionalServices = 10000,
-    int advancePaid = 60000,
-    int eventExpenses = 42000,
+    required String propertyId,
+    String? buildingId,
+    required List<BanquetPackage> packages,
+    required VoidCallback onCreated,
   }) {
     return showDialog<void>(
       context: context,
       builder: (_) => BanquetQuotationDialog(
-        eventName: eventName,
-        hallName: hallName,
-        hallRent: hallRent,
-        catering: catering,
-        decoration: decoration,
-        additionalServices: additionalServices,
-        advancePaid: advancePaid,
-        eventExpenses: eventExpenses,
+        propertyId: propertyId,
+        buildingId: buildingId,
+        packages: packages,
+        onCreated: onCreated,
       ),
     );
   }
@@ -53,134 +39,325 @@ class BanquetQuotationDialog extends StatefulWidget {
 }
 
 class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
-  String _paymentMode = 'UPI / Bank Transfer';
+  static const _eventTypes = ['Wedding', 'Corporate', 'Birthday', 'Anniversary', 'Conference'];
+  static const _statuses = ['Confirmed', 'Quoted', 'Enquiry'];
+  static const _modes = ['Cash', 'UPI', 'Card', 'BankTransfer', 'Online'];
 
-  int get _total => widget.hallRent + widget.catering + widget.decoration + widget.additionalServices;
-  int get _remaining => _total - widget.advancePaid;
-  int get _netMargin => _total - widget.eventExpenses;
+  DateTime _eventDate = DateUtils.dateOnly(DateTime.now().add(const Duration(days: 1)));
+  String _eventType = 'Wedding';
+  String _status = 'Confirmed';
+  String _paymentMode = 'UPI';
+
+  bool _loadingHalls = false;
+  List<BanquetHall> _availableHalls = const [];
+  BanquetHall? _selectedHall;
+  final Set<String> _selectedPkgIds = {};
+
+  final _titleCtrl = TextEditingController();
+  final _clientNameCtrl = TextEditingController();
+  final _clientPhoneCtrl = TextEditingController();
+  final _clientEmailCtrl = TextEditingController();
+  final _guestsCtrl = TextEditingController(text: '100');
+  final _startTimeCtrl = TextEditingController(text: '18:00');
+  final _endTimeCtrl = TextEditingController(text: '23:00');
+  final _hallRentCtrl = TextEditingController(text: '0');
+  final _cateringCtrl = TextEditingController(text: '0');
+  final _decorCtrl = TextEditingController(text: '0');
+  final _addServicesCtrl = TextEditingController(text: '0');
+  final _discountCtrl = TextEditingController(text: '0');
+  final _taxCtrl = TextEditingController(text: '0');
+  final _advanceCtrl = TextEditingController(text: '0');
+  final _notesCtrl = TextEditingController();
+
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_hallRentCtrl, _cateringCtrl, _decorCtrl, _addServicesCtrl, _discountCtrl, _taxCtrl, _advanceCtrl]) {
+      c.addListener(() => setState(() {}));
+    }
+    _loadAvailableHalls();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _titleCtrl, _clientNameCtrl, _clientPhoneCtrl, _clientEmailCtrl, _guestsCtrl,
+      _startTimeCtrl, _endTimeCtrl, _hallRentCtrl, _cateringCtrl, _decorCtrl,
+      _addServicesCtrl, _discountCtrl, _taxCtrl, _advanceCtrl, _notesCtrl,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _fmt(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _loadAvailableHalls() async {
+    setState(() { _loadingHalls = true; _error = null; });
+    try {
+      final list = await BanquetService.fetchAvailableHalls(
+        propertyId: widget.propertyId,
+        eventDate: _fmt(_eventDate),
+        eventType: _eventType,
+        buildingId: widget.buildingId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _availableHalls = list;
+        if (_selectedHall != null && !list.any((h) => h.id == _selectedHall!.id)) {
+          _selectedHall = null;
+        }
+        if (_selectedHall == null && list.isNotEmpty) {
+          _selectHall(list.first);
+        }
+        _loadingHalls = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _loadingHalls = false; _error = BanquetService.extractErrorMessage(e); });
+    }
+  }
+
+  void _selectHall(BanquetHall h) {
+    _selectedHall = h;
+    final p = h.suggestedPricing ?? h.pricingByEventType[_eventType];
+    final guests = int.tryParse(_guestsCtrl.text.trim()) ?? 100;
+    final rent = p?['hall_rent'] ?? h.baseRent;
+    final plate = p?['per_plate'] ?? 0;
+    final decor = p?['decoration_base'] ?? 0;
+    _hallRentCtrl.text = rent.toStringAsFixed(0);
+    if (plate > 0) _cateringCtrl.text = (plate * guests).toStringAsFixed(0);
+    if (decor > 0) _decorCtrl.text = decor.toStringAsFixed(0);
+  }
+
+  void _recalcFromPackages() {
+    final guests = int.tryParse(_guestsCtrl.text.trim()) ?? 100;
+    double add = 0;
+    for (final pkg in widget.packages.where((p) => _selectedPkgIds.contains(p.id))) {
+      add += pkg.unit == 'per_plate' ? pkg.price * guests : pkg.price;
+    }
+    _addServicesCtrl.text = add.toStringAsFixed(0);
+  }
+
+  double _num(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
+
+  double get _totalQuotation =>
+      (_num(_hallRentCtrl) + _num(_cateringCtrl) + _num(_decorCtrl) + _num(_addServicesCtrl) + _num(_taxCtrl) - _num(_discountCtrl))
+          .clamp(0, double.infinity);
+
+  Future<void> _submit() async {
+    if (_selectedHall == null) {
+      setState(() => _error = 'Please select an available hall.');
+      return;
+    }
+    if (_clientNameCtrl.text.trim().isEmpty || _clientPhoneCtrl.text.trim().isEmpty) {
+      setState(() => _error = 'Client Name and Phone are required.');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    try {
+      await BanquetService.createBooking({
+        'property_id': widget.propertyId,
+        if (_selectedHall!.buildingId != null) 'building_id': _selectedHall!.buildingId,
+        'hall_id': _selectedHall!.id,
+        'event_title': _titleCtrl.text.trim().isEmpty ? '${_clientNameCtrl.text.trim()} $_eventType' : _titleCtrl.text.trim(),
+        'event_type': _eventType,
+        'client_name': _clientNameCtrl.text.trim(),
+        'client_phone': _clientPhoneCtrl.text.trim(),
+        if (_clientEmailCtrl.text.trim().isNotEmpty) 'client_email': _clientEmailCtrl.text.trim(),
+        'event_date': _fmt(_eventDate),
+        'start_time': _startTimeCtrl.text.trim(),
+        'end_time': _endTimeCtrl.text.trim(),
+        'expected_guests': int.tryParse(_guestsCtrl.text.trim()) ?? 50,
+        'hall_rent': _num(_hallRentCtrl).toStringAsFixed(2),
+        'catering_amount': _num(_cateringCtrl).toStringAsFixed(2),
+        'decoration_amount': _num(_decorCtrl).toStringAsFixed(2),
+        'additional_services': _num(_addServicesCtrl).toStringAsFixed(2),
+        'discount_amount': _num(_discountCtrl).toStringAsFixed(2),
+        'tax_amount': _num(_taxCtrl).toStringAsFixed(2),
+        'advance_paid': _num(_advanceCtrl).toStringAsFixed(2),
+        'payment_mode': _paymentMode,
+        'packages': _selectedPkgIds.toList(),
+        'notes': _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+        'status': _status,
+      });
+      if (!mounted) return;
+      Navigator.pop(context);
+      widget.onCreated();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _saving = false; _error = BanquetService.extractErrorMessage(e); });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
-    final subBg = isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC);
+    final balance = (_totalQuotation - _num(_advanceCtrl)).clamp(0, double.infinity);
 
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: Container(
-        width: 680,
-        padding: const EdgeInsets.all(22),
+    return AlertDialog(
+      title: const Text('New Event Quotation & Booking'),
+      content: SizedBox(
+        width: 620,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                    child: const Icon(Icons.celebration_rounded, size: 20, color: Color(0xFF7C3AED)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Event Quotation, Invoice & Final Settlement', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-                        Text('${widget.eventName}  •  ${widget.hallName}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                      ],
-                    ),
-                  ),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, size: 20)),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: subBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
-                child: Column(
-                  children: [
-                    _row('Hall Rent', '₹${widget.hallRent}'),
-                    _row('Catering Package', '₹${widget.catering}'),
-                    _row('Decoration Package', '₹${widget.decoration}'),
-                    _row('Additional Services & Equipment', '₹${widget.additionalServices}'),
-                    Divider(height: 18, color: borderColor),
-                    _row('Total Quotation / Final Bill', '₹$_total', bold: true),
-                    _row('Advance Payment Received', '- ₹${widget.advancePaid}', color: const Color(0xFF16A34A)),
-                    _row('Remaining Balance Due', '₹$_remaining', bold: true, color: const Color(0xFF1D4ED8)),
-                    Divider(height: 18, color: borderColor),
-                    _row('Tracked Event Expenses', '₹${widget.eventExpenses}', color: const Color(0xFFD97706)),
-                    _row('Estimated Net Event Margin', '₹$_netMargin', bold: true, color: const Color(0xFF16A34A)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                initialValue: _paymentMode,
-                decoration: InputDecoration(
-                  labelText: 'Settlement Payment Mode',
-                  isDense: true,
-                  filled: true,
-                  fillColor: subBg,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                ),
-                items: const ['UPI / Bank Transfer', 'Credit Card', 'Cash', 'Cheque']
-                    .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 13))))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _paymentMode = v);
-                },
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              if (_error != null)
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5))),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Generated Event Invoice for ${widget.eventName}')));
-                    },
-                    icon: const Icon(Icons.print_rounded, size: 16),
-                    label: const Text('Print Invoice'),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Settled ₹$_remaining via $_paymentMode for ${widget.eventName}')),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _eventDate,
+                        firstDate: DateUtils.dateOnly(DateTime.now()),
+                        lastDate: DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 730)),
                       );
+                      if (picked != null) {
+                        setState(() => _eventDate = DateUtils.dateOnly(picked));
+                        _loadAvailableHalls();
+                      }
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F172A),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    icon: const Icon(Icons.calendar_today_rounded, size: 16),
+                    label: Text('Date: ${_fmt(_eventDate)}'),
+                  ),
+                  SizedBox(
+                    width: 170,
+                    child: DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _eventType,
+                      decoration: const InputDecoration(labelText: 'Event Type', isDense: true, border: OutlineInputBorder()),
+                      items: _eventTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() => _eventType = v);
+                          _loadAvailableHalls();
+                        }
+                      },
                     ),
-                    icon: const Icon(Icons.check_circle_rounded, size: 17),
-                    label: const Text('Final Settlement', style: TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                  SizedBox(
+                    width: 150,
+                    child: DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _status,
+                      decoration: const InputDecoration(labelText: 'Status', isDense: true, border: OutlineInputBorder()),
+                      items: _statuses.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                      onChanged: (v) { if (v != null) setState(() => _status = v); },
+                    ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              if (_loadingHalls)
+                const LinearProgressIndicator(minHeight: 2)
+              else
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _availableHalls.any((h) => h.id == _selectedHall?.id) ? _selectedHall!.id : null,
+                  decoration: InputDecoration(
+                    labelText: _availableHalls.isEmpty ? 'No free halls on ${_fmt(_eventDate)}' : 'Available Hall *',
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: _availableHalls
+                      .map((h) => DropdownMenuItem(
+                            value: h.id,
+                            child: Text('${h.name} (${h.capacity} guests • ₹${(h.suggestedPricing?['hall_rent'] ?? h.baseRent).toStringAsFixed(0)})'),
+                          ))
+                      .toList(),
+                  onChanged: (id) {
+                    final h = _availableHalls.where((x) => x.id == id).firstOrNull;
+                    if (h != null) setState(() => _selectHall(h));
+                  },
+                ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  SizedBox(width: 295, child: TextField(controller: _clientNameCtrl, decoration: const InputDecoration(labelText: 'Client Name *', border: OutlineInputBorder()))),
+                  SizedBox(width: 295, child: TextField(controller: _clientPhoneCtrl, decoration: const InputDecoration(labelText: 'Client Phone *', border: OutlineInputBorder()))),
+                  SizedBox(width: 295, child: TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'Event Title', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _guestsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Guests', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _startTimeCtrl, decoration: const InputDecoration(labelText: 'Start (HH:mm)', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _hallRentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hall Rent (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _cateringCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Catering (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _decorCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Decor (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _addServicesCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Add-ons (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _discountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _taxCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Tax (₹)', border: OutlineInputBorder()))),
+                  SizedBox(width: 142, child: TextField(controller: _advanceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Advance Paid (₹)', border: OutlineInputBorder()))),
+                  SizedBox(
+                    width: 142,
+                    child: DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: _paymentMode,
+                      decoration: const InputDecoration(labelText: 'Mode', border: OutlineInputBorder()),
+                      items: _modes.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+                      onChanged: (v) { if (v != null) setState(() => _paymentMode = v); },
+                    ),
+                  ),
+                ],
+              ),
+              if (widget.packages.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                const Text('Packages & Rentals', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: widget.packages.where((p) => p.isActive).map((p) {
+                    final sel = _selectedPkgIds.contains(p.id);
+                    return FilterChip(
+                      label: Text('${p.name} (₹${p.price.toStringAsFixed(0)}/${p.unit})', style: const TextStyle(fontSize: 11.5)),
+                      selected: sel,
+                      onSelected: (v) {
+                        setState(() {
+                          if (v) {
+                            _selectedPkgIds.add(p.id);
+                          } else {
+                            _selectedPkgIds.remove(p.id);
+                          }
+                          _recalcFromPackages();
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Total Quotation: ₹${_totalQuotation.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text('Balance Due: ₹${balance.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
+                  ],
+                ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _row(String label, String val, {bool bold = false, Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
-          Text(val, style: TextStyle(fontSize: bold ? 14 : 12.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w600, color: color)),
-        ],
-      ),
+      actions: [
+        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        ElevatedButton(
+          onPressed: _saving ? null : _submit,
+          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
+          child: Text(_saving ? 'Saving...' : 'Create Quotation'),
+        ),
+      ],
     );
   }
 }

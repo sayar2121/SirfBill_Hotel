@@ -1,0 +1,264 @@
+class BanquetStats {
+  final int totalHalls;
+  final int upcomingEvents;
+  final double advanceCollected;
+  final double pendingSettlement;
+
+  const BanquetStats({
+    this.totalHalls = 0,
+    this.upcomingEvents = 0,
+    this.advanceCollected = 0,
+    this.pendingSettlement = 0,
+  });
+
+  factory BanquetStats.fromJson(Map<String, dynamic> json) {
+    return BanquetStats(
+      totalHalls: (json['total_halls'] as num?)?.toInt() ?? 0,
+      upcomingEvents: (json['upcoming_events'] as num?)?.toInt() ?? 0,
+      advanceCollected: double.tryParse((json['advance_collected'] ?? '0').toString()) ?? 0,
+      pendingSettlement: double.tryParse((json['pending_settlement'] ?? '0').toString()) ?? 0,
+    );
+  }
+}
+
+class BanquetHall {
+  final String id;
+  final String propertyId;
+  final String? buildingId;
+  final String buildingName;
+  final String name;
+  final String hallType;
+  final int? floorNumber;
+  final int capacity;
+  final double baseRent;
+  final Map<String, Map<String, double>> pricingByEventType;
+  final List<String> amenities;
+  final String description;
+  final bool isActive;
+  final Map<String, double>? suggestedPricing;
+
+  const BanquetHall({
+    required this.id,
+    this.propertyId = '',
+    this.buildingId,
+    this.buildingName = '',
+    required this.name,
+    this.hallType = 'Banquet Hall',
+    this.floorNumber,
+    this.capacity = 100,
+    this.baseRent = 0,
+    this.pricingByEventType = const {},
+    this.amenities = const [],
+    this.description = '',
+    this.isActive = true,
+    this.suggestedPricing,
+  });
+
+  static Map<String, double> _numMap(Map raw) {
+    final out = <String, double>{};
+    raw.forEach((k, v) {
+      final parsed = double.tryParse(v?.toString() ?? '');
+      if (parsed != null) out[k.toString()] = parsed;
+    });
+    return out;
+  }
+
+  factory BanquetHall.fromJson(Map<String, dynamic> json) {
+    final rawPricing = json['pricing_by_event_type'];
+    final pricing = <String, Map<String, double>>{};
+    if (rawPricing is Map) {
+      rawPricing.forEach((k, v) {
+        if (v is Map) pricing[k.toString()] = _numMap(v);
+      });
+    }
+    final rawSuggested = json['suggested_pricing'];
+    final suggested = rawSuggested is Map ? _numMap(rawSuggested) : null;
+    final rawAm = json['amenities'];
+    return BanquetHall(
+      id: json['id']?.toString() ?? '',
+      propertyId: json['property_id']?.toString() ?? '',
+      buildingId: json['building_id']?.toString(),
+      buildingName: (json['building_name'] ?? '').toString(),
+      name: (json['name'] ?? 'Hall').toString(),
+      hallType: (json['hall_type'] ?? 'Banquet Hall').toString(),
+      floorNumber: (json['floor_number'] as num?)?.toInt(),
+      capacity: (json['capacity'] as num?)?.toInt() ?? 100,
+      baseRent: double.tryParse((json['base_rent'] ?? '0').toString()) ?? 0,
+      pricingByEventType: pricing,
+      amenities: rawAm is List ? rawAm.map((e) => e.toString()).toList() : const [],
+      description: (json['description'] ?? '').toString(),
+      isActive: json['is_active'] != false,
+      suggestedPricing: suggested,
+    );
+  }
+}
+
+class BanquetPackage {
+  final String id;
+  final String propertyId;
+  final String? buildingId;
+  final String name;
+  final String category;
+  final String? eventType;
+  final double price;
+  final String unit;
+  final String description;
+  final bool isActive;
+
+  const BanquetPackage({
+    required this.id,
+    this.propertyId = '',
+    this.buildingId,
+    required this.name,
+    this.category = 'Catering',
+    this.eventType,
+    this.price = 0,
+    this.unit = 'flat',
+    this.description = '',
+    this.isActive = true,
+  });
+
+  factory BanquetPackage.fromJson(Map<String, dynamic> json) {
+    return BanquetPackage(
+      id: json['id']?.toString() ?? '',
+      propertyId: json['property_id']?.toString() ?? '',
+      buildingId: json['building_id']?.toString(),
+      name: (json['name'] ?? 'Package').toString(),
+      category: (json['category'] ?? 'Catering').toString(),
+      eventType: json['event_type']?.toString(),
+      price: double.tryParse((json['price'] ?? '0').toString()) ?? 0,
+      unit: (json['unit'] ?? 'flat').toString(),
+      description: (json['description'] ?? '').toString(),
+      isActive: json['is_active'] != false,
+    );
+  }
+}
+
+class BanquetPayment {
+  final String id;
+  final double amount;
+  final String mode;
+  final String referenceNo;
+  final String createdAt;
+
+  const BanquetPayment({
+    required this.id,
+    required this.amount,
+    this.mode = 'Cash',
+    this.referenceNo = '',
+    this.createdAt = '',
+  });
+
+  factory BanquetPayment.fromJson(Map<String, dynamic> json) {
+    return BanquetPayment(
+      id: json['id']?.toString() ?? '',
+      amount: double.tryParse((json['amount'] ?? '0').toString()) ?? 0,
+      mode: (json['mode'] ?? 'Cash').toString(),
+      referenceNo: (json['reference_no'] ?? '').toString(),
+      createdAt: (json['created_at'] ?? '').toString(),
+    );
+  }
+}
+
+class BanquetBooking {
+  final String id;
+  final String propertyId;
+  final String? buildingId;
+  final String buildingName;
+  final String hallId;
+  final String hallName;
+  final String bookingCode;
+  final String eventTitle;
+  final String eventType;
+  final String clientName;
+  final String clientPhone;
+  final String clientEmail;
+  final String eventDate;
+  final String startTime;
+  final String endTime;
+  final int expectedGuests;
+  final double hallRent;
+  final double cateringAmount;
+  final double decorationAmount;
+  final double additionalServices;
+  final double discountAmount;
+  final double taxAmount;
+  final double totalQuotation;
+  final double advancePaid;
+  final double balanceDue;
+  final String paymentStatus;
+  final String status;
+  final String notes;
+  final List<BanquetPayment> payments;
+
+  const BanquetBooking({
+    required this.id,
+    this.propertyId = '',
+    this.buildingId,
+    this.buildingName = '',
+    this.hallId = '',
+    this.hallName = '',
+    this.bookingCode = '',
+    this.eventTitle = '',
+    this.eventType = 'Wedding',
+    this.clientName = '',
+    this.clientPhone = '',
+    this.clientEmail = '',
+    this.eventDate = '',
+    this.startTime = '',
+    this.endTime = '',
+    this.expectedGuests = 50,
+    this.hallRent = 0,
+    this.cateringAmount = 0,
+    this.decorationAmount = 0,
+    this.additionalServices = 0,
+    this.discountAmount = 0,
+    this.taxAmount = 0,
+    this.totalQuotation = 0,
+    this.advancePaid = 0,
+    this.balanceDue = 0,
+    this.paymentStatus = 'Pending',
+    this.status = 'Quoted',
+    this.notes = '',
+    this.payments = const [],
+  });
+
+  factory BanquetBooking.fromJson(Map<String, dynamic> json) {
+    final rawPay = json['payments'];
+    final pays = rawPay is List
+        ? rawPay.whereType<Map<String, dynamic>>().map(BanquetPayment.fromJson).toList()
+        : const <BanquetPayment>[];
+    double d(String k) => double.tryParse((json[k] ?? '0').toString()) ?? 0;
+    return BanquetBooking(
+      id: json['id']?.toString() ?? '',
+      propertyId: json['property_id']?.toString() ?? '',
+      buildingId: json['building_id']?.toString(),
+      buildingName: (json['building_name'] ?? '').toString(),
+      hallId: json['hall_id']?.toString() ?? '',
+      hallName: (json['hall_name'] ?? '').toString(),
+      bookingCode: (json['booking_code'] ?? '').toString(),
+      eventTitle: (json['event_title'] ?? '').toString(),
+      eventType: (json['event_type'] ?? 'Wedding').toString(),
+      clientName: (json['client_name'] ?? '').toString(),
+      clientPhone: (json['client_phone'] ?? '').toString(),
+      clientEmail: (json['client_email'] ?? '').toString(),
+      eventDate: (json['event_date'] ?? '').toString().split('T').first,
+      startTime: (json['start_time'] ?? '').toString(),
+      endTime: (json['end_time'] ?? '').toString(),
+      expectedGuests: (json['expected_guests'] as num?)?.toInt() ?? 50,
+      hallRent: d('hall_rent'),
+      cateringAmount: d('catering_amount'),
+      decorationAmount: d('decoration_amount'),
+      additionalServices: d('additional_services'),
+      discountAmount: d('discount_amount'),
+      taxAmount: d('tax_amount'),
+      totalQuotation: d('total_quotation'),
+      advancePaid: d('advance_paid'),
+      balanceDue: d('balance_due'),
+      paymentStatus: (json['payment_status'] ?? 'Pending').toString(),
+      status: (json['status'] ?? 'Quoted').toString(),
+      notes: (json['notes'] ?? '').toString(),
+      payments: pays,
+    );
+  }
+}

@@ -1,0 +1,173 @@
+import 'package:dio/dio.dart';
+import '../../../config/api_client.dart';
+import '../../admin/services/hotel_building_service.dart';
+import '../models/banquet_models.dart';
+
+class BanquetService {
+  static final Dio _dio = ApiClient().dio;
+
+  static Future<BanquetStats> fetchStats({required String propertyId, String? buildingId}) async {
+    final res = await _dio.get(
+      '/api/hotel/banquets/stats',
+      queryParameters: {
+        'property_id': propertyId.trim(),
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+      },
+    );
+    if (res.data is Map<String, dynamic>) {
+      return BanquetStats.fromJson(res.data as Map<String, dynamic>);
+    }
+    return const BanquetStats();
+  }
+
+  static Future<List<BanquetHall>> fetchHalls({
+    required String propertyId,
+    String? buildingId,
+    bool? isActive,
+  }) async {
+    final res = await _dio.get(
+      '/api/hotel/banquets/halls',
+      queryParameters: {
+        'property_id': propertyId.trim(),
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+        if (isActive != null) 'is_active': isActive,
+      },
+    );
+    if (res.data is List) {
+      return (res.data as List).whereType<Map<String, dynamic>>().map(BanquetHall.fromJson).toList();
+    }
+    return const [];
+  }
+
+  static Future<List<BanquetHall>> fetchAvailableHalls({
+    required String propertyId,
+    required String eventDate,
+    required String eventType,
+    String? buildingId,
+  }) async {
+    final res = await _dio.get(
+      '/api/hotel/banquets/halls/available',
+      queryParameters: {
+        'property_id': propertyId.trim(),
+        'event_date': eventDate,
+        'event_type': eventType,
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+      },
+    );
+    if (res.data is List) {
+      return (res.data as List).whereType<Map<String, dynamic>>().map(BanquetHall.fromJson).toList();
+    }
+    return const [];
+  }
+
+  static Future<BanquetHall> createHall(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/banquets/halls', data: payload);
+    return BanquetHall.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<BanquetHall> updateHall(String hallId, Map<String, dynamic> payload) async {
+    final res = await _dio.patch('/api/hotel/banquets/halls/$hallId', data: payload);
+    return BanquetHall.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<void> deleteHall(String hallId) async {
+    await _dio.delete('/api/hotel/banquets/halls/$hallId');
+  }
+
+  static Future<List<BanquetPackage>> fetchPackages({
+    required String propertyId,
+    String? category,
+    String? eventType,
+    bool? isActive,
+  }) async {
+    final res = await _dio.get(
+      '/api/hotel/banquets/packages',
+      queryParameters: {
+        'property_id': propertyId.trim(),
+        if (category != null && category.isNotEmpty) 'category': category,
+        if (eventType != null && eventType.isNotEmpty) 'event_type': eventType,
+        if (isActive != null) 'is_active': isActive,
+      },
+    );
+    if (res.data is List) {
+      return (res.data as List).whereType<Map<String, dynamic>>().map(BanquetPackage.fromJson).toList();
+    }
+    return const [];
+  }
+
+  static Future<BanquetPackage> createPackage(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/banquets/packages', data: payload);
+    return BanquetPackage.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<BanquetPackage> updatePackage(String id, Map<String, dynamic> payload) async {
+    final res = await _dio.patch('/api/hotel/banquets/packages/$id', data: payload);
+    return BanquetPackage.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<void> deletePackage(String id) async {
+    await _dio.delete('/api/hotel/banquets/packages/$id');
+  }
+
+  static Future<({int total, List<BanquetBooking> bookings})> fetchBookings({
+    required String propertyId,
+    String? buildingId,
+    String? hallId,
+    String? eventType,
+    String? status,
+    String? q,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final res = await _dio.get(
+      '/api/hotel/banquets/bookings',
+      queryParameters: {
+        'property_id': propertyId.trim(),
+        'limit': limit,
+        'offset': offset,
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+        if (hallId != null && hallId.isNotEmpty) 'hall_id': hallId,
+        if (eventType != null && eventType.isNotEmpty && eventType != 'All') 'event_type': eventType,
+        if (status != null && status.isNotEmpty && status != 'All') 'status': status,
+        if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+      },
+    );
+    final data = res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : const {};
+    final raw = data['bookings'];
+    return (
+      total: (data['total'] as num?)?.toInt() ?? 0,
+      bookings: raw is List ? raw.whereType<Map<String, dynamic>>().map(BanquetBooking.fromJson).toList() : <BanquetBooking>[],
+    );
+  }
+
+  static Future<BanquetBooking> fetchBookingDetail(String id) async {
+    final res = await _dio.get('/api/hotel/banquets/bookings/$id');
+    return BanquetBooking.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<BanquetBooking> createBooking(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/banquets/bookings', data: payload);
+    return BanquetBooking.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<BanquetBooking> updateBooking(String id, Map<String, dynamic> payload) async {
+    final res = await _dio.patch('/api/hotel/banquets/bookings/$id', data: payload);
+    return BanquetBooking.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<BanquetBooking> collectPayment(String id, Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/banquets/bookings/$id/collect-payment', data: payload);
+    return BanquetBooking.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<BanquetBooking> cancelBooking(String id) async {
+    final res = await _dio.patch('/api/hotel/banquets/bookings/$id/cancel');
+    return BanquetBooking.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<void> deleteBooking(String id) async {
+    await _dio.delete('/api/hotel/banquets/bookings/$id');
+  }
+
+  static String extractErrorMessage(Object e) => HotelBuildingService.extractErrorMessage(e);
+}

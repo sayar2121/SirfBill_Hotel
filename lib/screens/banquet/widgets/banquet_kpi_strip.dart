@@ -1,18 +1,25 @@
 import 'package:material_ui/material_ui.dart';
+import '../models/banquet_models.dart';
 
 class BanquetKpiStrip extends StatelessWidget {
+  final BanquetStats stats;
   final Color cardBg;
   final bool isDark;
 
-  const BanquetKpiStrip({super.key, required this.cardBg, required this.isDark});
+  const BanquetKpiStrip({
+    super.key,
+    required this.stats,
+    required this.cardBg,
+    required this.isDark,
+  });
 
   @override
   Widget build(BuildContext context) {
-    const kpis = [
-      ('Halls & Conf. Rooms', '5', Icons.meeting_room_rounded, Color(0xFF1D4ED8)),
-      ('Upcoming Events', '12', Icons.event_available_rounded, Color(0xFF7C3AED)),
-      ('Advance Collected', '₹2,40,000', Icons.savings_rounded, Color(0xFF16A34A)),
-      ('Pending Settlement', '₹1,85,000', Icons.receipt_long_rounded, Color(0xFFD97706)),
+    final kpis = [
+      ('Halls & Conf. Rooms', '${stats.totalHalls}', Icons.meeting_room_rounded, const Color(0xFF1D4ED8)),
+      ('Upcoming Events', '${stats.upcomingEvents}', Icons.event_available_rounded, const Color(0xFF7C3AED)),
+      ('Advance Collected', '₹${stats.advanceCollected.toStringAsFixed(0)}', Icons.savings_rounded, const Color(0xFF16A34A)),
+      ('Pending Settlement', '₹${stats.pendingSettlement.toStringAsFixed(0)}', Icons.receipt_long_rounded, const Color(0xFFD97706)),
     ];
 
     return LayoutBuilder(
@@ -39,21 +46,11 @@ class BanquetKpiStrip extends StatelessWidget {
                         ),
                   boxShadow: isDark
                       ? null
-                      : [
-                          BoxShadow(
-                            color: k.$4.withValues(alpha: 0.08),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                      : [BoxShadow(color: k.$4.withValues(alpha: 0.08), blurRadius: 14, offset: const Offset(0, 4))],
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 19,
-                      backgroundColor: k.$4.withValues(alpha: 0.12),
-                      child: Icon(k.$3, color: k.$4, size: 19),
-                    ),
+                    CircleAvatar(radius: 19, backgroundColor: k.$4.withValues(alpha: 0.12), child: Icon(k.$3, color: k.$4, size: 19)),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
