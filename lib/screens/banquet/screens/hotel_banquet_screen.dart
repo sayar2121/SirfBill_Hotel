@@ -225,7 +225,10 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
   Widget _buildEventsView(Color cardBg, Color borderColor, Color subBg, bool isDark) {
     final visibleBookings = _selectedCalendarDate == null
         ? _bookings
-        : _bookings.where((b) => b.eventDate == _selectedCalendarDate).toList();
+        : _bookings.where((b) {
+            final end = b.eventEndDate.isNotEmpty ? b.eventEndDate : b.eventDate;
+            return b.eventDate.compareTo(_selectedCalendarDate!) <= 0 && end.compareTo(_selectedCalendarDate!) >= 0;
+          }).toList();
 
     final listSection = Container(
       width: double.infinity,
@@ -345,7 +348,7 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
               Text('Client: ${b.clientName} (${b.clientPhone})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
               Text('Type: ${b.eventType}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
               Text('Hall: ${b.hallName}${b.buildingName.isNotEmpty ? ' (${b.buildingName})' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-              Text('Date: ${b.eventDate}$timeRange • ${b.expectedGuests} guests', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8))),
+              Text('Date: ${b.eventDate}${b.daysCount > 1 ? ' → ${b.eventEndDate} (${b.daysCount}D)' : ''}$timeRange • ${b.expectedGuests} guests', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8))),
             ],
           ),
           const SizedBox(height: 8),
@@ -359,14 +362,29 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
                 'Total: ₹${b.totalQuotation.toStringAsFixed(0)}  •  Paid: ₹${b.advancePaid.toStringAsFixed(0)}  •  Due: ₹${b.balanceDue.toStringAsFixed(0)} (${b.paymentStatus})',
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
               ),
-              ElevatedButton.icon(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, onMutated: _loadAll),
-                ),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
-                icon: const Icon(Icons.receipt_long_rounded, size: 15),
-                label: const Text('Quotation / Settle', style: TextStyle(fontSize: 12)),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (b.status != 'Cancelled')
+                    OutlinedButton.icon(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, initialEditing: true, onMutated: _loadAll),
+                      ),
+                      icon: const Icon(Icons.edit_outlined, size: 15),
+                      label: const Text('Edit', style: TextStyle(fontSize: 12)),
+                    ),
+                  ElevatedButton.icon(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, onMutated: _loadAll),
+                    ),
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
+                    icon: const Icon(Icons.receipt_long_rounded, size: 15),
+                    label: const Text('Quotation / Settle', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
               ),
             ],
           ),

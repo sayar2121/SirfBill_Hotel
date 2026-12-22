@@ -8,12 +8,14 @@ import '../services/banquet_service.dart';
 class BanquetSettlementDialog extends StatefulWidget {
   final String bookingId;
   final String? initialReceiptUrl;
+  final bool initialEditing;
   final VoidCallback onMutated;
 
   const BanquetSettlementDialog({
     super.key,
     required this.bookingId,
     this.initialReceiptUrl,
+    this.initialEditing = false,
     required this.onMutated,
   });
 
@@ -22,9 +24,12 @@ class BanquetSettlementDialog extends StatefulWidget {
 }
 
 class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
+  static const _eventTypes = ['Wedding', 'Corporate', 'Birthday', 'Anniversary', 'Conference'];
+  static const _statuses = ['Enquiry', 'Quoted', 'Confirmed', 'Completed'];
+
   bool _loading = true;
   bool _busy = false;
-  bool _editing = false;
+  late bool _editing;
   bool _showUploadDocs = false;
   String? _error;
   BanquetBooking? _booking;
@@ -36,33 +41,41 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
   bool _settleComplete = true;
   final List<PendingGuestDoc> _extraDocs = [];
 
-  late TextEditingController _rentCtrl;
-  late TextEditingController _cateringCtrl;
-  late TextEditingController _decorCtrl;
-  late TextEditingController _discountPctCtrl;
-  late TextEditingController _discountAmtCtrl;
-  late TextEditingController _notesCtrl;
+  final _titleCtrl = TextEditingController();
+  final _clientNameCtrl = TextEditingController();
+  final _clientPhoneCtrl = TextEditingController();
+  final _guestsCtrl = TextEditingController();
+  final _rentCtrl = TextEditingController();
+  final _cateringCtrl = TextEditingController();
+  final _decorCtrl = TextEditingController();
+  final _discountPctCtrl = TextEditingController();
+  final _discountAmtCtrl = TextEditingController();
+  final _notesCtrl = TextEditingController();
+  String _editEventType = 'Wedding';
+  String _editStatus = 'Confirmed';
+  DateTime _editStartDate = DateUtils.dateOnly(DateTime.now());
+  DateTime _editEndDate = DateUtils.dateOnly(DateTime.now());
 
   @override
   void initState() {
     super.initState();
+    _editing = widget.initialEditing;
     _receiptUrl = widget.initialReceiptUrl;
-    _rentCtrl = TextEditingController();
-    _cateringCtrl = TextEditingController();
-    _decorCtrl = TextEditingController();
-    _discountPctCtrl = TextEditingController();
-    _discountAmtCtrl = TextEditingController();
-    _notesCtrl = TextEditingController();
     _load();
   }
 
   @override
   void dispose() {
-    for (final c in [_payAmtCtrl, _payRefCtrl, _rentCtrl, _cateringCtrl, _decorCtrl, _discountPctCtrl, _discountAmtCtrl, _notesCtrl]) {
+    for (final c in [
+      _payAmtCtrl, _payRefCtrl, _titleCtrl, _clientNameCtrl, _clientPhoneCtrl,
+      _guestsCtrl, _rentCtrl, _cateringCtrl, _decorCtrl, _discountPctCtrl, _discountAmtCtrl, _notesCtrl,
+    ]) {
       c.dispose();
     }
     super.dispose();
   }
+
+  String _fmt(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -79,12 +92,21 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
 
   void _syncCtrls(BanquetBooking b) {
     _payAmtCtrl.text = b.balanceDue > 0 ? b.balanceDue.toStringAsFixed(0) : '';
+    _titleCtrl.text = b.eventTitle;
+    _clientNameCtrl.text = b.clientName;
+    _clientPhoneCtrl.text = b.clientPhone;
+    _guestsCtrl.text = '${b.expectedGuests}';
     _rentCtrl.text = b.hallRent.toStringAsFixed(0);
     _cateringCtrl.text = b.cateringAmount.toStringAsFixed(0);
     _decorCtrl.text = b.decorationAmount.toStringAsFixed(0);
     _discountPctCtrl.text = b.discountPercentage.toStringAsFixed(0);
     _discountAmtCtrl.text = b.discountAmount.toStringAsFixed(0);
     _notesCtrl.text = b.notes;
+    _editEventType = _eventTypes.contains(b.eventType) ? b.eventType : 'Wedding';
+    _editStatus = _statuses.contains(b.status) ? b.status : 'Confirmed';
+    _editStartDate = DateUtils.dateOnly(DateTime.tryParse(b.eventDate) ?? DateTime.now());
+    _editEndDate = DateUtils.dateOnly(DateTime.tryParse(b.eventEndDate) ?? _editStartDate);
+    if (_editEndDate.isBefore(_editStartDate)) _editEndDate = _editStartDate;
     if (b.receiptUrl != null && b.receiptUrl!.isNotEmpty) _receiptUrl = b.receiptUrl;
   }
 
@@ -134,6 +156,14 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
     setState(() { _busy = true; _error = null; });
     try {
       final updated = await BanquetService.updateBooking(widget.bookingId, {
+        'event_title': _titleCtrl.text.trim(),
+        'client_name': _clientNameCtrl.text.trim(),
+        'client_phone': _clientPhoneCtrl.text.trim(),
+        'event_type': _editEventType,
+        'status': _editStatus,
+        'event_date': _fmt(_editStartDate),
+        'event_end_date': _fmt(_editEndDate),
+        'expected_guests': int.tryParse(_guestsCtrl.text.trim()) ?? 50,
         'hall_rent': _rentCtrl.text.trim(),
         'catering_amount': _cateringCtrl.text.trim(),
         'decoration_amount': _decorCtrl.text.trim(),
@@ -190,9 +220,19 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
     return AlertDialog(
-      title: Text(b != null ? '${b.bookingCode} • ${b.eventTitle}' : 'Event Quotation & Settlement'),
+      title: Row(
+        children: [
+          Expanded(child: Text(b != null ? '${b.bookingCode} • ${b.eventTitle}' : 'Event Quotation & Settlement')),
+          if (b != null && b.status != 'Cancelled')
+            IconButton(
+              tooltip: _editing ? 'Close Edit' : 'Edit Booking',
+              onPressed: _busy ? null : () => setState(() => _editing = !_editing),
+              icon: Icon(_editing ? Icons.edit_off_outlined : Icons.edit_outlined, color: const Color(0xFF1D4ED8)),
+            ),
+        ],
+      ),
       content: SizedBox(
-        width: 580,
+        width: 590,
         child: _loading
             ? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
             : SingleChildScrollView(
@@ -204,7 +244,7 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
                       Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5))),
                     if (b != null) ...[
                       _kv('Client', '${b.clientName} (${b.clientPhone})'),
-                      _kv('Hall & Date', '${b.hallName} • ${b.eventDate} (${b.expectedGuests} guests)'),
+                      _kv('Hall & Date', '${b.hallName} • ${b.eventDate}${b.daysCount > 1 ? ' → ${b.eventEndDate} (${b.daysCount}D)' : ''} (${b.expectedGuests} guests)'),
                       _kv('Status', '${b.status} • Payment: ${b.paymentStatus}'),
                       const Divider(height: 18),
                       if (_editing) ...[
@@ -212,11 +252,51 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            SizedBox(width: 125, child: TextField(controller: _rentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hall Rent', isDense: true, border: OutlineInputBorder()))),
-                            SizedBox(width: 125, child: TextField(controller: _cateringCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Catering', isDense: true, border: OutlineInputBorder()))),
-                            SizedBox(width: 125, child: TextField(controller: _decorCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Decor', isDense: true, border: OutlineInputBorder()))),
-                            SizedBox(width: 125, child: TextField(controller: _discountPctCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Disc %', isDense: true, border: OutlineInputBorder()))),
-                            SizedBox(width: 125, child: TextField(controller: _discountAmtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Disc Amt (₹)', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 275, child: TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'Event Title', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 145, child: TextField(controller: _clientNameCtrl, decoration: const InputDecoration(labelText: 'Client Name', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 140, child: TextField(controller: _clientPhoneCtrl, decoration: const InputDecoration(labelText: 'Client Phone', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(
+                              width: 145,
+                              child: DropdownButtonFormField<String>(
+                                isExpanded: true,
+                                initialValue: _editEventType,
+                                decoration: const InputDecoration(labelText: 'Event Type', isDense: true, border: OutlineInputBorder()),
+                                items: _eventTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                                onChanged: (v) { if (v != null) setState(() => _editEventType = v); },
+                              ),
+                            ),
+                            SizedBox(
+                              width: 140,
+                              child: DropdownButtonFormField<String>(
+                                isExpanded: true,
+                                initialValue: _editStatus,
+                                decoration: const InputDecoration(labelText: 'Status', isDense: true, border: OutlineInputBorder()),
+                                items: _statuses.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                                onChanged: (v) { if (v != null) setState(() => _editStatus = v); },
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                final p = await showDatePicker(context: context, initialDate: _editStartDate, firstDate: DateTime(2024), lastDate: DateTime.now().add(const Duration(days: 730)));
+                                if (p != null) setState(() { _editStartDate = DateUtils.dateOnly(p); if (_editEndDate.isBefore(_editStartDate)) _editEndDate = _editStartDate; });
+                              },
+                              icon: const Icon(Icons.calendar_today_rounded, size: 15),
+                              label: Text('Start: ${_fmt(_editStartDate)}'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                final p = await showDatePicker(context: context, initialDate: _editEndDate.isBefore(_editStartDate) ? _editStartDate : _editEndDate, firstDate: _editStartDate, lastDate: _editStartDate.add(const Duration(days: 365)));
+                                if (p != null) setState(() => _editEndDate = DateUtils.dateOnly(p));
+                              },
+                              icon: const Icon(Icons.event_rounded, size: 15),
+                              label: Text('End: ${_fmt(_editEndDate)}'),
+                            ),
+                            SizedBox(width: 95, child: TextField(controller: _guestsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Guests', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 120, child: TextField(controller: _rentCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hall Rent', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 120, child: TextField(controller: _cateringCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Catering', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 120, child: TextField(controller: _decorCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Decor', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 110, child: TextField(controller: _discountPctCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Disc %', isDense: true, border: OutlineInputBorder()))),
+                            SizedBox(width: 120, child: TextField(controller: _discountAmtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Disc Amt (₹)', isDense: true, border: OutlineInputBorder()))),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -226,7 +306,7 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             TextButton(onPressed: () => setState(() => _editing = false), child: const Text('Cancel')),
-                            ElevatedButton(onPressed: _busy ? null : _saveEdit, child: const Text('Save Quotation')),
+                            ElevatedButton(onPressed: _busy ? null : _saveEdit, child: const Text('Save Changes')),
                           ],
                         ),
                       ] else ...[
@@ -335,8 +415,6 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
             icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
             label: const Text('PDF Receipt'),
           ),
-        if (b != null && b.status != 'Completed' && b.status != 'Cancelled')
-          TextButton(onPressed: _busy ? null : () => setState(() => _editing = !_editing), child: Text(_editing ? 'Close Edit' : 'Edit Quote')),
         if (b != null && b.status != 'Completed' && b.status != 'Cancelled')
           TextButton(onPressed: _busy ? null : () => _runAction(() => BanquetService.cancelBooking(b.id)), style: TextButton.styleFrom(foregroundColor: const Color(0xFFD97706)), child: const Text('Cancel Event')),
         if (b != null && b.status != 'Completed')

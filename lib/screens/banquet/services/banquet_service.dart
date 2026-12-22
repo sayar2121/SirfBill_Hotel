@@ -45,6 +45,7 @@ class BanquetService {
   static Future<List<BanquetHall>> fetchAvailableHalls({
     required String propertyId,
     required String eventDate,
+    String? eventEndDate,
     required String eventType,
     String? buildingId,
   }) async {
@@ -53,6 +54,7 @@ class BanquetService {
       queryParameters: {
         'property_id': propertyId.trim(),
         'event_date': eventDate,
+        if (eventEndDate != null && eventEndDate.isNotEmpty) 'event_end_date': eventEndDate,
         'event_type': eventType,
         if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
       },

@@ -51,7 +51,18 @@ class _BanquetBookingCalendarState extends State<BanquetBookingCalendar> {
     final byDate = <String, List<BanquetBooking>>{};
     for (final b in widget.bookings) {
       if (b.status.toLowerCase() == 'cancelled') continue;
-      byDate.putIfAbsent(b.eventDate, () => []).add(b);
+      final s = DateTime.tryParse(b.eventDate);
+      final e = DateTime.tryParse(b.eventEndDate.isNotEmpty ? b.eventEndDate : b.eventDate);
+      if (s == null || e == null) {
+        byDate.putIfAbsent(b.eventDate, () => []).add(b);
+      } else {
+        var cur = DateUtils.dateOnly(s);
+        final end = DateUtils.dateOnly(e);
+        while (!cur.isAfter(end)) {
+          byDate.putIfAbsent(_fmt(cur), () => []).add(b);
+          cur = cur.add(const Duration(days: 1));
+        }
+      }
     }
     final selectedEvents = widget.selectedDate != null ? (byDate[widget.selectedDate!] ?? const <BanquetBooking>[]) : const <BanquetBooking>[];
 

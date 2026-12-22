@@ -24,17 +24,11 @@ class BanquetQuotationDialog extends StatefulWidget {
     String? buildingId,
     required List<BanquetPackage> packages,
     required VoidCallback onCreated,
-  }) {
-    return showDialog<void>(
-      context: context,
-      builder: (_) => BanquetQuotationDialog(
-        propertyId: propertyId,
-        buildingId: buildingId,
-        packages: packages,
-        onCreated: onCreated,
-      ),
-    );
-  }
+  }) =>
+      showDialog<void>(
+        context: context,
+        builder: (_) => BanquetQuotationDialog(propertyId: propertyId, buildingId: buildingId, packages: packages, onCreated: onCreated),
+      );
 
   @override
   State<BanquetQuotationDialog> createState() => _BanquetQuotationDialogState();
@@ -46,6 +40,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
   static const _modes = ['Cash', 'UPI', 'Card', 'BankTransfer', 'Online'];
 
   DateTime _eventDate = DateUtils.dateOnly(DateTime.now().add(const Duration(days: 1)));
+  late DateTime _eventEndDate = _eventDate;
   String _eventType = 'Wedding';
   String _status = 'Confirmed';
   String _paymentMode = 'UPI';
@@ -110,6 +105,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
   }
 
   String _fmt(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  int get _daysCount => (_eventEndDate.difference(_eventDate).inDays + 1).clamp(1, 365);
   double _num(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
 
   double get _subtotal => _num(_hallRentCtrl) + _num(_cateringCtrl) + _num(_decorCtrl) + _num(_addServicesCtrl);
@@ -129,6 +125,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
       final list = await BanquetService.fetchAvailableHalls(
         propertyId: widget.propertyId,
         eventDate: _fmt(_eventDate),
+        eventEndDate: _fmt(_eventEndDate),
         eventType: _eventType,
         buildingId: widget.buildingId,
       );
@@ -157,7 +154,8 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
     _selectedHall = h;
     final p = h.suggestedPricing ?? h.pricingByEventType[_eventType];
     final guests = int.tryParse(_guestsCtrl.text.trim()) ?? 100;
-    _hallRentCtrl.text = (p?['hall_rent'] ?? h.baseRent).toStringAsFixed(0);
+    final perDayRent = p?['hall_rent'] ?? h.baseRent;
+    _hallRentCtrl.text = (perDayRent * _daysCount).toStringAsFixed(0);
     final plate = p?['per_plate'] ?? 0;
     _cateringCtrl.text = (plate * guests).toStringAsFixed(0);
     final decor = p?['decoration_base'] ?? 0;
@@ -168,7 +166,13 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
     final guests = int.tryParse(_guestsCtrl.text.trim()) ?? 100;
     double add = 0;
     for (final pkg in widget.packages.where((p) => _selectedPkgIds.contains(p.id))) {
-      add += pkg.unit == 'per_plate' ? pkg.price * guests : pkg.price;
+      if (pkg.unit == 'per_plate') {
+        add += pkg.price * guests;
+      } else if (pkg.unit == 'per_day') {
+        add += pkg.price * _daysCount;
+      } else {
+        add += pkg.price;
+      }
     }
     _addServicesCtrl.text = add.toStringAsFixed(0);
   }
@@ -194,6 +198,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
         'client_phone': _clientPhoneCtrl.text.trim(),
         if (_clientEmailCtrl.text.trim().isNotEmpty) 'client_email': _clientEmailCtrl.text.trim(),
         'event_date': _fmt(_eventDate),
+        'event_end_date': _fmt(_eventEndDate),
         'start_time': _startTimeCtrl.text.trim(),
         'end_time': _endTimeCtrl.text.trim(),
         'expected_guests': int.tryParse(_guestsCtrl.text.trim()) ?? 50,
@@ -282,12 +287,38 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
                         lastDate: DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 730)),
                       );
                       if (picked != null) {
-                        setState(() => _eventDate = DateUtils.dateOnly(picked));
+                        setState(() {
+                          _eventDate = DateUtils.dateOnly(picked);
+                          if (_eventEndDate.isBefore(_eventDate)) _eventEndDate = _eventDate;
+                        });
+                        _recalcFromPackages();
                         _loadAvailableHalls();
                       }
                     },
                     icon: const Icon(Icons.calendar_today_rounded, size: 16),
-                    label: Text('Date: ${_fmt(_eventDate)}'),
+                    label: Text('Start: ${_fmt(_eventDate)}'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _eventEndDate.isBefore(_eventDate) ? _eventDate : _eventEndDate,
+                        firstDate: _eventDate,
+                        lastDate: _eventDate.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        setState(() => _eventEndDate = DateUtils.dateOnly(picked));
+                        _recalcFromPackages();
+                        _loadAvailableHalls();
+                      }
+                    },
+                    icon: const Icon(Icons.event_rounded, size: 16),
+                    label: Text('End: ${_fmt(_eventEndDate)}'),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                    child: Text('$_daysCount Day(s)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
                   ),
                   SizedBox(
                     width: 170,
@@ -418,7 +449,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
                   children: [
                     const Text('Detailed Pricing Breakdown', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                     const SizedBox(height: 8),
-                    _priceRow('Hall Rent (${_selectedHall?.name ?? 'Hall'})', _num(_hallRentCtrl)),
+                    _priceRow('Hall Rent (${_selectedHall?.name ?? 'Hall'} • $_daysCount day(s))', _num(_hallRentCtrl)),
                     if (_num(_cateringCtrl) > 0) _priceRow('Catering (${_guestsCtrl.text} guests)', _num(_cateringCtrl)),
                     if (_num(_decorCtrl) > 0) _priceRow('Decoration', _num(_decorCtrl)),
                     if (_num(_addServicesCtrl) > 0) _priceRow('Packages & Add-ons (${_selectedPkgIds.length})', _num(_addServicesCtrl)),

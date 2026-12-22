@@ -220,6 +220,8 @@ class BanquetBooking {
   final String clientPhone;
   final String clientEmail;
   final String eventDate;
+  final String eventEndDate;
+  final int daysCount;
   final String startTime;
   final String endTime;
   final int expectedGuests;
@@ -254,6 +256,8 @@ class BanquetBooking {
     this.clientPhone = '',
     this.clientEmail = '',
     this.eventDate = '',
+    this.eventEndDate = '',
+    this.daysCount = 1,
     this.startTime = '',
     this.endTime = '',
     this.expectedGuests = 50,
@@ -307,6 +311,8 @@ class BanquetBooking {
       clientPhone: (json['client_phone'] ?? '').toString(),
       clientEmail: (json['client_email'] ?? '').toString(),
       eventDate: (json['event_date'] ?? '').toString().split('T').first,
+      eventEndDate: (json['event_end_date'] ?? json['event_date'] ?? '').toString().split('T').first,
+      daysCount: (json['days_count'] as num?)?.toInt() ?? 1,
       startTime: (json['start_time'] ?? '').toString(),
       endTime: (json['end_time'] ?? '').toString(),
       expectedGuests: (json['expected_guests'] as num?)?.toInt() ?? 50,
