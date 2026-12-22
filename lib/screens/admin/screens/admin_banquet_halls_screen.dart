@@ -7,6 +7,7 @@ import '../../banquet/services/banquet_service.dart';
 import '../../banquet/widgets/banquet_hall_card.dart';
 import '../../banquet/widgets/banquet_hall_detail_panel.dart';
 import '../../banquet/widgets/banquet_hall_dialog.dart';
+import '../../banquet/widgets/banquet_package_detail_panel.dart';
 import '../../banquet/widgets/banquet_package_dialog.dart';
 
 class AdminBanquetHallsScreen extends ConsumerStatefulWidget {
@@ -215,34 +216,44 @@ class _AdminBanquetHallsScreenState extends ConsumerState<AdminBanquetHallsScree
     return Wrap(
       spacing: 12,
       runSpacing: 12,
-      children: items.map((p) => Container(
-            width: 310,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      onPressed: () => showDialog<void>(context: context, builder: (_) => BanquetPackageDialog(propertyId: propertyId, existing: p, onSaved: onMutated)),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
-                      onPressed: () => _deletePackage(p),
-                    ),
-                  ],
-                ),
-                Text('${p.category}${p.eventType != null && p.eventType!.isNotEmpty ? ' • ${p.eventType}' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                const SizedBox(height: 4),
-                Text('₹${p.price.toStringAsFixed(0)} / ${p.unit}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
-                if (p.description.isNotEmpty) ...[
+      children: items.map((p) => InkWell(
+            onTap: () => showBanquetPackageDetailPanel(
+              context: context,
+              package: p,
+              propertyId: propertyId,
+              canEdit: true,
+              onMutated: onMutated,
+            ),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: 310,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        onPressed: () => showDialog<void>(context: context, builder: (_) => BanquetPackageDialog(propertyId: propertyId, existing: p, onSaved: onMutated)),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                        onPressed: () => _deletePackage(p),
+                      ),
+                    ],
+                  ),
+                  Text('${p.category}${p.eventType != null && p.eventType!.isNotEmpty ? ' • ${p.eventType}' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                   const SizedBox(height: 4),
-                  Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                  Text('₹${p.price.toStringAsFixed(0)} / ${p.unit}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                  if (p.description.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                  ],
                 ],
-              ],
+              ),
             ),
           )).toList(),
     );

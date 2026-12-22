@@ -9,6 +9,7 @@ import '../widgets/banquet_booking_calendar.dart';
 import '../widgets/banquet_hall_card.dart';
 import '../widgets/banquet_hall_detail_panel.dart';
 import '../widgets/banquet_kpi_strip.dart';
+import '../widgets/banquet_package_detail_panel.dart';
 import '../widgets/banquet_quotation_dialog.dart';
 import '../widgets/banquet_settlement_dialog.dart';
 
@@ -92,7 +93,7 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
             else if (_tab == 1)
               _buildHallsView(bState.halls, ctx.propertyId, ctx.buildings, notifier.loadAll, cardBg, borderColor, subBg)
             else
-              _buildPackagesView(bState.packages, cardBg, borderColor, subBg),
+              _buildPackagesView(bState, ctx.propertyId, notifier.loadAll, cardBg, borderColor, subBg),
           ],
         ),
       ),
@@ -376,7 +377,8 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
     );
   }
 
-  Widget _buildPackagesView(List<BanquetPackage> packages, Color cardBg, Color borderColor, Color subBg) {
+  Widget _buildPackagesView(BanquetState bState, String propertyId, VoidCallback onMutated, Color cardBg, Color borderColor, Color subBg) {
+    final packages = bState.packages;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -384,7 +386,7 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Packages & Rentals (Managed by Admin • Assigned during Event Quotation)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+          const Text('Packages & Rentals (Click any package to view details or assign)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
           const SizedBox(height: 14),
           if (packages.isEmpty)
             const Center(child: Text('No packages configured yet.'))
@@ -392,23 +394,40 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
             Wrap(
               spacing: 12,
               runSpacing: 12,
-              children: packages.map((p) => Container(
-                    width: 300,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: subBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                        const SizedBox(height: 3),
-                        Text('${p.category}${p.eventType != null && p.eventType!.isNotEmpty ? ' • ${p.eventType}' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                        const SizedBox(height: 4),
-                        Text('₹${p.price.toStringAsFixed(0)} / ${p.unit}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
-                        if (p.description.isNotEmpty) ...[
+              children: packages.map((p) => InkWell(
+                    onTap: () => showBanquetPackageDetailPanel(
+                      context: context,
+                      package: p,
+                      propertyId: propertyId,
+                      canEdit: false,
+                      onMutated: onMutated,
+                      onUseInQuotation: () => BanquetQuotationDialog.show(
+                        context,
+                        propertyId: propertyId,
+                        buildingId: bState.selectedBuildingId,
+                        packages: packages,
+                        onCreated: onMutated,
+                      ),
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: 300,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: subBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                          const SizedBox(height: 3),
+                          Text('${p.category}${p.eventType != null && p.eventType!.isNotEmpty ? ' • ${p.eventType}' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                           const SizedBox(height: 4),
-                          Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                          Text('₹${p.price.toStringAsFixed(0)} / ${p.unit}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                          if (p.description.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   )).toList(),
             ),
