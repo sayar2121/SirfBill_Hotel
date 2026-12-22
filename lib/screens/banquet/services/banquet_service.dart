@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart';
 import '../../admin/services/hotel_building_service.dart';
@@ -67,6 +68,25 @@ class BanquetService {
 
   static Future<BanquetHall> updateHall(String hallId, Map<String, dynamic> payload) async {
     final res = await _dio.patch('/api/hotel/banquets/halls/$hallId', data: payload);
+    return BanquetHall.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<BanquetHall> uploadHallPhotos(
+    String hallId,
+    List<({Uint8List bytes, String fileName})> files,
+  ) async {
+    final formData = FormData.fromMap({
+      'photos': files.map((f) => MultipartFile.fromBytes(f.bytes, filename: f.fileName)).toList(),
+    });
+    final res = await _dio.post('/api/hotel/banquets/halls/$hallId/photos', data: formData);
+    return BanquetHall.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  static Future<BanquetHall> deleteHallPhoto(String hallId, String photoUrl) async {
+    final res = await _dio.delete(
+      '/api/hotel/banquets/halls/$hallId/photos',
+      queryParameters: {'photo_url': photoUrl},
+    );
     return BanquetHall.fromJson(res.data as Map<String, dynamic>);
   }
 

@@ -25,6 +25,7 @@ import '../widgets/hotel_module_config.dart';
 import '../widgets/hotel_sidebar_tiles.dart';
 import 'hotel_remaining_modules.dart';
 import 'hotel_buildings_screen.dart';
+import 'admin_banquet_halls_screen.dart';
 import 'hotel_room_categories_screen.dart';
 import '../widgets/admin_hardware_store_tab.dart';
 import '../widgets/admin_attendance_tab.dart';
@@ -285,6 +286,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                             isDark ? Colors.white : const Color(0xFF0F172A),
                         subtitleColor: const Color(0xFF64748B),
                       ),
+                    24 => const AdminBanquetHallsScreen(),
                     _ => const HotelDashboardOverview(),
                   },
                   ),

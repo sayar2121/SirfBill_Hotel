@@ -1,3 +1,5 @@
+import '../../../config/api_constants.dart';
+
 class BanquetStats {
   final int totalHalls;
   final int upcomingEvents;
@@ -33,6 +35,14 @@ class BanquetHall {
   final double baseRent;
   final Map<String, Map<String, double>> pricingByEventType;
   final List<String> amenities;
+  final List<String> photos;
+  final double? areaSqft;
+  final String dimensions;
+  final int? theaterCapacity;
+  final int? banquetCapacity;
+  final bool cateringIncluded;
+  final bool isOutdoor;
+  final int? parkingSlots;
   final String description;
   final bool isActive;
   final Map<String, double>? suggestedPricing;
@@ -49,10 +59,27 @@ class BanquetHall {
     this.baseRent = 0,
     this.pricingByEventType = const {},
     this.amenities = const [],
+    this.photos = const [],
+    this.areaSqft,
+    this.dimensions = '',
+    this.theaterCapacity,
+    this.banquetCapacity,
+    this.cateringIncluded = false,
+    this.isOutdoor = false,
+    this.parkingSlots,
     this.description = '',
     this.isActive = true,
     this.suggestedPricing,
   });
+
+  static String fullPhotoUrl(String rawPath) {
+    final trimmed = rawPath.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+    final base = ApiConstants.baseUrl.replaceAll(RegExp(r'/+$'), '');
+    final path = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    return '$base$path';
+  }
 
   static Map<String, double> _numMap(Map raw) {
     final out = <String, double>{};
@@ -74,6 +101,7 @@ class BanquetHall {
     final rawSuggested = json['suggested_pricing'];
     final suggested = rawSuggested is Map ? _numMap(rawSuggested) : null;
     final rawAm = json['amenities'];
+    final rawPhotos = json['photos'];
     return BanquetHall(
       id: json['id']?.toString() ?? '',
       propertyId: json['property_id']?.toString() ?? '',
@@ -86,6 +114,14 @@ class BanquetHall {
       baseRent: double.tryParse((json['base_rent'] ?? '0').toString()) ?? 0,
       pricingByEventType: pricing,
       amenities: rawAm is List ? rawAm.map((e) => e.toString()).toList() : const [],
+      photos: rawPhotos is List ? rawPhotos.map((e) => e.toString()).toList() : const [],
+      areaSqft: json['area_sqft'] != null ? double.tryParse(json['area_sqft'].toString()) : null,
+      dimensions: (json['dimensions'] ?? '').toString(),
+      theaterCapacity: (json['theater_capacity'] as num?)?.toInt(),
+      banquetCapacity: (json['banquet_capacity'] as num?)?.toInt(),
+      cateringIncluded: json['catering_included'] == true,
+      isOutdoor: json['is_outdoor'] == true,
+      parkingSlots: (json['parking_slots'] as num?)?.toInt(),
       description: (json['description'] ?? '').toString(),
       isActive: json['is_active'] != false,
       suggestedPricing: suggested,
