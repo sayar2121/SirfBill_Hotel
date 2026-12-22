@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
+import '../widgets/banquet_booking_calendar.dart';
 import '../widgets/banquet_hall_card.dart';
 import '../widgets/banquet_hall_detail_panel.dart';
 import '../widgets/banquet_kpi_strip.dart';
-import '../widgets/banquet_package_dialog.dart';
 import '../widgets/banquet_quotation_dialog.dart';
 import '../widgets/banquet_settlement_dialog.dart';
 
@@ -22,6 +22,7 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
   String _eventFilter = 'All';
   String _statusFilter = 'All';
   String _search = '';
+  String? _selectedCalendarDate;
   String? _selectedBuildingId;
   Timer? _debounce;
 
@@ -101,6 +102,20 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
     };
   }
 
+  ({String label, Color color}) _hallLiveStatus(BanquetHall h) {
+    if (!h.isActive) return (label: 'Inactive', color: const Color(0xFF64748B));
+    final today = DateTime.now();
+    final todayStr = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final upcoming = _bookings
+        .where((b) => b.hallId == h.id && b.eventDate.compareTo(todayStr) >= 0 && b.status.toLowerCase() != 'cancelled' && b.status.toLowerCase() != 'completed')
+        .toList()
+      ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
+    final confirmed = upcoming.where((b) => b.status.toLowerCase() == 'confirmed').firstOrNull;
+    if (confirmed != null) return (label: 'Booked (${confirmed.eventDate})', color: const Color(0xFFDC2626));
+    if (upcoming.isNotEmpty) return (label: '${upcoming.first.status} (${upcoming.first.eventDate})', color: const Color(0xFF7C3AED));
+    return (label: 'Available', color: const Color(0xFF16A34A));
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -126,7 +141,7 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
             else if (_error != null)
               Text(_error!, style: const TextStyle(color: Color(0xFFDC2626)))
             else if (_tab == 0)
-              _buildEventsView(cardBg, borderColor, subBg)
+              _buildEventsView(cardBg, borderColor, subBg, isDark)
             else if (_tab == 1)
               _buildHallsView(cardBg, borderColor, subBg)
             else
@@ -157,7 +172,7 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Banquet & Event Management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                Text('Halls, conference rooms, event calendar, packages & final settlement', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                Text('Event bookings, calendar, hall availability & settlement', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
               ],
             ),
           ],
@@ -175,22 +190,13 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
                   const DropdownMenuItem<String?>(value: null, child: Text('All Buildings')),
                   ..._buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString()))),
                 ],
-                onChanged: (v) {
-                  setState(() => _selectedBuildingId = v);
-                  _loadAll();
-                },
+                onChanged: (v) { setState(() => _selectedBuildingId = v); _loadAll(); },
               ),
             OutlinedButton.icon(onPressed: _loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
             ElevatedButton.icon(
               onPressed: _propertyId.isEmpty
                   ? null
-                  : () => BanquetQuotationDialog.show(
-                        context,
-                        propertyId: _propertyId,
-                        buildingId: _selectedBuildingId,
-                        packages: _packages,
-                        onCreated: _loadAll,
-                      ),
+                  : () => BanquetQuotationDialog.show(context, propertyId: _propertyId, buildingId: _selectedBuildingId, packages: _packages, onCreated: _loadAll),
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
               icon: const Icon(Icons.add_rounded, size: 17),
               label: const Text('New Event Quotation', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
@@ -230,8 +236,12 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
     );
   }
 
-  Widget _buildEventsView(Color cardBg, Color borderColor, Color subBg) {
-    return Container(
+  Widget _buildEventsView(Color cardBg, Color borderColor, Color subBg, bool isDark) {
+    final visibleBookings = _selectedCalendarDate == null
+        ? _bookings
+        : _bookings.where((b) => b.eventDate == _selectedCalendarDate).toList();
+
+    final listSection = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor)),
@@ -273,92 +283,110 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
                 items: const ['All', 'Enquiry', 'Quoted', 'Confirmed', 'Completed', 'Cancelled']
                     .map((s) => DropdownMenuItem(value: s, child: Text('Status: $s', style: const TextStyle(fontSize: 12.5))))
                     .toList(),
-                onChanged: (v) {
-                  if (v != null) { setState(() => _statusFilter = v); _loadAll(); }
-                },
+                onChanged: (v) { if (v != null) { setState(() => _statusFilter = v); _loadAll(); } },
               ),
+              if (_selectedCalendarDate != null)
+                InputChip(
+                  label: Text('Date: $_selectedCalendarDate', style: const TextStyle(fontSize: 11.5)),
+                  onDeleted: () => setState(() => _selectedCalendarDate = null),
+                ),
             ],
           ),
           const SizedBox(height: 14),
-          if (_bookings.isEmpty)
+          if (visibleBookings.isEmpty)
             const Padding(padding: EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('No event bookings found.')))
           else
-            ..._bookings.map((b) {
-              final stColor = _statusColor(b.status);
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: subBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 340,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              Text('${b.bookingCode} • ${b.eventTitle}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(color: stColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-                                child: Text(b.status, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: stColor)),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text('${b.clientName} (${b.clientPhone}) • ${b.eventType}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                          Text('${b.hallName} • ${b.eventDate} • ${b.expectedGuests} guests', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                        ],
-                      ),
-                    ),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text('Total: ₹${b.totalQuotation.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                            Text('Paid: ₹${b.advancePaid.toStringAsFixed(0)} • Due: ₹${b.balanceDue.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFD97706), fontWeight: FontWeight.w600)),
-                          ],
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: () => showDialog<void>(
-                            context: context,
-                            builder: (_) => BanquetSettlementDialog(bookingId: b.id, onMutated: _loadAll),
-                          ),
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
-                          icon: const Icon(Icons.receipt_long_rounded, size: 15),
-                          label: const Text('Quotation / Settle', style: TextStyle(fontSize: 12)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            }),
+            ...visibleBookings.map((b) => _bookingCard(b, borderColor, subBg)),
         ],
       ),
     );
+
+    final calendar = BanquetBookingCalendar(
+      bookings: _bookings,
+      selectedDate: _selectedCalendarDate,
+      onDateSelected: (d) => setState(() => _selectedCalendarDate = d),
+      onBookingTap: (b) => showDialog<void>(
+        context: context,
+        builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, onMutated: _loadAll),
+      ),
+      cardBg: cardBg,
+      borderColor: borderColor,
+      isDark: isDark,
+    );
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        if (c.maxWidth < 1020) {
+          return Column(children: [calendar, const SizedBox(height: 16), listSection]);
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 7, child: listSection),
+            const SizedBox(width: 16),
+            Expanded(flex: 4, child: calendar),
+          ],
+        );
+      },
+    );
   }
 
-  Future<void> _runDelete(Future<void> Function() fn) async {
-    try {
-      await fn();
-      _loadAll();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(BanquetService.extractErrorMessage(e))),
-      );
-    }
+  Widget _bookingCard(BanquetBooking b, Color borderColor, Color subBg) {
+    final stColor = _statusColor(b.status);
+    final timeRange = (b.startTime.isNotEmpty || b.endTime.isNotEmpty) ? ' • ${b.startTime}${b.endTime.isNotEmpty ? '–${b.endTime}' : ''}' : '';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: subBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('${b.bookingCode} • ${b.eventTitle}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(color: stColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
+                child: Text(b.status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: stColor)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            children: [
+              Text('Client: ${b.clientName} (${b.clientPhone})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              Text('Type: ${b.eventType}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text('Hall: ${b.hallName}${b.buildingName.isNotEmpty ? ' (${b.buildingName})' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text('Date: ${b.eventDate}$timeRange • ${b.expectedGuests} guests', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8))),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Total: ₹${b.totalQuotation.toStringAsFixed(0)}  •  Paid: ₹${b.advancePaid.toStringAsFixed(0)}  •  Due: ₹${b.balanceDue.toStringAsFixed(0)} (${b.paymentStatus})',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              ),
+              ElevatedButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, onMutated: _loadAll),
+                ),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
+                icon: const Icon(Icons.receipt_long_rounded, size: 15),
+                label: const Text('Quotation / Settle', style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildHallsView(Color cardBg, Color borderColor, Color subBg) {
@@ -382,23 +410,28 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
                 return Wrap(
                   spacing: 12,
                   runSpacing: 12,
-                  children: _halls.map((h) => SizedBox(
-                        width: cardW,
-                        child: BanquetHallCard(
+                  children: _halls.map((h) {
+                    final st = _hallLiveStatus(h);
+                    return SizedBox(
+                      width: cardW,
+                      child: BanquetHallCard(
+                        hall: h,
+                        statusLabel: st.label,
+                        statusColor: st.color,
+                        cardBg: subBg,
+                        borderColor: borderColor,
+                        subBg: cardBg,
+                        onTap: () => showBanquetHallDetailPanel(
+                          context: context,
                           hall: h,
-                          cardBg: subBg,
-                          borderColor: borderColor,
-                          subBg: cardBg,
-                          onTap: () => showBanquetHallDetailPanel(
-                            context: context,
-                            hall: h,
-                            propertyId: _propertyId,
-                            buildings: _buildings,
-                            canEdit: false,
-                            onMutated: _loadAll,
-                          ),
+                          propertyId: _propertyId,
+                          buildings: _buildings,
+                          canEdit: false,
+                          onMutated: _loadAll,
                         ),
-                      )).toList(),
+                      ),
+                    );
+                  }).toList(),
                 );
               },
             ),
@@ -415,16 +448,7 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(child: Text('Packages & Rentals', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
-              ElevatedButton.icon(
-                onPressed: _propertyId.isEmpty ? null : () => showDialog<void>(context: context, builder: (_) => BanquetPackageDialog(propertyId: _propertyId, onSaved: _loadAll)),
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: const Text('Add Package'),
-              ),
-            ],
-          ),
+          const Text('Packages & Rentals (Managed by Admin • Assigned during Event Quotation)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
           const SizedBox(height: 14),
           if (_packages.isEmpty)
             const Center(child: Text('No packages configured yet.'))
@@ -439,13 +463,8 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14))),
-                            IconButton(icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => showDialog<void>(context: context, builder: (_) => BanquetPackageDialog(propertyId: _propertyId, existing: p, onSaved: _loadAll))),
-                            IconButton(icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)), onPressed: () => _runDelete(() => BanquetService.deletePackage(p.id))),
-                          ],
-                        ),
+                        Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                        const SizedBox(height: 3),
                         Text('${p.category}${p.eventType != null && p.eventType!.isNotEmpty ? ' • ${p.eventType}' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                         const SizedBox(height: 4),
                         Text('₹${p.price.toStringAsFixed(0)} / ${p.unit}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),

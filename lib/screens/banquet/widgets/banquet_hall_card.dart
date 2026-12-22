@@ -3,6 +3,8 @@ import '../models/banquet_models.dart';
 
 class BanquetHallCard extends StatelessWidget {
   final BanquetHall hall;
+  final String? statusLabel;
+  final Color? statusColor;
   final Color cardBg;
   final Color borderColor;
   final Color subBg;
@@ -11,6 +13,8 @@ class BanquetHallCard extends StatelessWidget {
   const BanquetHallCard({
     super.key,
     required this.hall,
+    this.statusLabel,
+    this.statusColor,
     required this.cardBg,
     required this.borderColor,
     required this.subBg,
@@ -66,10 +70,13 @@ class BanquetHallCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: hall.isActive ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                        color: statusColor ?? (hall.isActive ? const Color(0xFF16A34A) : const Color(0xFF64748B)),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(hall.isActive ? 'Active' : 'Inactive', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                      child: Text(
+                        statusLabel ?? (hall.isActive ? 'Available' : 'Inactive'),
+                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                   if (hall.photos.length > 1)
