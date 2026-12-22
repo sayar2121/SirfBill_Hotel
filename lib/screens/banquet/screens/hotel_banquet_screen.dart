@@ -298,6 +298,10 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
         context: context,
         builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, onMutated: _loadAll),
       ),
+      onEditBooking: (b) => showDialog<void>(
+        context: context,
+        builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, initialEditing: true, onMutated: _loadAll),
+      ),
       cardBg: cardBg,
       borderColor: borderColor,
       isDark: isDark,
