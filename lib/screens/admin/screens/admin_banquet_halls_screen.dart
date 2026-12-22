@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../banquet/models/banquet_models.dart';
 import '../../banquet/services/banquet_service.dart';
+import '../../banquet/widgets/banquet_hall_card.dart';
+import '../../banquet/widgets/banquet_hall_detail_panel.dart';
 import '../../banquet/widgets/banquet_hall_dialog.dart';
 import '../services/hotel_building_service.dart';
 
@@ -54,34 +56,6 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
     }
   }
 
-  Future<void> _deleteHall(BanquetHall h) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete ${h.name}?'),
-        content: const Text('Halls with active/upcoming Confirmed, Quoted, or Enquiry bookings cannot be deleted.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    try {
-      await BanquetService.deleteHall(h.id);
-      _load();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(BanquetService.extractErrorMessage(e))),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -123,7 +97,7 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Banquet Halls & Conference Rooms', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text('Create & configure halls, photos, sq.ft area, capacity, amenities & pricing', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                        Text('Click any hall card to view details, edit pricing, or manage photos', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                       ],
                     ),
                   ],
@@ -192,112 +166,29 @@ class _AdminBanquetHallsScreenState extends State<AdminBanquetHallsScreen> {
                   return Wrap(
                     spacing: 14,
                     runSpacing: 14,
-                    children: filtered.map((h) => SizedBox(width: cardW, child: _hallCard(h, cardBg, borderColor, subBg))).toList(),
+                    children: filtered.map((h) => SizedBox(
+                          width: cardW,
+                          child: BanquetHallCard(
+                            hall: h,
+                            cardBg: cardBg,
+                            borderColor: borderColor,
+                            subBg: subBg,
+                            onTap: () => showBanquetHallDetailPanel(
+                              context: context,
+                              hall: h,
+                              propertyId: _propertyId,
+                              buildings: _buildings,
+                              canEdit: true,
+                              onMutated: _load,
+                            ),
+                          ),
+                        )).toList(),
                   );
                 },
               ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _hallCard(BanquetHall h, Color cardBg, Color borderColor, Color subBg) {
-    final thumb = h.photos.isNotEmpty ? BanquetHall.fullPhotoUrl(h.photos.first) : '';
-    final areaTxt = h.areaSqft != null ? '${h.areaSqft!.toStringAsFixed(0)} sq.ft' : null;
-    final dimTxt = h.dimensions.isNotEmpty ? h.dimensions : null;
-    final specs = [
-      '${h.capacity} Max Guests',
-      if (areaTxt != null) areaTxt,
-      if (dimTxt != null) dimTxt,
-      if (h.parkingSlots != null) '${h.parkingSlots} Parking',
-    ].join(' • ');
-
-    return Container(
-      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              SizedBox(
-                height: 150,
-                width: double.infinity,
-                child: thumb.isNotEmpty
-                    ? Image.network(thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _photoPlaceholder(subBg))
-                    : _photoPlaceholder(subBg),
-              ),
-              Positioned(
-                top: 10,
-                left: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(8)),
-                  child: Text(h.hallType, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-                ),
-              ),
-              if (h.photos.length > 1)
-                Positioned(
-                  bottom: 8,
-                  right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(8)),
-                    child: Text('${h.photos.length} photos', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600)),
-                  ),
-                ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(h.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 19),
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => BanquetHallDialog(propertyId: _propertyId, buildings: _buildings, existing: h, onSaved: _load),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFDC2626)),
-                      onPressed: () => _deleteHall(h),
-                    ),
-                  ],
-                ),
-                Text(
-                  '${h.buildingName.isNotEmpty ? h.buildingName : 'Property-Wide'}${h.floorNumber != null ? ' • Floor ${h.floorNumber}' : ''}',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                ),
-                const SizedBox(height: 6),
-                Text(specs, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Text('Base Rent: ₹${h.baseRent.toStringAsFixed(0)} / day', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
-                if (h.amenities.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 5,
-                    runSpacing: 5,
-                    children: h.amenities.take(5).map((a) => Chip(label: Text(a, style: const TextStyle(fontSize: 10.5)))).toList(),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _photoPlaceholder(Color subBg) {
-    return Container(
-      color: subBg,
-      child: const Center(child: Icon(Icons.villa_outlined, size: 42, color: Color(0xFF7C3AED))),
     );
   }
 }

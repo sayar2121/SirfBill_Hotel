@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
-import '../widgets/banquet_hall_dialog.dart';
+import '../widgets/banquet_hall_card.dart';
+import '../widgets/banquet_hall_detail_panel.dart';
 import '../widgets/banquet_kpi_strip.dart';
 import '../widgets/banquet_package_dialog.dart';
 import '../widgets/banquet_quotation_dialog.dart';
@@ -368,51 +369,38 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(child: Text('Halls & Conference Rooms', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
-              ElevatedButton.icon(
-                onPressed: _propertyId.isEmpty ? null : () => showDialog<void>(context: context, builder: (_) => BanquetHallDialog(propertyId: _propertyId, buildings: _buildings, onSaved: _loadAll)),
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: const Text('Add Hall'),
-              ),
-            ],
-          ),
+          const Text('Halls & Conference Rooms (Click any hall to inspect details)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
           const SizedBox(height: 14),
           if (_halls.isEmpty)
             const Center(child: Text('No halls configured yet.'))
           else
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: _halls.map((h) => Container(
-                    width: 320,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: subBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(child: Text(h.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
-                            IconButton(icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => showDialog<void>(context: context, builder: (_) => BanquetHallDialog(propertyId: _propertyId, buildings: _buildings, existing: h, onSaved: _loadAll))),
-                            IconButton(icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)), onPressed: () => _runDelete(() => BanquetService.deleteHall(h.id))),
-                          ],
-                        ),
-                        Text('${h.hallType} • ${h.capacity} Guests${h.buildingName.isNotEmpty ? ' • ${h.buildingName}' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                        const SizedBox(height: 4),
-                        Text('Base Rent: ₹${h.baseRent.toStringAsFixed(0)} / day', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
-                        if (h.pricingByEventType.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: h.pricingByEventType.entries.map((e) => Chip(label: Text('${e.key}: ₹${(e.value['hall_rent'] ?? h.baseRent).toStringAsFixed(0)}', style: const TextStyle(fontSize: 10.5)))).toList(),
+            LayoutBuilder(
+              builder: (context, c) {
+                final w = c.maxWidth;
+                final cols = w >= 1080 ? 3 : (w >= 680 ? 2 : 1);
+                final cardW = (w - 12 * (cols - 1)) / cols;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: _halls.map((h) => SizedBox(
+                        width: cardW,
+                        child: BanquetHallCard(
+                          hall: h,
+                          cardBg: subBg,
+                          borderColor: borderColor,
+                          subBg: cardBg,
+                          onTap: () => showBanquetHallDetailPanel(
+                            context: context,
+                            hall: h,
+                            propertyId: _propertyId,
+                            buildings: _buildings,
+                            canEdit: false,
+                            onMutated: _loadAll,
                           ),
-                        ],
-                      ],
-                    ),
-                  )).toList(),
+                        ),
+                      )).toList(),
+                );
+              },
             ),
         ],
       ),
