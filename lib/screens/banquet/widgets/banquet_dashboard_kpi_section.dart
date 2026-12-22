@@ -51,16 +51,7 @@ class _BanquetDashboardKpiSectionState extends ConsumerState<BanquetDashboardKpi
               ),
             ),
             if (bState.loading)
-              const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-            else
-              InkWell(
-                onTap: () => ref.read(banquetProvider.notifier).loadAll(),
-                borderRadius: BorderRadius.circular(8),
-                child: const Padding(
-                  padding: EdgeInsets.all(4),
-                  child: Icon(Icons.refresh_rounded, size: 17, color: Color(0xFF64748B)),
-                ),
-              ),
+              const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
           ],
         ),
         const SizedBox(height: 12),
