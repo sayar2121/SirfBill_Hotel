@@ -1,14 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../config/api_constants.dart';
+import '../../../widgets/responsive_detail_panel.dart';
 import '../../front_desk/widgets/guest_identity_documents_section.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
+
+Future<void> showBanquetBookingDetailPanel({
+  required BuildContext context,
+  required String bookingId,
+  String? initialReceiptUrl,
+  bool initialEditing = false,
+  required VoidCallback onMutated,
+}) {
+  return showResponsiveDetailPanel<void>(
+    context: context,
+    barrierLabel: 'Event Booking Details',
+    desktopWidth: 500,
+    dialogMaxWidth: 600,
+    child: BanquetSettlementDialog(
+      bookingId: bookingId,
+      initialReceiptUrl: initialReceiptUrl,
+      initialEditing: initialEditing,
+      asSidePanel: true,
+      onMutated: onMutated,
+    ),
+  );
+}
 
 class BanquetSettlementDialog extends StatefulWidget {
   final String bookingId;
   final String? initialReceiptUrl;
   final bool initialEditing;
+  final bool asSidePanel;
   final VoidCallback onMutated;
 
   const BanquetSettlementDialog({
@@ -16,6 +40,7 @@ class BanquetSettlementDialog extends StatefulWidget {
     required this.bookingId,
     this.initialReceiptUrl,
     this.initialEditing = false,
+    this.asSidePanel = false,
     required this.onMutated,
   });
 
@@ -219,27 +244,28 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          Expanded(child: Text(b != null ? '${b.bookingCode} • ${b.eventTitle}' : 'Event Quotation & Settlement')),
-          if (b != null && b.status != 'Cancelled')
-            IconButton(
-              tooltip: _editing ? 'Close Edit' : 'Edit Booking',
-              onPressed: _busy ? null : () => setState(() => _editing = !_editing),
-              icon: Icon(_editing ? Icons.edit_off_outlined : Icons.edit_outlined, color: const Color(0xFF1D4ED8)),
-            ),
-        ],
-      ),
-      content: SizedBox(
-        width: 590,
-        child: _loading
-            ? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
-            : SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+    final headerRow = Row(
+      children: [
+        Expanded(child: Text(b != null ? '${b.hallName.isNotEmpty ? b.hallName : b.bookingCode} • ${b.eventTitle}' : 'Event Quotation & Settlement', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: textPrimary))),
+        if (b != null && b.status != 'Cancelled')
+          IconButton(
+            tooltip: _editing ? 'Close Edit' : 'Edit Booking',
+            onPressed: _busy ? null : () => setState(() => _editing = !_editing),
+            icon: Icon(_editing ? Icons.edit_off_outlined : Icons.edit_outlined, color: const Color(0xFF1D4ED8)),
+          ),
+        if (widget.asSidePanel)
+          IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.close_rounded, color: textSecondary)),
+      ],
+    );
+
+    final bodyContent = _loading
+        ? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+        : SingleChildScrollView(
+            padding: widget.asSidePanel ? const EdgeInsets.all(20) : EdgeInsets.zero,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                     if (_error != null)
                       Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5))),
                     if (b != null) ...[
@@ -405,22 +431,53 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
                     ],
                   ],
                 ),
+              );
+
+    final actionButtons = <Widget>[
+      if (b != null)
+        ElevatedButton.icon(
+          onPressed: _busy ? null : _openReceiptPdf,
+          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
+          icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
+          label: const Text('PDF Receipt'),
+        ),
+      if (b != null && b.status != 'Completed' && b.status != 'Cancelled')
+        TextButton(onPressed: _busy ? null : () => _runAction(() => BanquetService.cancelBooking(b.id)), style: TextButton.styleFrom(foregroundColor: const Color(0xFFD97706)), child: const Text('Cancel Event')),
+      if (b != null && b.status != 'Completed')
+        TextButton(onPressed: _busy ? null : () => _runAction(() => BanquetService.deleteBooking(b.id), closeAfter: true), style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)), child: const Text('Delete')),
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+    ];
+
+    if (widget.asSidePanel) {
+      final bg = isDark ? const Color(0xFF0F172A) : Colors.white;
+      return Material(
+        color: bg,
+        elevation: 16,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 14, 10, 14),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: border))),
+                child: headerRow,
               ),
-      ),
-      actions: [
-        if (b != null)
-          ElevatedButton.icon(
-            onPressed: _busy ? null : _openReceiptPdf,
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
-            icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
-            label: const Text('PDF Receipt'),
+              Expanded(child: bodyContent),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: border))),
+                child: Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, children: actionButtons),
+              ),
+            ],
           ),
-        if (b != null && b.status != 'Completed' && b.status != 'Cancelled')
-          TextButton(onPressed: _busy ? null : () => _runAction(() => BanquetService.cancelBooking(b.id)), style: TextButton.styleFrom(foregroundColor: const Color(0xFFD97706)), child: const Text('Cancel Event')),
-        if (b != null && b.status != 'Completed')
-          TextButton(onPressed: _busy ? null : () => _runAction(() => BanquetService.deleteBooking(b.id), closeAfter: true), style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)), child: const Text('Delete')),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
-      ],
+        ),
+      );
+    }
+
+    return AlertDialog(
+      title: headerRow,
+      content: SizedBox(width: 590, child: bodyContent),
+      actions: actionButtons,
     );
   }
 

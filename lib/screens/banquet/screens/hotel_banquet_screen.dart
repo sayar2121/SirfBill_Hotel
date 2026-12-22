@@ -290,18 +290,20 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
       ),
     );
 
+    void openPanel(BanquetBooking b, {bool edit = false}) => showBanquetBookingDetailPanel(
+          context: context,
+          bookingId: b.id,
+          initialReceiptUrl: b.receiptUrl,
+          initialEditing: edit,
+          onMutated: _loadAll,
+        );
+
     final calendar = BanquetBookingCalendar(
       bookings: _bookings,
       selectedDate: _selectedCalendarDate,
       onDateSelected: (d) => setState(() => _selectedCalendarDate = d),
-      onBookingTap: (b) => showDialog<void>(
-        context: context,
-        builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, onMutated: _loadAll),
-      ),
-      onEditBooking: (b) => showDialog<void>(
-        context: context,
-        builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, initialEditing: true, onMutated: _loadAll),
-      ),
+      onBookingTap: (b) => openPanel(b),
+      onEditBooking: (b) => openPanel(b, edit: true),
       cardBg: cardBg,
       borderColor: borderColor,
       isDark: isDark,
@@ -327,13 +329,22 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
   Widget _bookingCard(BanquetBooking b, Color borderColor, Color subBg) {
     final stColor = _statusColor(b.status);
     final timeRange = (b.startTime.isNotEmpty || b.endTime.isNotEmpty) ? ' • ${b.startTime}${b.endTime.isNotEmpty ? '–${b.endTime}' : ''}' : '';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: subBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: () => showBanquetBookingDetailPanel(
+          context: context,
+          bookingId: b.id,
+          initialReceiptUrl: b.receiptUrl,
+          onMutated: _loadAll,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: subBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           Row(
             children: [
               Expanded(child: Text('${b.hallName.isNotEmpty ? b.hallName : 'Banquet Hall'} • ${b.eventTitle}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
@@ -372,18 +383,12 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
                 children: [
                   if (b.status != 'Cancelled')
                     OutlinedButton.icon(
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, initialEditing: true, onMutated: _loadAll),
-                      ),
+                      onPressed: () => showBanquetBookingDetailPanel(context: context, bookingId: b.id, initialReceiptUrl: b.receiptUrl, initialEditing: true, onMutated: _loadAll),
                       icon: const Icon(Icons.edit_outlined, size: 15),
                       label: const Text('Edit', style: TextStyle(fontSize: 12)),
                     ),
                   ElevatedButton.icon(
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => BanquetSettlementDialog(bookingId: b.id, initialReceiptUrl: b.receiptUrl, onMutated: _loadAll),
-                    ),
+                    onPressed: () => showBanquetBookingDetailPanel(context: context, bookingId: b.id, initialReceiptUrl: b.receiptUrl, onMutated: _loadAll),
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                     icon: const Icon(Icons.receipt_long_rounded, size: 15),
                     label: const Text('Quotation / Settle', style: TextStyle(fontSize: 12)),
@@ -393,6 +398,8 @@ class _HotelBanquetScreenState extends State<HotelBanquetScreen> {
             ],
           ),
         ],
+      ),
+        ),
       ),
     );
   }
