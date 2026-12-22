@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
 import '../widgets/front_office_arrivals_table.dart';
 import '../widgets/front_office_charts_panel.dart';
 import '../widgets/front_office_kpi_grid.dart';
@@ -68,6 +69,8 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
         ),
         const SizedBox(height: 14),
         FrontOfficeKpiGrid(cardBg: cardBg, isDark: isDark),
+        const SizedBox(height: 16),
+        const BanquetDashboardKpiSection(),
         const SizedBox(height: 16),
         FrontOfficeArrivalsTable(movements: _movements, cardBg: cardBg, borderColor: borderColor, isDark: isDark),
         const SizedBox(height: 16),

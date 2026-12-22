@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/hotel_dashboard_provider.dart';
+import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
 
 class HotelDashboardOverview extends ConsumerStatefulWidget {
   const HotelDashboardOverview({super.key});
@@ -64,6 +65,8 @@ class _HotelDashboardOverviewState extends ConsumerState<HotelDashboardOverview>
             _KpiData('Expected Arrivals', '${d.expectedArrivals}', Icons.flight_land_rounded, const Color(0xFF0284C7)),
             _KpiData('Expected Departures', '${d.expectedDepartures}', Icons.flight_takeoff_rounded, const Color(0xFF9333EA)),
           ], isDark),
+          const SizedBox(height: 24),
+          const BanquetDashboardKpiSection(),
           const SizedBox(height: 24),
           _sectionTitle('Revenue, Collection & Performance', isDark),
           const SizedBox(height: 12),
