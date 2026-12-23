@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../../../widgets/responsive_detail_panel.dart';
-import '../../front_desk/services/hotel_floor_room_service.dart';
 import '../models/maintenance_models.dart';
 import '../services/maintenance_service.dart';
 
@@ -156,7 +155,6 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
           'estimated_cost': double.tryParse(costCtrl.text.trim()) ?? 0,
         });
         if (!isCommonArea && blockRoom && selectedRoomId != null) {
-          await HotelFloorRoomService.updateRoomStatus(roomId: selectedRoomId!, status: 'Maintenance');
           ref.read(hotelPropertyContextProvider.notifier).refresh();
         }
         _load();
@@ -174,7 +172,6 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
     try {
       await MaintenanceService.updateTicket(t.id, {'status': nextStatus});
       if (nextStatus == 'Completed' && t.blockRoom && (t.roomId ?? '').isNotEmpty) {
-        await HotelFloorRoomService.updateRoomStatus(roomId: t.roomId!, status: 'Available');
         ref.read(hotelPropertyContextProvider.notifier).refresh();
       }
       _load();
