@@ -1,29 +1,172 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
+import '../models/hotel_room_model.dart';
+import '../models/pms_reservation_models.dart';
+import '../services/front_desk_booking_service.dart';
+import '../services/pms_reservation_service.dart';
 import '../widgets/front_office_arrivals_table.dart';
 import '../widgets/front_office_charts_panel.dart';
 import '../widgets/front_office_kpi_grid.dart';
-import '../widgets/guest_check_in_dialog.dart';
-import '../widgets/guest_check_out_dialog.dart';
+import '../widgets/reservation_checkout_dialog.dart';
+import '../widgets/reservation_detail_panel.dart';
+import '../widgets/reservation_lifecycle_dialogs.dart';
 import 'new_reservation_screen.dart';
 
-class HotelFrontOfficeScreen extends StatefulWidget {
+class HotelFrontOfficeScreen extends ConsumerStatefulWidget {
   const HotelFrontOfficeScreen({super.key});
 
   @override
-  State<HotelFrontOfficeScreen> createState() => _HotelFrontOfficeScreenState();
+  ConsumerState<HotelFrontOfficeScreen> createState() => _HotelFrontOfficeScreenState();
 }
 
-class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
-  final List<FrontOfficeMovement> _movements = const [
-    FrontOfficeMovement('Amit Sen', '104 Deluxe', 'Check-In', 'Arrived', '09:30 — 12:00'),
-    FrontOfficeMovement('Rahul Verma', '108 Standard', 'Check-In', 'Expected', '09:30 — 12:00'),
-    FrontOfficeMovement('Priya Sharma', '105 Deluxe', 'Check-Out', 'Delayed', '09:30 — 12:00'),
-    FrontOfficeMovement('Parth Sharma', '106 Deluxe', 'Check-Out', 'Delayed', '09:30 — 12:00'),
-  ];
+class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen> {
+  bool _loadingMovements = true;
+  List<FrontOfficeMovement> _movements = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadMovements());
+  }
+
+  String _todayStr() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _loadMovements() async {
+    if (!mounted) return;
+    setState(() => _loadingMovements = true);
+    try {
+      final ctx = await ref.read(hotelPropertyContextProvider.notifier).ensureLoaded();
+      if (ctx.propertyId.isEmpty) {
+        if (mounted) setState(() { _movements = const []; _loadingMovements = false; });
+        return;
+      }
+      final res = await PmsReservationService.fetchReservations(propertyId: ctx.propertyId, limit: 100);
+      final today = _todayStr();
+      final list = <FrontOfficeMovement>[];
+      for (final r in res.reservations) {
+        final st = r.status.toLowerCase();
+        if (st == 'confirmed' || st == 'pending') {
+          if (r.checkInDate.isNotEmpty && r.checkInDate.compareTo(today) <= 0) {
+            list.add(_toMovement(r, type: 'Check-In', status: r.checkInDate.compareTo(today) < 0 ? 'Overdue' : 'Expected', canCheckIn: true));
+          }
+        } else if (st == 'checkedin') {
+          if (r.checkOutDate.isNotEmpty && r.checkOutDate.compareTo(today) <= 0) {
+            list.add(_toMovement(r, type: 'Check-Out', status: r.checkOutDate.compareTo(today) < 0 ? 'Delayed' : 'Due Today', canCheckOut: true));
+          }
+        }
+      }
+      if (mounted) setState(() { _movements = list; _loadingMovements = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loadingMovements = false);
+    }
+  }
+
+  FrontOfficeMovement _toMovement(
+    PmsReservationSummary r, {
+    required String type,
+    required String status,
+    bool canCheckIn = false,
+    bool canCheckOut = false,
+  }) {
+    final room = (r.roomNumber ?? '').trim().isNotEmpty ? 'Room ${r.roomNumber}' : 'Unassigned';
+    return FrontOfficeMovement(
+      reservationId: r.id,
+      bookingCode: r.bookingCode,
+      name: r.guestName,
+      source: r.source,
+      room: room,
+      roomId: r.roomId,
+      type: type,
+      status: status,
+      time: '${r.checkInDate} → ${r.checkOutDate} (${r.nights}N)',
+      canCheckIn: canCheckIn,
+      canCheckOut: canCheckOut,
+    );
+  }
+
+  Future<void> _openCheckIn(FrontOfficeMovement m, List<HotelRoomItem> rooms) async {
+    var candidates = rooms.where((r) {
+      final st = r.status.toLowerCase();
+      return st == 'available' || st == 'reserved' || st == 'clean' || st == 'inspected';
+    }).toList();
+    if (m.roomId == null || m.roomId!.isEmpty) {
+      try {
+        final details = await PmsReservationService.fetchDetails(m.reservationId);
+        final catId = details.rooms.isNotEmpty ? (details.rooms.first['room_category_id']?.toString() ?? '') : '';
+        final avail = await FrontDeskBookingService.fetchAvailableRooms(
+          propertyId: details.summary.propertyId,
+          checkInDate: details.summary.checkInDate,
+          checkOutDate: details.summary.checkOutDate,
+          categoryId: catId.isEmpty ? null : catId,
+        );
+        if (avail.isNotEmpty) {
+          candidates = avail
+              .map((a) => HotelRoomItem(
+                    id: a.id,
+                    buildingId: a.buildingId,
+                    roomNumber: a.roomNumber,
+                    categoryId: a.categoryId,
+                    categoryName: a.categoryName,
+                    status: 'Available',
+                  ))
+              .toList();
+        }
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => ReservationCheckInDialog(
+        reservationId: m.reservationId,
+        candidateRooms: candidates,
+        preselectedRoomId: m.roomId,
+        onSuccess: () {
+          ref.read(hotelPropertyContextProvider.notifier).refresh();
+          _loadMovements();
+        },
+      ),
+    );
+  }
+
+  Future<void> _openCheckOut(FrontOfficeMovement m) async {
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => ReservationCheckOutDialog(
+        reservationId: m.reservationId,
+        onSuccess: () {
+          ref.read(hotelPropertyContextProvider.notifier).refresh();
+          _loadMovements();
+        },
+      ),
+    );
+  }
+
+  void _openDetailPanel(FrontOfficeMovement m) {
+    showReservationDetailPanel(
+      context: context,
+      reservationId: m.reservationId,
+      onMutated: () {
+        ref.read(hotelPropertyContextProvider.notifier).refresh();
+        _loadMovements();
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final propCtx = ref.watch(hotelPropertyContextProvider);
+    final rooms = propCtx.rooms.map((r) => HotelRoomItem(
+      id: (r['id'] ?? '').toString(),
+      buildingId: (r['building_id'] ?? '').toString(),
+      roomNumber: (r['room_number'] ?? '').toString(),
+      status: (r['status'] ?? 'Available').toString(),
+      bedConfig: (r['bed_config'] ?? 'Queen').toString(),
+    )).toList();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
@@ -35,14 +178,14 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(flex: 7, child: _buildLeftColumn(cardBg, borderColor, isDark)),
+                Expanded(flex: 7, child: _buildLeftColumn(rooms, cardBg, borderColor, isDark)),
                 const SizedBox(width: 16),
                 Expanded(flex: 3, child: _buildRightColumn(cardBg, borderColor)),
               ],
             )
           : Column(
               children: [
-                _buildLeftColumn(cardBg, borderColor, isDark),
+                _buildLeftColumn(rooms, cardBg, borderColor, isDark),
                 const SizedBox(height: 16),
                 _buildRightColumn(cardBg, borderColor),
               ],
@@ -50,7 +193,7 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
     );
   }
 
-  Widget _buildLeftColumn(Color cardBg, Color borderColor, bool isDark) {
+  Widget _buildLeftColumn(List<HotelRoomItem> rooms, Color cardBg, Color borderColor, bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -72,42 +215,67 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
         const SizedBox(height: 16),
         const BanquetDashboardKpiSection(),
         const SizedBox(height: 16),
-        FrontOfficeArrivalsTable(movements: _movements, cardBg: cardBg, borderColor: borderColor, isDark: isDark),
+        FrontOfficeArrivalsTable(
+          movements: _movements,
+          loading: _loadingMovements,
+          onRefresh: _loadMovements,
+          onCheckIn: (m) => _openCheckIn(m, rooms),
+          onCheckOut: _openCheckOut,
+          onRowTap: _openDetailPanel,
+          cardBg: cardBg,
+          borderColor: borderColor,
+          isDark: isDark,
+        ),
         const SizedBox(height: 16),
         FrontOfficeChartsPanel(cardBg: cardBg, borderColor: borderColor, isDark: isDark),
         const SizedBox(height: 16),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Room Status Matrix', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
-              const Text('Quick Overview', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  _matrixTile('101', 'Available', const Color(0xFF16A34A), Icons.bed_rounded),
-                  _matrixTile('102', 'Occupied', const Color(0xFF2563EB), Icons.person_rounded),
-                  _matrixTile('103', 'Dirty / HK', const Color(0xFFD97706), Icons.cleaning_services_rounded),
-                  _matrixTile('104', 'Reserved', const Color(0xFFEAB308), Icons.bookmark_rounded),
-                  _matrixTile('105', 'Available', const Color(0xFF16A34A), Icons.bed_rounded),
-                  _matrixTile('106', 'Occupied', const Color(0xFF2563EB), Icons.person_rounded),
-                  _matrixTile('201', 'Available', const Color(0xFF16A34A), Icons.bed_rounded),
-                  _matrixTile('202', 'Reserved', const Color(0xFFEAB308), Icons.bookmark_rounded),
-                ],
-              ),
-            ],
-          ),
-        ),
+        _buildRoomMatrix(rooms, cardBg, borderColor),
       ],
     );
   }
 
+  Widget _buildRoomMatrix(List<HotelRoomItem> rooms, Color cardBg, Color borderColor) {
+    Color statusColor(String st) => switch (st.toLowerCase()) {
+          'available' => const Color(0xFF16A34A),
+          'occupied' => const Color(0xFF2563EB),
+          'dirty' || 'cleaning' => const Color(0xFFD97706),
+          'reserved' => const Color(0xFFEAB308),
+          'maintenance' => const Color(0xFFDC2626),
+          _ => const Color(0xFF64748B),
+        };
+    IconData statusIcon(String st) => switch (st.toLowerCase()) {
+          'occupied' => Icons.person_rounded,
+          'dirty' || 'cleaning' => Icons.cleaning_services_rounded,
+          'reserved' => Icons.bookmark_rounded,
+          'maintenance' => Icons.build_rounded,
+          _ => Icons.bed_rounded,
+        };
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Room Status Matrix', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
+          Text('${rooms.length} Rooms • Live Status', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+          const SizedBox(height: 12),
+          if (rooms.isEmpty)
+            const Text('No rooms loaded yet.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B)))
+          else
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: rooms.take(12).map((r) => _matrixTile(r.roomNumber, r.status, statusColor(r.status), statusIcon(r.status))).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildRightColumn(Color cardBg, Color borderColor) {
+    final firstCheckOut = _movements.where((m) => m.canCheckOut).firstOrNull;
     return Column(
       children: [
         Container(
@@ -137,7 +305,14 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
                     builder: (_) => Dialog(
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                       clipBehavior: Clip.antiAlias,
-                      child: SizedBox(width: 1100, height: 700, child: NewReservationScreen(onBack: () => Navigator.of(context).pop())),
+                      child: SizedBox(
+                        width: 1100,
+                        height: 700,
+                        child: NewReservationScreen(onBack: () {
+                          Navigator.of(context).pop();
+                          _loadMovements();
+                        }),
+                      ),
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -148,60 +323,26 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   icon: const Icon(Icons.event_note_rounded, size: 17),
-                  label: const Text('New Reservation', style: TextStyle(fontWeight: FontWeight.w600)),
+                  label: const Text('New Reservation / Walk-In', style: TextStyle(fontWeight: FontWeight.w600)),
                 ),
               ),
               const SizedBox(height: 10),
-              _activityBtn(Icons.directions_walk_rounded, 'Walk-In Check-In', const Color(0xFF0F766E), onTap: () => GuestCheckInDialog.show(context)),
-              const SizedBox(height: 8),
-              _activityBtn(Icons.logout_rounded, 'Quick Check-Out', const Color(0xFFEA580C), onTap: () => GuestCheckOutDialog.show(context)),
-              const SizedBox(height: 8),
-              _activityBtn(Icons.swap_horiz_rounded, 'Room Change', const Color(0xFF4F46E5)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(color: const Color(0xFFDC2626).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                        child: const Icon(Icons.notifications_active_rounded, size: 16, color: Color(0xFFDC2626)),
-                      ),
-                      const SizedBox(width: 8),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Live Alerts', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-                          Text('Housekeeping & Service Requests', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const Chip(
-                    label: Text('3 Active', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFFDC2626))),
-                    backgroundColor: Color(0xFFFEE2E2),
-                    side: BorderSide.none,
-                    padding: EdgeInsets.zero,
-                  ),
-                ],
+              _activityBtn(
+                Icons.logout_rounded,
+                'Quick Check-Out',
+                const Color(0xFFEA580C),
+                onTap: () {
+                  if (firstCheckOut != null) {
+                    _openCheckOut(firstCheckOut);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('No departures pending check-out right now.')),
+                    );
+                  }
+                },
               ),
-              const SizedBox(height: 12),
-              _alertTile('Room 203 needs inspection (Housekeeping)', const Color(0xFFD97706)),
               const SizedBox(height: 8),
-              _alertTile('Room 105 requested extra towels', const Color(0xFFD97706)),
-              const SizedBox(height: 8),
-              _alertTile('High Priority: Room 302 delayed check-out', const Color(0xFFDC2626)),
+              _activityBtn(Icons.refresh_rounded, 'Sync OTA & Web Bookings', const Color(0xFF4F46E5), onTap: _loadMovements),
             ],
           ),
         ),
@@ -223,10 +364,7 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Card Payments:', style: TextStyle(fontSize: 12.5)), Text('₹1,12,000', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))]),
               SizedBox(height: 12),
               DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                ),
+                decoration: BoxDecoration(color: Color(0xFFDCFCE7), borderRadius: BorderRadius.all(Radius.circular(8))),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   child: Row(
@@ -254,7 +392,15 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
         children: [
           Icon(icon, color: color, size: 22),
           const SizedBox(width: 10),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(room, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)), Text(status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color))]),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(room, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -274,31 +420,12 @@ class _HotelFrontOfficeScreenState extends State<HotelFrontOfficeScreen> {
         ),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 14,
-              backgroundColor: color.withValues(alpha: 0.14),
-              child: Icon(icon, size: 15, color: color),
-            ),
+            CircleAvatar(radius: 14, backgroundColor: color.withValues(alpha: 0.14), child: Icon(icon, size: 15, color: color)),
             const SizedBox(width: 10),
             Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5))),
             Icon(Icons.chevron_right_rounded, size: 18, color: color),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _alertTile(String text, Color color) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-      child: Row(
-        children: [
-          Icon(Icons.notifications_active_outlined, size: 16, color: color),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500))),
-        ],
       ),
     );
   }

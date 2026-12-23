@@ -6,6 +6,7 @@ import '../services/front_desk_booking_service.dart';
 import '../services/hotel_rooms_service.dart';
 import '../services/pms_reservation_service.dart';
 import 'booking_receipt_modal.dart';
+import 'reservation_checkout_dialog.dart';
 import 'reservation_edit_dialog.dart';
 import 'reservation_lifecycle_dialogs.dart';
 
@@ -278,6 +279,22 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
                         icon: const Icon(Icons.login_rounded, size: 16),
                         label: const Text('Check-In'),
+                      ),
+                    if (canTransfer)
+                      ElevatedButton.icon(
+                        onPressed: () => showDialog<bool>(
+                          context: context,
+                          builder: (_) => ReservationCheckOutDialog(
+                            reservationId: d.summary.id,
+                            onSuccess: () {
+                              widget.onMutated();
+                              _load();
+                            },
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEA580C), foregroundColor: Colors.white),
+                        icon: const Icon(Icons.logout_rounded, size: 16),
+                        label: const Text('Check-Out'),
                       ),
                     if (canTransfer)
                       OutlinedButton.icon(

@@ -159,6 +159,26 @@ class PmsReservationService {
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : const {};
   }
 
+  /// POST /api/hotel/reservations/{reservation_id}/check-out
+  static Future<Map<String, dynamic>> checkOut({
+    required String reservationId,
+    String paymentAmount = '0.00',
+    String paymentMode = 'Cash',
+    String? referenceNo,
+    bool markRoomDirty = true,
+  }) async {
+    final res = await _dio.post(
+      '/api/hotel/reservations/$reservationId/check-out',
+      data: {
+        'payment_amount': paymentAmount.trim().isEmpty ? '0.00' : paymentAmount.trim(),
+        'payment_mode': paymentMode,
+        if (referenceNo != null && referenceNo.trim().isNotEmpty) 'reference_no': referenceNo.trim(),
+        'mark_room_dirty': markRoomDirty,
+      },
+    );
+    return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : const {};
+  }
+
   /// POST /api/hotel/reservations/{reservation_id}/transfer-room
   static Future<Map<String, dynamic>> transferRoom({
     required String reservationId,
