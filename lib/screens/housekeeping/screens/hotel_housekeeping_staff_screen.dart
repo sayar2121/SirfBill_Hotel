@@ -21,6 +21,7 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
   String _deptFilter = 'Housekeeping';
   String _desigFilter = 'All';
   String _statusFilter = 'All';
+  String _genderFilter = 'All';
   bool _loading = true;
   String _propertyId = '';
   List<StaffMember> _staff = const [];
@@ -58,9 +59,13 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
         department: _deptFilter,
         designation: _desigFilter,
         workStatus: _statusFilter,
+        gender: _genderFilter,
         q: _searchCtrl.text.trim(),
       );
-      if (mounted) setState(() { _staff = list; _loading = false; });
+      final localFiltered = _genderFilter == 'All'
+          ? list
+          : list.where((s) => s.gender.toLowerCase() == _genderFilter.toLowerCase()).toList();
+      if (mounted) setState(() { _staff = localFiltered; _loading = false; });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -78,7 +83,21 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
-    final desigs = <String>{'All', ...hrState.staff.map((s) => s.designation).where((d) => d.isNotEmpty), ..._staff.map((s) => s.designation).where((d) => d.isNotEmpty)}.toList();
+    const allDepts = ['All', 'Housekeeping', 'Front Desk', 'Accounts', 'Inventory', 'Banquet', 'Maintenance'];
+    const baseDesigs = [
+      'Room Attendant', 'Housekeeping Supervisor', 'Linen Keeper', 'Public Area Cleaner', 'Laundry Staff',
+      'Front Desk Officer', 'Receptionist', 'Night Auditor', 'Concierge', 'Bellboy', 'Front Office Manager',
+      'Accountant', 'Billing Executive', 'Finance Manager', 'Audit Clerk',
+      'Storekeeper', 'Purchase Officer', 'Inventory Manager',
+      'Banquet Coordinator', 'Event Manager', 'Banquet Supervisor', 'Steward',
+      'Electrician', 'Plumber', 'HVAC / AC Technician', 'Carpenter', 'Maintenance Supervisor',
+    ];
+    final desigs = <String>{
+      'All',
+      ...baseDesigs,
+      ...hrState.staff.map((s) => s.designation).where((d) => d.isNotEmpty),
+      ..._staff.map((s) => s.designation).where((d) => d.isNotEmpty),
+    }.toList();
     if (!desigs.contains(_desigFilter)) _desigFilter = 'All';
 
     final freeCount = _staff.where((s) => s.workStatus.toLowerCase() == 'free').length;
@@ -163,7 +182,7 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
                 isExpanded: true,
                 initialValue: _deptFilter,
                 decoration: ddDec(),
-                items: const ['All', 'Housekeeping', 'Front Desk', 'Maintenance'].map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d', overflow: TextOverflow.ellipsis))).toList(),
+                items: allDepts.map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d', overflow: TextOverflow.ellipsis))).toList(),
                 onChanged: (v) { if (v != null) { setState(() => _deptFilter = v); _fetchServerStaff(); } },
               );
               final roleDd = DropdownButtonFormField<String>(
@@ -180,17 +199,26 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
                 items: const ['All', 'Free', 'Assigned', 'Working', 'OnLeave'].map((s) => DropdownMenuItem(value: s, child: Text('Status: $s', overflow: TextOverflow.ellipsis))).toList(),
                 onChanged: (v) { if (v != null) { setState(() => _statusFilter = v); _fetchServerStaff(); } },
               );
+              final genderDd = DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _genderFilter,
+                decoration: ddDec(),
+                items: const ['All', 'Male', 'Female', 'Other'].map((g) => DropdownMenuItem(value: g, child: Text('Gender: $g', overflow: TextOverflow.ellipsis))).toList(),
+                onChanged: (v) { if (v != null) { setState(() => _genderFilter = v); _fetchServerStaff(); } },
+              );
 
-              if (c.maxWidth >= 820) {
+              if (c.maxWidth >= 960) {
                 return Row(
                   children: [
                     Expanded(flex: 3, child: searchField),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(flex: 1, child: deptDd),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(flex: 1, child: roleDd),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(flex: 1, child: statusDd),
+                    const SizedBox(width: 8),
+                    Expanded(flex: 1, child: genderDd),
                   ],
                 );
               }
@@ -198,7 +226,9 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
                 children: [
                   searchField,
                   const SizedBox(height: 10),
-                  Row(children: [Expanded(child: deptDd), const SizedBox(width: 8), Expanded(child: roleDd), const SizedBox(width: 8), Expanded(child: statusDd)]),
+                  Row(children: [Expanded(child: deptDd), const SizedBox(width: 8), Expanded(child: roleDd)]),
+                  const SizedBox(height: 8),
+                  Row(children: [Expanded(child: statusDd), const SizedBox(width: 8), Expanded(child: genderDd)]),
                 ],
               );
             },

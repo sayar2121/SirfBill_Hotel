@@ -19,6 +19,7 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
   int _tab = 0;
   String _deptFilter = 'All';
   String _desigFilter = 'All';
+  String _genderFilter = 'All';
   String _search = '';
 
   @override
@@ -64,12 +65,21 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
     final hkCount = sState.staff.where((s) => s.department.toLowerCase().contains('housekeeping')).length;
     final freeCount = sState.staff.where((s) => s.workStatus.toLowerCase() == 'free').length;
     final pendingLeaves = sState.leaves.where((l) => l.status == 'Pending').length;
-    final designations = <String>{'All', ...sState.staff.map((s) => s.designation).where((d) => d.isNotEmpty)}.toList();
+    const baseDesigs = [
+      'Room Attendant', 'Housekeeping Supervisor', 'Linen Keeper', 'Public Area Cleaner', 'Laundry Staff',
+      'Front Desk Officer', 'Receptionist', 'Night Auditor', 'Concierge', 'Bellboy', 'Front Office Manager',
+      'Accountant', 'Billing Executive', 'Finance Manager', 'Audit Clerk',
+      'Storekeeper', 'Purchase Officer', 'Inventory Manager',
+      'Banquet Coordinator', 'Event Manager', 'Banquet Supervisor', 'Steward',
+      'Electrician', 'Plumber', 'HVAC / AC Technician', 'Carpenter', 'Maintenance Supervisor',
+    ];
+    final designations = <String>{'All', ...baseDesigs, ...sState.staff.map((s) => s.designation).where((d) => d.isNotEmpty)}.toList();
     if (!designations.contains(_desigFilter)) _desigFilter = 'All';
 
     final filtered = sState.staff.where((s) {
       if (_deptFilter != 'All' && s.department.toLowerCase() != _deptFilter.toLowerCase()) return false;
       if (_desigFilter != 'All' && s.designation.toLowerCase() != _desigFilter.toLowerCase()) return false;
+      if (_genderFilter != 'All' && s.gender.toLowerCase() != _genderFilter.toLowerCase()) return false;
       if (_search.trim().isNotEmpty) {
         final q = _search.trim().toLowerCase();
         return s.fullName.toLowerCase().contains(q) || s.phone.toLowerCase().contains(q) || s.designation.toLowerCase().contains(q) || s.employeeCode.toLowerCase().contains(q);
@@ -182,7 +192,20 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
                   items: designations.map((d) => DropdownMenuItem(value: d, child: Text('Role: $d', overflow: TextOverflow.ellipsis))).toList(),
                   onChanged: (v) { if (v != null) setState(() => _desigFilter = v); },
                 );
-                if (c.maxWidth >= 760) {
+                final genderDropdown = DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _genderFilter,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: cardBg,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+                  ),
+                  items: const ['All', 'Male', 'Female', 'Other'].map((g) => DropdownMenuItem(value: g, child: Text('Gender: $g', overflow: TextOverflow.ellipsis))).toList(),
+                  onChanged: (v) { if (v != null) setState(() => _genderFilter = v); },
+                );
+                if (c.maxWidth >= 820) {
                   return Row(
                     children: [
                       Expanded(flex: 3, child: searchField),
@@ -190,6 +213,8 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
                       Expanded(flex: 1, child: deptDropdown),
                       const SizedBox(width: 10),
                       Expanded(flex: 1, child: roleDropdown),
+                      const SizedBox(width: 10),
+                      Expanded(flex: 1, child: genderDropdown),
                     ],
                   );
                 }
@@ -200,8 +225,10 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
                     Row(
                       children: [
                         Expanded(child: deptDropdown),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(child: roleDropdown),
+                        const SizedBox(width: 8),
+                        Expanded(child: genderDropdown),
                       ],
                     ),
                   ],

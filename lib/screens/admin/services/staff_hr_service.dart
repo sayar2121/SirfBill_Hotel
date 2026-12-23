@@ -28,6 +28,7 @@ class StaffHrService {
     String? department,
     String? designation,
     String? workStatus,
+    String? gender,
     String? q,
   }) =>
       _getList('/api/hotel/staff', {
@@ -35,6 +36,7 @@ class StaffHrService {
         if (department != null && department.isNotEmpty && department != 'All') 'department': department,
         if (designation != null && designation.isNotEmpty && designation != 'All') 'designation': designation,
         if (workStatus != null && workStatus.isNotEmpty && workStatus != 'All') 'work_status': workStatus,
+        if (gender != null && gender.isNotEmpty && gender != 'All') 'gender': gender,
         if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
       }, StaffMember.fromJson);
 
