@@ -56,7 +56,7 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
     bool isCommonArea = rooms.isEmpty;
     String category = 'Electrical';
     String priority = 'Medium';
-    bool blockRoom = true;
+    bool blockRoom = rooms.isNotEmpty && (rooms.first['status']?.toString().toLowerCase() != 'occupied');
     final areaCtrl = TextEditingController(text: 'Floor 1 Corridor');
     final issueCtrl = TextEditingController();
     final assignedCtrl = TextEditingController(text: staff.isNotEmpty ? staff.first.fullName : '');
@@ -84,7 +84,11 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
                       initialValue: selectedRoomId,
                       decoration: const InputDecoration(labelText: 'Room *', border: OutlineInputBorder(), isDense: true),
                       items: rooms.map((r) => DropdownMenuItem(value: r['id']?.toString(), child: Text('Room ${r['room_number']} (${r['status']})'))).toList(),
-                      onChanged: (v) => setS(() => selectedRoomId = v),
+                      onChanged: (v) => setS(() {
+                        selectedRoomId = v;
+                        final st = rooms.where((r) => r['id']?.toString() == v).firstOrNull?['status']?.toString().toLowerCase() ?? '';
+                        if (st == 'occupied') blockRoom = false;
+                      }),
                     )
                   else
                     TextField(controller: areaCtrl, decoration: const InputDecoration(labelText: 'Area / Location *', border: OutlineInputBorder(), isDense: true)),
@@ -216,7 +220,7 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
                         ElevatedButton(
                           onPressed: () { Navigator.pop(ctx); _changeStatus(t, 'Completed'); },
                           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
-                          child: Text(t.blockRoom ? 'Complete & Unblock Room' : 'Mark Completed'),
+                          child: Text(t.blockRoom ? 'Complete & Restore Room' : 'Mark Completed'),
                         ),
                       TextButton(
                         onPressed: () async {
