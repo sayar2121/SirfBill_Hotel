@@ -83,6 +83,8 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
   String _fmtDate(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+  bool get _isFutureCheckIn => _checkIn.isAfter(DateUtils.dateOnly(DateTime.now()));
+
   Future<void> _initProperty() async {
     try {
       final ctx = await ref.read(hotelPropertyContextProvider.notifier).ensureLoaded();
@@ -245,7 +247,7 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
         'children': _children,
         'advance_amount': _advanceCtrl.text.trim().isEmpty ? '0.00' : _advanceCtrl.text.trim(),
         'payment_mode': _paymentMode,
-        'check_in_now': _checkInNow,
+        'check_in_now': !_isFutureCheckIn && _checkInNow,
         if (_requestsCtrl.text.trim().isNotEmpty) 'special_requests': _requestsCtrl.text.trim(),
         'rooms': [
           {
@@ -324,8 +326,10 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
           checkOut: _checkOut,
           onCheckInChanged: (d) {
             final day = DateUtils.dateOnly(d);
+            final isFuture = day.isAfter(DateUtils.dateOnly(DateTime.now()));
             setState(() {
               _checkIn = day;
+              if (isFuture) _checkInNow = false;
               if (!_checkOut.isAfter(_checkIn)) {
                 _checkOut = _checkIn.add(const Duration(days: 1));
               }
@@ -368,6 +372,7 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
           children: _children,
           onChildrenChanged: (v) => _children = v,
           checkInNow: _checkInNow,
+          isFutureCheckIn: _isFutureCheckIn,
           onCheckInNowChanged: (v) => setState(() => _checkInNow = v),
           cardBg: cardBg,
           border: border,
@@ -384,7 +389,7 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
       nightlyRate: rate,
       discountAmount: discount,
       advancePaid: advance,
-      checkInNow: _checkInNow,
+      checkInNow: !_isFutureCheckIn && _checkInNow,
       submitting: _submitting,
       onSubmit: _submitBooking,
       cardBg: cardBg,

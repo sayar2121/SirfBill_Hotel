@@ -278,7 +278,11 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                         onPressed: () => _openCheckIn(d),
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
                         icon: const Icon(Icons.login_rounded, size: 16),
-                        label: const Text('Check-In'),
+                        label: Text(
+                          d.summary.checkInDate.compareTo(DateTime.now().toIso8601String().split('T').first) > 0
+                              ? 'Early Check-In'
+                              : 'Check-In',
+                        ),
                       ),
                     if (canTransfer)
                       ElevatedButton.icon(
@@ -294,7 +298,11 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                         ),
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEA580C), foregroundColor: Colors.white),
                         icon: const Icon(Icons.logout_rounded, size: 16),
-                        label: const Text('Check-Out'),
+                        label: Text(
+                          d.summary.checkOutDate.compareTo(DateTime.now().toIso8601String().split('T').first) > 0
+                              ? 'Early Check-Out'
+                              : 'Check-Out',
+                        ),
                       ),
                     if (canTransfer)
                       OutlinedButton.icon(

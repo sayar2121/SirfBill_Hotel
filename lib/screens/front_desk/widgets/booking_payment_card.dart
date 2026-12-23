@@ -14,6 +14,7 @@ class BookingPaymentCard extends StatelessWidget {
   final int children;
   final ValueChanged<int> onChildrenChanged;
   final bool checkInNow;
+  final bool isFutureCheckIn;
   final ValueChanged<bool> onCheckInNowChanged;
   final Color cardBg;
   final Color border;
@@ -33,6 +34,7 @@ class BookingPaymentCard extends StatelessWidget {
     required this.children,
     required this.onChildrenChanged,
     required this.checkInNow,
+    this.isFutureCheckIn = false,
     required this.onCheckInNowChanged,
     required this.cardBg,
     required this.border,
@@ -143,11 +145,19 @@ class BookingPaymentCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Check-in Immediately', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textPrimary)),
-                    const Text('On = CheckedIn & Room Occupied • Off = Reserve for Later', style: TextStyle(fontSize: 11.5)),
+                    Text(
+                      isFutureCheckIn
+                          ? 'Post-dated booking — saved as Booked (use Early Check-In if guest arrives early)'
+                          : 'On = CheckedIn & Room Occupied • Off = Reserve for Later',
+                      style: TextStyle(fontSize: 11.5, color: isFutureCheckIn ? const Color(0xFFD97706) : null),
+                    ),
                   ],
                 ),
               ),
-              Switch(value: checkInNow, onChanged: onCheckInNowChanged),
+              Switch(
+                value: isFutureCheckIn ? false : checkInNow,
+                onChanged: isFutureCheckIn ? null : onCheckInNowChanged,
+              ),
             ],
           ),
         ],

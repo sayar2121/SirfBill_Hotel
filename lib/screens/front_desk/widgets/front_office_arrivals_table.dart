@@ -12,6 +12,8 @@ class FrontOfficeMovement {
   final String time;
   final bool canCheckIn;
   final bool canCheckOut;
+  final bool isEarlyCheckIn;
+  final bool isEarlyCheckOut;
 
   const FrontOfficeMovement({
     required this.reservationId,
@@ -25,6 +27,8 @@ class FrontOfficeMovement {
     required this.time,
     this.canCheckIn = false,
     this.canCheckOut = false,
+    this.isEarlyCheckIn = false,
+    this.isEarlyCheckOut = false,
   });
 
   bool get isThirdParty => const {'ota', 'website', 'travelagent', 'corporate'}.contains(source.toLowerCase());
@@ -63,8 +67,9 @@ class _FrontOfficeArrivalsTableState extends State<FrontOfficeArrivalsTable> {
 
   List<FrontOfficeMovement> get _filtered {
     return switch (_filter) {
-      'Check-In' => widget.movements.where((m) => m.type == 'Check-In').toList(),
+      'Check-In' => widget.movements.where((m) => m.type == 'Check-In' && !m.isEarlyCheckIn).toList(),
       'Check-Out' => widget.movements.where((m) => m.type == 'Check-Out').toList(),
+      'Booked (Upcoming)' => widget.movements.where((m) => m.isEarlyCheckIn).toList(),
       'OTA / Web' => widget.movements.where((m) => m.isThirdParty).toList(),
       _ => widget.movements,
     };
@@ -115,7 +120,7 @@ class _FrontOfficeArrivalsTableState extends State<FrontOfficeArrivalsTable> {
                 ],
               ),
               const SizedBox(width: 8),
-              ...['All', 'Check-In', 'Check-Out', 'OTA / Web'].map((f) {
+              ...['All', 'Check-In', 'Check-Out', 'Booked (Upcoming)', 'OTA / Web'].map((f) {
                 final sel = _filter == f;
                 return ChoiceChip(
                   label: Text(f, style: TextStyle(fontSize: 11.5, color: sel ? Colors.white : null)),
@@ -299,13 +304,13 @@ class _FrontOfficeArrivalsTableState extends State<FrontOfficeArrivalsTable> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Tooltip(
-                                    message: m.canCheckIn ? 'Check in ${m.name}' : 'Already checked in',
+                                    message: m.canCheckIn ? (m.isEarlyCheckIn ? 'Early Check-In ${m.name}' : 'Check in ${m.name}') : 'Already checked in',
                                     child: ElevatedButton.icon(
                                       onPressed: m.canCheckIn ? () => widget.onCheckIn(m) : null,
                                       icon: const Icon(Icons.login_rounded, size: 15),
-                                      label: const Text('Check-In', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      label: Text(m.isEarlyCheckIn ? 'Early Check-In' : 'Check-In', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF16A34A),
+                                        backgroundColor: m.isEarlyCheckIn ? const Color(0xFF0284C7) : const Color(0xFF16A34A),
                                         foregroundColor: Colors.white,
                                         elevation: 0,
                                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -316,11 +321,11 @@ class _FrontOfficeArrivalsTableState extends State<FrontOfficeArrivalsTable> {
                                   ),
                                   const SizedBox(width: 8),
                                   Tooltip(
-                                    message: m.canCheckOut ? 'Check out & settle folio for ${m.name}' : 'Not checked in yet',
+                                    message: m.canCheckOut ? (m.isEarlyCheckOut ? 'Early Check-Out ${m.name}' : 'Check out & settle folio for ${m.name}') : 'Not checked in yet',
                                     child: OutlinedButton.icon(
                                       onPressed: m.canCheckOut ? () => widget.onCheckOut(m) : null,
                                       icon: const Icon(Icons.logout_rounded, size: 15),
-                                      label: const Text('Check-Out', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      label: Text(m.isEarlyCheckOut ? 'Early Check-Out' : 'Check-Out', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: widget.isDark ? Colors.white : const Color(0xFF1E293B),
                                         side: BorderSide(color: widget.borderColor, width: 1.2),

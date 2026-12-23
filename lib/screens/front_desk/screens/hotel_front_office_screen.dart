@@ -51,12 +51,26 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
       for (final r in res.reservations) {
         final st = r.status.toLowerCase();
         if (st == 'confirmed' || st == 'pending') {
-          if (r.checkInDate.isNotEmpty && r.checkInDate.compareTo(today) <= 0) {
-            list.add(_toMovement(r, type: 'Check-In', status: r.checkInDate.compareTo(today) < 0 ? 'Overdue' : 'Expected', canCheckIn: true));
+          if (r.checkInDate.isNotEmpty) {
+            final cmp = r.checkInDate.compareTo(today);
+            list.add(_toMovement(
+              r,
+              type: 'Check-In',
+              status: cmp < 0 ? 'Overdue' : (cmp == 0 ? 'Expected' : 'Booked'),
+              canCheckIn: true,
+              isEarlyCheckIn: cmp > 0,
+            ));
           }
         } else if (st == 'checkedin') {
-          if (r.checkOutDate.isNotEmpty && r.checkOutDate.compareTo(today) <= 0) {
-            list.add(_toMovement(r, type: 'Check-Out', status: r.checkOutDate.compareTo(today) < 0 ? 'Delayed' : 'Due Today', canCheckOut: true));
+          if (r.checkOutDate.isNotEmpty) {
+            final cmp = r.checkOutDate.compareTo(today);
+            list.add(_toMovement(
+              r,
+              type: 'Check-Out',
+              status: cmp < 0 ? 'Delayed' : (cmp == 0 ? 'Due Today' : 'In-House'),
+              canCheckOut: true,
+              isEarlyCheckOut: cmp > 0,
+            ));
           }
         }
       }
@@ -72,6 +86,8 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
     required String status,
     bool canCheckIn = false,
     bool canCheckOut = false,
+    bool isEarlyCheckIn = false,
+    bool isEarlyCheckOut = false,
   }) {
     final room = (r.roomNumber ?? '').trim().isNotEmpty ? 'Room ${r.roomNumber}' : 'Unassigned';
     return FrontOfficeMovement(
@@ -86,6 +102,8 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
       time: '${r.checkInDate} → ${r.checkOutDate} (${r.nights}N)',
       canCheckIn: canCheckIn,
       canCheckOut: canCheckOut,
+      isEarlyCheckIn: isEarlyCheckIn,
+      isEarlyCheckOut: isEarlyCheckOut,
     );
   }
 
