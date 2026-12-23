@@ -96,70 +96,112 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Housekeeping Staff Directory', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  Text('Live staff status, assignments, shifts, attendance & performance', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: const Color(0xFF1D4ED8).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.badge_rounded, size: 22, color: Color(0xFF1D4ED8)),
+                  ),
+                  const SizedBox(width: 12),
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Housekeeping Staff Directory', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      Text('Live staff status, assignments, shifts, attendance & performance', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    ],
+                  ),
                 ],
               ),
               OutlinedButton.icon(onPressed: _loading ? null : _fetchServerStaff, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
             ],
           ),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              _kpi('Staff Found', '${_staff.length}', Icons.badge_rounded, const Color(0xFF1D4ED8), cardBg, borderColor),
-              _kpi('Free / Ready', '$freeCount', Icons.check_circle_outline_rounded, const Color(0xFF16A34A), cardBg, borderColor),
-              _kpi('Assigned / Working', '$busyCount', Icons.cleaning_services_rounded, const Color(0xFFD97706), cardBg, borderColor),
-              _kpi('On Leave', '$leaveCount', Icons.event_busy_rounded, const Color(0xFF7C3AED), cardBg, borderColor),
-            ],
+          LayoutBuilder(
+            builder: (context, c) {
+              final cols = c.maxWidth >= 900 ? 4 : 2;
+              final itemW = (c.maxWidth - 12 * (cols - 1)) / cols;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  _kpi('Staff Found', '${_staff.length}', Icons.badge_rounded, const Color(0xFF1D4ED8), cardBg, borderColor, itemW),
+                  _kpi('Free / Ready', '$freeCount', Icons.check_circle_outline_rounded, const Color(0xFF16A34A), cardBg, borderColor, itemW),
+                  _kpi('Assigned / Working', '$busyCount', Icons.cleaning_services_rounded, const Color(0xFFD97706), cardBg, borderColor, itemW),
+                  _kpi('On Leave', '$leaveCount', Icons.event_busy_rounded, const Color(0xFF7C3AED), cardBg, borderColor, itemW),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: _onSearchChanged,
-              decoration: InputDecoration(
-                hintText: 'Search staff by name, employee code, phone, designation (server-side)...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                suffixIcon: _searchCtrl.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () { _searchCtrl.clear(); _fetchServerStaff(); },
-                      )
-                    : null,
-                filled: true,
-                fillColor: cardBg,
-                isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              DropdownButton<String>(
-                value: _deptFilter,
-                items: const ['All', 'Housekeeping', 'Front Desk', 'Maintenance'].map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d'))).toList(),
+          LayoutBuilder(
+            builder: (context, c) {
+              final searchField = TextField(
+                controller: _searchCtrl,
+                onChanged: _onSearchChanged,
+                decoration: InputDecoration(
+                  hintText: 'Search staff by name, code, phone, designation...',
+                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  suffixIcon: _searchCtrl.text.isNotEmpty
+                      ? IconButton(icon: const Icon(Icons.clear_rounded, size: 18), onPressed: () { _searchCtrl.clear(); _fetchServerStaff(); })
+                      : null,
+                  filled: true,
+                  fillColor: cardBg,
+                  isDense: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+                ),
+              );
+              InputDecoration ddDec() => InputDecoration(
+                    filled: true,
+                    fillColor: cardBg,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+                  );
+              final deptDd = DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _deptFilter,
+                decoration: ddDec(),
+                items: const ['All', 'Housekeeping', 'Front Desk', 'Maintenance'].map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d', overflow: TextOverflow.ellipsis))).toList(),
                 onChanged: (v) { if (v != null) { setState(() => _deptFilter = v); _fetchServerStaff(); } },
-              ),
-              DropdownButton<String>(
-                value: _desigFilter,
-                items: desigs.map((d) => DropdownMenuItem(value: d, child: Text('Role: $d'))).toList(),
+              );
+              final roleDd = DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _desigFilter,
+                decoration: ddDec(),
+                items: desigs.map((d) => DropdownMenuItem(value: d, child: Text('Role: $d', overflow: TextOverflow.ellipsis))).toList(),
                 onChanged: (v) { if (v != null) { setState(() => _desigFilter = v); _fetchServerStaff(); } },
-              ),
-              DropdownButton<String>(
-                value: _statusFilter,
-                items: const ['All', 'Free', 'Assigned', 'Working', 'OnLeave'].map((s) => DropdownMenuItem(value: s, child: Text('Status: $s'))).toList(),
+              );
+              final statusDd = DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _statusFilter,
+                decoration: ddDec(),
+                items: const ['All', 'Free', 'Assigned', 'Working', 'OnLeave'].map((s) => DropdownMenuItem(value: s, child: Text('Status: $s', overflow: TextOverflow.ellipsis))).toList(),
                 onChanged: (v) { if (v != null) { setState(() => _statusFilter = v); _fetchServerStaff(); } },
-              ),
-            ],
+              );
+
+              if (c.maxWidth >= 820) {
+                return Row(
+                  children: [
+                    Expanded(flex: 3, child: searchField),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 1, child: deptDd),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 1, child: roleDd),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 1, child: statusDd),
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  searchField,
+                  const SizedBox(height: 10),
+                  Row(children: [Expanded(child: deptDd), const SizedBox(width: 8), Expanded(child: roleDd), const SizedBox(width: 8), Expanded(child: statusDd)]),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           if (_loading)
@@ -199,16 +241,16 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
     );
   }
 
-  Widget _kpi(String label, String val, IconData icon, Color color, Color cardBg, Color borderColor) {
+  Widget _kpi(String label, String val, IconData icon, Color color, Color cardBg, Color borderColor, double width) {
     return Container(
-      width: 210,
+      width: width,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
       child: Row(
         children: [
           CircleAvatar(radius: 18, backgroundColor: color.withValues(alpha: 0.14), child: Icon(icon, color: color, size: 18)),
           const SizedBox(width: 10),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(val, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)), Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))]),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(val, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)), Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))])),
         ],
       ),
     );
