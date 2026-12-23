@@ -63,7 +63,9 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
     _nightlyRateCtrl.addListener(() => setState(() {}));
     _discountCtrl.addListener(() => setState(() {}));
     _advanceCtrl.addListener(() => setState(() {}));
-    _initProperty();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _initProperty();
+    });
   }
 
   @override
