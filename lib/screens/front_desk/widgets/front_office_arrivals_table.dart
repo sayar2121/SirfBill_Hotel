@@ -195,8 +195,8 @@ class _FrontOfficeArrivalsTableState extends State<FrontOfficeArrivalsTable> {
                           dataRowMinHeight: 60,
                           dataRowMaxHeight: 60,
                           dividerThickness: 0.6,
-                          horizontalMargin: 16,
-                          columnSpacing: 22,
+                          horizontalMargin: 12,
+                          columnSpacing: 14,
                           columns: [
                             DataColumn(label: Text('GUEST', style: headerStyle)),
                             DataColumn(label: Text('ROOM', style: headerStyle)),
@@ -296,47 +296,44 @@ class _FrontOfficeArrivalsTableState extends State<FrontOfficeArrivalsTable> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.schedule_rounded, size: 13, color: widget.isDark ? Colors.white54 : const Color(0xFF64748B)),
-                                  const SizedBox(width: 6),
-                                  Text(m.time, style: const TextStyle(fontSize: 12)),
+                                  const SizedBox(width: 5),
+                                  Flexible(child: Text(m.time, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5))),
                                 ],
                               )),
-                              DataCell(Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Tooltip(
-                                    message: m.canCheckIn ? (m.isEarlyCheckIn ? 'Early Check-In ${m.name}' : 'Check in ${m.name}') : 'Already checked in',
-                                    child: ElevatedButton.icon(
-                                      onPressed: m.canCheckIn ? () => widget.onCheckIn(m) : null,
-                                      icon: const Icon(Icons.login_rounded, size: 15),
-                                      label: Text(m.isEarlyCheckIn ? 'Early Check-In' : 'Check-In', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: m.isEarlyCheckIn ? const Color(0xFF0284C7) : const Color(0xFF16A34A),
-                                        foregroundColor: Colors.white,
-                                        elevation: 0,
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                        minimumSize: const Size(0, 34),
+                              DataCell(
+                                m.canCheckIn
+                                    ? Tooltip(
+                                        message: m.isEarlyCheckIn ? 'Early Check-In ${m.name}' : 'Check in ${m.name}',
+                                        child: ElevatedButton.icon(
+                                          onPressed: () => widget.onCheckIn(m),
+                                          icon: const Icon(Icons.login_rounded, size: 15),
+                                          label: Text(m.isEarlyCheckIn ? 'Early Check-In' : 'Check-In', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: m.isEarlyCheckIn ? const Color(0xFF0284C7) : const Color(0xFF16A34A),
+                                            foregroundColor: Colors.white,
+                                            elevation: 0,
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                            minimumSize: const Size(0, 34),
+                                          ),
+                                        ),
+                                      )
+                                    : Tooltip(
+                                        message: m.isEarlyCheckOut ? 'Early Check-Out ${m.name}' : 'Check out & settle folio for ${m.name}',
+                                        child: OutlinedButton.icon(
+                                          onPressed: m.canCheckOut ? () => widget.onCheckOut(m) : null,
+                                          icon: const Icon(Icons.logout_rounded, size: 15),
+                                          label: Text(m.isEarlyCheckOut ? 'Early Check-Out' : 'Check-Out', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: widget.isDark ? Colors.white : const Color(0xFF1E293B),
+                                            side: BorderSide(color: widget.borderColor, width: 1.2),
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                            minimumSize: const Size(0, 34),
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Tooltip(
-                                    message: m.canCheckOut ? (m.isEarlyCheckOut ? 'Early Check-Out ${m.name}' : 'Check out & settle folio for ${m.name}') : 'Not checked in yet',
-                                    child: OutlinedButton.icon(
-                                      onPressed: m.canCheckOut ? () => widget.onCheckOut(m) : null,
-                                      icon: const Icon(Icons.logout_rounded, size: 15),
-                                      label: Text(m.isEarlyCheckOut ? 'Early Check-Out' : 'Check-Out', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: widget.isDark ? Colors.white : const Color(0xFF1E293B),
-                                        side: BorderSide(color: widget.borderColor, width: 1.2),
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                        minimumSize: const Size(0, 34),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )),
+                              ),
                             ]);
                           }).toList(),
                         ),
