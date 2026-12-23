@@ -84,20 +84,10 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
     const allDepts = ['All', 'Housekeeping', 'Front Desk', 'Accounts', 'Inventory', 'Banquet', 'Maintenance'];
-    const baseDesigs = [
-      'Room Attendant', 'Housekeeping Supervisor', 'Linen Keeper', 'Public Area Cleaner', 'Laundry Staff',
-      'Front Desk Officer', 'Receptionist', 'Night Auditor', 'Concierge', 'Bellboy', 'Front Office Manager',
-      'Accountant', 'Billing Executive', 'Finance Manager', 'Audit Clerk',
-      'Storekeeper', 'Purchase Officer', 'Inventory Manager',
-      'Banquet Coordinator', 'Event Manager', 'Banquet Supervisor', 'Steward',
-      'Electrician', 'Plumber', 'HVAC / AC Technician', 'Carpenter', 'Maintenance Supervisor',
-    ];
-    final desigs = <String>{
-      'All',
-      ...baseDesigs,
-      ...hrState.staff.map((s) => s.designation).where((d) => d.isNotEmpty),
-      ..._staff.map((s) => s.designation).where((d) => d.isNotEmpty),
-    }.toList();
+    final deptDesigs = _deptFilter == 'All'
+        ? staffDesignationsByDept.values.expand((e) => e).toList()
+        : (staffDesignationsByDept[_deptFilter] ?? const <String>[]);
+    final desigs = <String>{'All', ...deptDesigs}.toList();
     if (!desigs.contains(_desigFilter)) _desigFilter = 'All';
 
     final freeCount = _staff.where((s) => s.workStatus.toLowerCase() == 'free').length;
@@ -183,7 +173,7 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
                 initialValue: _deptFilter,
                 decoration: ddDec(),
                 items: allDepts.map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d', overflow: TextOverflow.ellipsis))).toList(),
-                onChanged: (v) { if (v != null) { setState(() => _deptFilter = v); _fetchServerStaff(); } },
+                onChanged: (v) { if (v != null) { setState(() { _deptFilter = v; _desigFilter = 'All'; }); _fetchServerStaff(); } },
               );
               final roleDd = DropdownButtonFormField<String>(
                 isExpanded: true,

@@ -24,15 +24,7 @@ class StaffRegistrationDialog extends StatefulWidget {
 
 class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
   static const _departments = ['Housekeeping', 'Front Desk', 'Accounts', 'Inventory', 'Banquet', 'Maintenance'];
-
-  static const Map<String, List<String>> _designationsByDept = {
-    'Housekeeping': ['Room Attendant', 'Housekeeping Supervisor', 'Linen Keeper', 'Public Area Cleaner', 'Laundry Staff'],
-    'Front Desk': ['Front Desk Officer', 'Receptionist', 'Night Auditor', 'Concierge', 'Bellboy', 'Front Office Manager'],
-    'Accounts': ['Accountant', 'Billing Executive', 'Finance Manager', 'Audit Clerk'],
-    'Inventory': ['Storekeeper', 'Purchase Officer', 'Inventory Manager'],
-    'Banquet': ['Banquet Coordinator', 'Event Manager', 'Banquet Supervisor', 'Steward'],
-    'Maintenance': ['Electrician', 'Plumber', 'HVAC / AC Technician', 'Carpenter', 'Maintenance Supervisor'],
-  };
+  static const _designationsByDept = staffDesignationsByDept;
 
   static const Map<String, List<String>> _permissionsByDept = {
     'Housekeeping': ['housekeeping_tasks', 'supervisor_inspection', 'linen_minibar', 'lost_and_found', 'damage_reporting'],

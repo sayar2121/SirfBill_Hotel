@@ -1,5 +1,14 @@
 import '../../../config/api_constants.dart';
 
+const Map<String, List<String>> staffDesignationsByDept = {
+  'Housekeeping': ['Room Attendant', 'Housekeeping Supervisor', 'Linen Keeper', 'Public Area Cleaner', 'Laundry Staff'],
+  'Front Desk': ['Front Desk Officer', 'Receptionist', 'Night Auditor', 'Concierge', 'Bellboy', 'Front Office Manager'],
+  'Accounts': ['Accountant', 'Billing Executive', 'Finance Manager', 'Audit Clerk'],
+  'Inventory': ['Storekeeper', 'Purchase Officer', 'Inventory Manager'],
+  'Banquet': ['Banquet Coordinator', 'Event Manager', 'Banquet Supervisor', 'Steward'],
+  'Maintenance': ['Electrician', 'Plumber', 'HVAC / AC Technician', 'Carpenter', 'Maintenance Supervisor'],
+};
+
 class StaffMember {
   final String id;
   final String employeeCode;

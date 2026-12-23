@@ -65,15 +65,10 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
     final hkCount = sState.staff.where((s) => s.department.toLowerCase().contains('housekeeping')).length;
     final freeCount = sState.staff.where((s) => s.workStatus.toLowerCase() == 'free').length;
     final pendingLeaves = sState.leaves.where((l) => l.status == 'Pending').length;
-    const baseDesigs = [
-      'Room Attendant', 'Housekeeping Supervisor', 'Linen Keeper', 'Public Area Cleaner', 'Laundry Staff',
-      'Front Desk Officer', 'Receptionist', 'Night Auditor', 'Concierge', 'Bellboy', 'Front Office Manager',
-      'Accountant', 'Billing Executive', 'Finance Manager', 'Audit Clerk',
-      'Storekeeper', 'Purchase Officer', 'Inventory Manager',
-      'Banquet Coordinator', 'Event Manager', 'Banquet Supervisor', 'Steward',
-      'Electrician', 'Plumber', 'HVAC / AC Technician', 'Carpenter', 'Maintenance Supervisor',
-    ];
-    final designations = <String>{'All', ...baseDesigs, ...sState.staff.map((s) => s.designation).where((d) => d.isNotEmpty)}.toList();
+    final deptDesigs = _deptFilter == 'All'
+        ? staffDesignationsByDept.values.expand((e) => e).toList()
+        : (staffDesignationsByDept[_deptFilter] ?? const <String>[]);
+    final designations = <String>{'All', ...deptDesigs}.toList();
     if (!designations.contains(_desigFilter)) _desigFilter = 'All';
 
     final filtered = sState.staff.where((s) {
@@ -177,7 +172,7 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
                   items: const ['All', 'Housekeeping', 'Front Desk', 'Accounts', 'Inventory', 'Banquet', 'Maintenance']
                       .map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d', overflow: TextOverflow.ellipsis)))
                       .toList(),
-                  onChanged: (v) { if (v != null) setState(() => _deptFilter = v); },
+                  onChanged: (v) { if (v != null) setState(() { _deptFilter = v; _desigFilter = 'All'; }); },
                 );
                 final roleDropdown = DropdownButtonFormField<String>(
                   isExpanded: true,
