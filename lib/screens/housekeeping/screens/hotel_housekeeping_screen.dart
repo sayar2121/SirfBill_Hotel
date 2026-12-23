@@ -356,10 +356,13 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
           else if (items.isEmpty)
             const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No rooms match this filter.')))
           else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
+            LayoutBuilder(
+              builder: (context, tableConstraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: tableConstraints.maxWidth),
+                  child: DataTable(
+                    headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
                 columns: const [
                   DataColumn(label: Text('ROOM')),
                   DataColumn(label: Text('CLEANING TYPE')),
@@ -393,6 +396,8 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
                     DataCell(_workflowAction(r, st, readyTarget)),
                   ]);
                 }).toList(),
+                  ),
+                ),
               ),
             ),
         ],
