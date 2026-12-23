@@ -383,31 +383,6 @@ class HotelDirectBookingScreen extends StatelessWidget {
   }
 }
 
-class HotelMaintenanceScreen extends StatelessWidget {
-  const HotelMaintenanceScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const _ModuleTablePage(
-      title: 'Maintenance Management',
-      subtitle: 'Electrical, plumbing, AC servicing & automatic out-of-order room blocking',
-      actionLabel: 'New Maintenance Ticket',
-      kpis: [
-        _KpiItem('Open Tickets', '2', Icons.build_circle_outlined, Color(0xFFD97706)),
-        _KpiItem('Blocked Rooms', '1 (Room 103)', Icons.block_rounded, Color(0xFFDC2626)),
-        _KpiItem('Completed (Week)', '14', Icons.task_alt_rounded, Color(0xFF16A34A)),
-        _KpiItem('Monthly Cost', '₹18,200', Icons.currency_rupee_rounded, Color(0xFF1E3A8A)),
-      ],
-      columns: ['Ticket ID', 'Room / Area', 'Issue', 'Assigned To', 'Status'],
-      rows: [
-        ['MNT-501', 'Room 103', 'AC Cooling Issue (Room Blocked)', 'Suresh (Tech)', 'In Progress'],
-        ['MNT-502', 'Floor 2 Corridor', 'LED Light Replacement', 'Manoj (Elec)', 'Completed'],
-        ['MNT-503', 'Room 205', 'Bathroom Tap Leak', 'Raju (Plumber)', 'Pending'],
-      ],
-    );
-  }
-}
-
 class HotelReportsScreen extends StatelessWidget {
   const HotelReportsScreen({super.key});
 
