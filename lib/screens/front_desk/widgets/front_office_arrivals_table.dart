@@ -218,7 +218,7 @@ class _FrontOfficeArrivalsTableState extends State<FrontOfficeArrivalsTable> {
                                 .take(2)
                                 .map((p) => p[0].toUpperCase())
                                 .join();
-                            final unassigned = m.room.toLowerCase().contains('unassigned');
+                            final unassigned = m.room.toLowerCase().contains('not assigned') || m.room.toLowerCase().contains('unassigned');
                             return DataRow(cells: [
                               DataCell(
                                 InkWell(
@@ -270,7 +270,7 @@ class _FrontOfficeArrivalsTableState extends State<FrontOfficeArrivalsTable> {
                                       ? Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(color: const Color(0xFFD97706).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-                                          child: const Text('Assign Room', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
+                                          child: const Text('Room Not Assigned', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
                                         )
                                       : Text(m.room, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                                 ),

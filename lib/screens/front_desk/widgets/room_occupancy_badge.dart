@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'reservation_detail_panel.dart';
 
 class RoomOccupancyInfo {
+  final String? reservationId;
   final String? guestName;
   final String? bookingCode;
   final String? checkInDate;
@@ -10,6 +12,7 @@ class RoomOccupancyInfo {
   final String? updatedByLabel;
 
   const RoomOccupancyInfo({
+    this.reservationId,
     this.guestName,
     this.bookingCode,
     this.checkInDate,
@@ -82,6 +85,8 @@ class RoomOccupancyBanner extends StatelessWidget {
   final RoomOccupancyInfo? info;
   final Color accent;
   final bool compact;
+  final VoidCallback? onTap;
+  final VoidCallback? onReservationMutated;
 
   const RoomOccupancyBanner({
     super.key,
@@ -89,6 +94,8 @@ class RoomOccupancyBanner extends StatelessWidget {
     this.info,
     required this.accent,
     this.compact = false,
+    this.onTap,
+    this.onReservationMutated,
   });
 
   @override
@@ -107,7 +114,17 @@ class RoomOccupancyBanner extends StatelessWidget {
             '${(info!.checkOutDate ?? '').isNotEmpty ? ' (till ${info!.checkOutDate})' : ''}'
         : null;
 
-    return Container(
+    final hasResId = (info?.reservationId ?? '').isNotEmpty;
+    final VoidCallback? effectiveTap = onTap ??
+        (hasResId && !compact
+            ? () => showReservationDetailPanel(
+                  context: context,
+                  reservationId: info!.reservationId!,
+                  onMutated: onReservationMutated ?? () {},
+                )
+            : null);
+    final canTap = effectiveTap != null && hasResId;
+    final box = Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 5 : 7),
       decoration: BoxDecoration(
@@ -115,25 +132,37 @@ class RoomOccupancyBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: accent.withValues(alpha: 0.3)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          if (guestLine != null)
-            Text(
-              guestLine,
-              maxLines: compact ? 1 : 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: compact ? 10.5 : 12, fontWeight: FontWeight.w700, color: accent),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (guestLine != null)
+                  Text(
+                    guestLine,
+                    maxLines: compact ? 1 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: compact ? 10.5 : 12, fontWeight: FontWeight.w700, color: accent),
+                  ),
+                if (actor != null && actor.isNotEmpty)
+                  Text(
+                    'Updated by: $actor',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: compact ? 10 : 11, fontWeight: FontWeight.w600, color: accent.withValues(alpha: 0.85)),
+                  ),
+              ],
             ),
-          if (actor != null && actor.isNotEmpty)
-            Text(
-              'Updated by: $actor',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: compact ? 10 : 11, fontWeight: FontWeight.w600, color: accent.withValues(alpha: 0.85)),
-            ),
+          ),
+          if (canTap && !compact) ...[
+            const SizedBox(width: 6),
+            Text('View →', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: accent)),
+          ],
         ],
       ),
     );
+    if (!canTap) return box;
+    return InkWell(onTap: effectiveTap, borderRadius: BorderRadius.circular(8), child: box);
   }
 }

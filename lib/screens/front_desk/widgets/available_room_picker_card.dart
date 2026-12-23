@@ -11,6 +11,10 @@ class AvailableRoomPickerCard extends StatefulWidget {
   final String? roomsError;
   final AvailableRoomOption? selectedRoom;
   final ValueChanged<AvailableRoomOption> onRoomSelected;
+  final bool assignRoomLater;
+  final ValueChanged<bool>? onAssignRoomLaterChanged;
+  final String? selectedCategoryId;
+  final ValueChanged<String>? onCategorySelected;
   final TextEditingController nightlyRateCtrl;
   final TextEditingController discountCtrl;
   final Color cardBg;
@@ -29,6 +33,10 @@ class AvailableRoomPickerCard extends StatefulWidget {
     this.roomsError,
     required this.selectedRoom,
     required this.onRoomSelected,
+    this.assignRoomLater = false,
+    this.onAssignRoomLaterChanged,
+    this.selectedCategoryId,
+    this.onCategorySelected,
     required this.nightlyRateCtrl,
     required this.discountCtrl,
     required this.cardBg,
@@ -68,10 +76,10 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
 
   bool _isBookable(AvailableRoomOption r) {
     final s = r.status.toLowerCase();
-    if (r.reservedUntil != null && r.reservedUntil!.isNotEmpty) return false;
+    if (s == 'occupied' || s == 'maintenance') return false;
     final isFutureCheckIn = DateUtils.dateOnly(widget.checkIn).isAfter(DateUtils.dateOnly(DateTime.now()));
-    if (isFutureCheckIn && (s == 'dirty' || s == 'cleaning')) return true;
-    return s == 'available' || s == 'clean' || s == 'inspected';
+    if (s == 'dirty' || s == 'cleaning') return isFutureCheckIn;
+    return s == 'available' || s == 'clean' || s == 'inspected' || s == 'reserved';
   }
 
   List<AvailableRoomOption> _filteredRooms() {
@@ -154,8 +162,45 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
                 icon: const Icon(Icons.logout_rounded, size: 16),
                 label: Text('Check-Out: ${_fmt(checkOutDay)}'),
               ),
+              if (widget.onAssignRoomLaterChanged != null)
+                FilterChip(
+                  label: const Text('Assign Room Later', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  selected: widget.assignRoomLater,
+                  selectedColor: const Color(0xFFFEF3C7),
+                  onSelected: widget.onAssignRoomLaterChanged,
+                ),
             ],
           ),
+          if (widget.assignRoomLater) ...[
+            const SizedBox(height: 12),
+            Builder(builder: (_) {
+              final cats = <String, ({String id, String name, double price})>{};
+              for (final r in widget.availableRooms) {
+                if (r.categoryId.isNotEmpty) {
+                  cats.putIfAbsent(r.categoryId, () => (id: r.categoryId, name: r.categoryName, price: r.basePrice));
+                }
+              }
+              final catList = cats.values.toList();
+              final val = catList.any((c) => c.id == widget.selectedCategoryId)
+                  ? widget.selectedCategoryId
+                  : (catList.isNotEmpty ? catList.first.id : null);
+              return DropdownButtonFormField<String>(
+                initialValue: val,
+                decoration: const InputDecoration(
+                  labelText: 'Room Category (Room Not Assigned yet)',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                items: catList
+                    .map((c) => DropdownMenuItem(value: c.id, child: Text('${c.name} (₹${c.price.toStringAsFixed(0)}/night)')))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null && widget.onCategorySelected != null) widget.onCategorySelected!(v);
+                },
+              );
+            }),
+          ],
+          if (!widget.assignRoomLater) ...[
           const SizedBox(height: 12),
           Wrap(
             spacing: 6,
@@ -240,11 +285,13 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
                                     style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: statusColor),
                                   ),
                                 ),
-                                if (r.status.toLowerCase() == 'dirty' || r.status.toLowerCase() == 'cleaning')
+                                if ((r.status.toLowerCase() == 'dirty' || r.status.toLowerCase() == 'cleaning') &&
+                                    r.reservedUntil != null &&
+                                    r.reservedUntil!.isNotEmpty)
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(6)),
-                                    child: const Text('Needs Cleaning', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
+                                    decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+                                    child: const Text('Reserved', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED))),
                                   ),
                               ],
                             ),
@@ -277,7 +324,8 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
                 },
               ),
             ),
-          if (widget.selectedRoom != null) ...[
+          ],
+          if (widget.assignRoomLater || widget.selectedRoom != null) ...[
             const SizedBox(height: 14),
             Wrap(
               spacing: 12,

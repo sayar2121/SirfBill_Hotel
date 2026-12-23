@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../admin/services/hotel_building_service.dart';
+import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/pms_reservation_service.dart';
 import '../widgets/reservation_detail_panel.dart';
@@ -254,7 +255,22 @@ class _HotelReservationDashboardScreenState extends State<HotelReservationDashbo
           else
             ...items.map((r) {
               final stColor = reservationStatusColor(r.status);
-              final roomTxt = (r.roomNumber ?? '').isNotEmpty ? ' • Rm ${r.roomNumber}' : '';
+              final hasRoom = (r.roomNumber ?? '').trim().isNotEmpty;
+              final rm = hasRoom
+                  ? _rooms.where((m) => (r.roomId != null && m['id']?.toString() == r.roomId) || m['room_number']?.toString() == r.roomNumber).firstOrNull
+                  : null;
+              final rmSt = (rm?['status'] ?? '').toString();
+              final isRes = rm?['is_reserved'] == true;
+              final roomBadge = !hasRoom
+                  ? 'Room Not Assigned'
+                  : (rmSt.isEmpty
+                      ? 'Rm ${r.roomNumber}'
+                      : (rmSt.toLowerCase() == 'dirty' && isRes
+                          ? 'Rm ${r.roomNumber} • Dirty & Reserved'
+                          : 'Rm ${r.roomNumber} • $rmSt'));
+              final roomBadgeColor = !hasRoom
+                  ? const Color(0xFFD97706)
+                  : (rmSt.isNotEmpty ? roomStatusColor(rmSt) : const Color(0xFF64748B));
               return InkWell(
                 onTap: () => showReservationDetailPanel(context: context, reservationId: r.id, onMutated: _load),
                 borderRadius: BorderRadius.circular(10),
@@ -271,12 +287,14 @@ class _HotelReservationDashboardScreenState extends State<HotelReservationDashbo
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${r.guestName}$roomTxt', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
+                            Text(r.guestName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
                             Text('${r.bookingCode} • ${r.checkInDate} → ${r.checkOutDate} • ${r.source}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: textSecondary)),
                           ],
                         ),
                       ),
                       const SizedBox(width: 8),
+                      _pill(roomBadge, roomBadgeColor),
+                      const SizedBox(width: 6),
                       _pill(r.status, stColor),
                     ],
                   ),

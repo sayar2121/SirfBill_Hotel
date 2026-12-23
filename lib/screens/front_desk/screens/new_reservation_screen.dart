@@ -44,6 +44,8 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
   DateTime _checkOut = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
   List<AvailableRoomOption> _availableRooms = const [];
   AvailableRoomOption? _selectedRoom;
+  bool _assignRoomLater = false;
+  String? _selectedCategoryId;
   final _nightlyRateCtrl = TextEditingController(text: '0.00');
   final _discountCtrl = TextEditingController(text: '0.00');
 
@@ -205,8 +207,15 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
       setState(() => _errorText = 'Check-out date must be after check-in date.');
       return;
     }
-    if (_selectedRoom == null) {
-      setState(() => _errorText = 'Please select an available room.');
+    if (!_assignRoomLater && _selectedRoom == null) {
+      setState(() => _errorText = 'Please select an available room or enable Assign Room Later.');
+      return;
+    }
+    final catId = _assignRoomLater
+        ? (_selectedCategoryId ?? (_availableRooms.isNotEmpty ? _availableRooms.first.categoryId : ''))
+        : _selectedRoom!.categoryId;
+    if (catId.isEmpty) {
+      setState(() => _errorText = 'Please select a room category.');
       return;
     }
 
@@ -253,8 +262,8 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
         if (_requestsCtrl.text.trim().isNotEmpty) 'special_requests': _requestsCtrl.text.trim(),
         'rooms': [
           {
-            'room_category_id': _selectedRoom!.categoryId,
-            'room_id': _selectedRoom!.id,
+            'room_category_id': catId,
+            'room_id': _assignRoomLater ? null : _selectedRoom!.id,
             'nightly_rate': _nightlyRateCtrl.text.trim().isEmpty ? '0.00' : _nightlyRateCtrl.text.trim(),
             'discount_amount': _discountCtrl.text.trim().isEmpty ? '0.00' : _discountCtrl.text.trim(),
             if (_selectedRuleChoice != 'auto' && _selectedRuleChoice != 'none')
@@ -349,7 +358,22 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
           selectedRoom: _selectedRoom,
           onRoomSelected: (r) => setState(() {
             _selectedRoom = r;
+            _selectedCategoryId = r.categoryId;
             _applySelectedPricingRule();
+          }),
+          assignRoomLater: _assignRoomLater,
+          onAssignRoomLaterChanged: (v) => setState(() {
+            _assignRoomLater = v;
+            if (v && _selectedCategoryId == null && _availableRooms.isNotEmpty) {
+              _selectedCategoryId = _availableRooms.first.categoryId;
+              _nightlyRateCtrl.text = _availableRooms.first.basePrice.toStringAsFixed(2);
+            }
+          }),
+          selectedCategoryId: _selectedCategoryId,
+          onCategorySelected: (catId) => setState(() {
+            _selectedCategoryId = catId;
+            final match = _availableRooms.where((r) => r.categoryId == catId).firstOrNull;
+            if (match != null) _nightlyRateCtrl.text = match.basePrice.toStringAsFixed(2);
           }),
           nightlyRateCtrl: _nightlyRateCtrl,
           discountCtrl: _discountCtrl,

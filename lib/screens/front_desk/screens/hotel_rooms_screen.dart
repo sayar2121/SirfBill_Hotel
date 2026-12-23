@@ -64,6 +64,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
             }).firstOrNull;
             if (activeRes != null || savedActor != null) {
               occMap[rm.id] = RoomOccupancyInfo(
+                reservationId: activeRes?.id,
                 guestName: activeRes?.guestName,
                 bookingCode: activeRes?.bookingCode,
                 checkInDate: activeRes?.checkInDate,

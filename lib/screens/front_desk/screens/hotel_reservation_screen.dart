@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../../admin/services/hotel_building_service.dart';
+import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/front_desk_booking_service.dart';
 import '../services/pms_reservation_service.dart';
@@ -8,14 +11,14 @@ import '../widgets/partner_master_dialog.dart';
 import '../widgets/reservation_detail_panel.dart';
 import 'new_reservation_screen.dart';
 
-class HotelReservationScreen extends StatefulWidget {
+class HotelReservationScreen extends ConsumerStatefulWidget {
   const HotelReservationScreen({super.key});
 
   @override
-  State<HotelReservationScreen> createState() => _HotelReservationScreenState();
+  ConsumerState<HotelReservationScreen> createState() => _HotelReservationScreenState();
 }
 
-class _HotelReservationScreenState extends State<HotelReservationScreen> {
+class _HotelReservationScreenState extends ConsumerState<HotelReservationScreen> {
   final List<PmsReservationSummary> _reservations = [];
   Map<String, String> _guestNamesById = const {};
   bool _loading = true;
@@ -320,7 +323,28 @@ class _HotelReservationScreenState extends State<HotelReservationScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(r.roomNumber != null ? 'Room ${r.roomNumber}' : 'Unassigned', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
+                                  Builder(builder: (_) {
+                                    if (r.roomNumber == null || r.roomNumber!.trim().isEmpty) {
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                        decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(6)),
+                                        child: const Text('Room Not Assigned', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
+                                      );
+                                    }
+                                    final propRooms = ref.watch(hotelPropertyContextProvider).rooms;
+                                    final rm = propRooms.where((m) => (r.roomId != null && m['id']?.toString() == r.roomId) || m['room_number']?.toString() == r.roomNumber).firstOrNull;
+                                    final rmSt = (rm?['status'] ?? '').toString();
+                                    final isRes = rm?['is_reserved'] == true;
+                                    final label = rmSt.isEmpty
+                                        ? 'Room ${r.roomNumber}'
+                                        : (rmSt.toLowerCase() == 'dirty' && isRes
+                                            ? 'Room ${r.roomNumber} • Dirty & Reserved'
+                                            : 'Room ${r.roomNumber} • $rmSt');
+                                    final rmColor = rmSt.isNotEmpty ? roomStatusColor(rmSt) : textSecondary;
+                                    return Flexible(
+                                      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: rmColor)),
+                                    );
+                                  }),
                                   Text('₹${r.totalAmount.toStringAsFixed(0)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: accent)),
                                 ],
                               ),

@@ -316,7 +316,7 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
                         const SizedBox(height: 14),
                       ],
                       if (!_isEditing) ...[
-                        RoomOccupancyBanner(roomStatus: _room.status, info: widget.occupancyInfo, accent: accent),
+                        RoomOccupancyBanner(roomStatus: _room.status, info: widget.occupancyInfo, accent: accent, onReservationMutated: () => widget.onUpdated(_room)),
                         if (widget.occupancyInfo != null || ['occupied', 'reserved'].contains(_room.status.toLowerCase()))
                           const SizedBox(height: 10),
                         if (_room.photos.isNotEmpty) _photoSection('Room Photos', _room.photos, border, textSecondary),

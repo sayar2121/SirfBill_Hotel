@@ -89,7 +89,7 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
     bool isEarlyCheckIn = false,
     bool isEarlyCheckOut = false,
   }) {
-    final room = (r.roomNumber ?? '').trim().isNotEmpty ? 'Room ${r.roomNumber}' : 'Unassigned';
+    final room = (r.roomNumber ?? '').trim().isNotEmpty ? 'Room ${r.roomNumber}' : 'Room Not Assigned';
     return FrontOfficeMovement(
       reservationId: r.id,
       bookingCode: r.bookingCode,
