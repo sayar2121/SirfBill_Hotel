@@ -6,6 +6,7 @@ import '../../../providers/staff_hr_provider.dart';
 import '../../front_desk/services/hotel_floor_room_service.dart';
 import '../models/housekeeping_models.dart';
 import '../services/housekeeping_service.dart';
+import '../widgets/housekeeping_assign_dialog.dart';
 import '../widgets/housekeeping_kpi_strip.dart';
 import '../widgets/housekeeping_operations_tabs.dart';
 import '../widgets/housekeeping_staff_directory_tab.dart';
@@ -125,105 +126,23 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
   }
 
   Future<void> _scheduleCleaning(HousekeepingRoomRow r) async {
-    final staffList = ref.read(staffHrProvider).staff;
-    var deptFilter = 'Housekeeping';
-    var desigFilter = 'All';
-    var selectedType = _cleaningType[r.id] ?? _cleaningTypes.first;
-    String? selectedStaffId;
-    final customCtrl = TextEditingController(text: _assignedStaff[r.id] ?? '');
-
-    final ok = await showDialog<bool>(
+    final res = await showDialog<HousekeepingAssignResult>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) {
-          final filtered = staffList.where((s) {
-            if (deptFilter != 'All' && s.department.toLowerCase() != deptFilter.toLowerCase()) return false;
-            if (desigFilter != 'All' && s.designation.toLowerCase() != desigFilter.toLowerCase()) return false;
-            return true;
-          }).toList();
-          final desigs = <String>{'All', ...staffList.map((s) => s.designation).where((d) => d.isNotEmpty)}.toList();
-          if (!desigs.contains(desigFilter)) desigFilter = 'All';
-          if (selectedStaffId == null && filtered.isNotEmpty) {
-            selectedStaffId = filtered.first.id;
-            customCtrl.text = filtered.first.fullName;
-          }
-          return AlertDialog(
-            title: Text('Schedule & Assign — Room ${r.roomNumber}'),
-            content: SizedBox(
-              width: 440,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (r.isReserved)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: const Color(0xFFF3E8FF), borderRadius: BorderRadius.circular(8)),
-                      child: Text('Priority: Reserved for Check-In${r.nextReservationDate != null ? ' on ${r.nextReservationDate}' : ''}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED))),
-                    ),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedType,
-                    decoration: const InputDecoration(labelText: 'Cleaning Type', border: OutlineInputBorder(), isDense: true),
-                    items: _cleaningTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
-                    onChanged: (v) { if (v != null) setS(() => selectedType = v); },
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: deptFilter,
-                          decoration: const InputDecoration(labelText: 'Department', border: OutlineInputBorder(), isDense: true),
-                          items: const ['All', 'Housekeeping', 'Front Desk', 'Maintenance'].map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
-                          onChanged: (v) { if (v != null) setS(() { deptFilter = v; selectedStaffId = null; }); },
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: desigFilter,
-                          decoration: const InputDecoration(labelText: 'Designation', border: OutlineInputBorder(), isDense: true),
-                          items: desigs.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
-                          onChanged: (v) { if (v != null) setS(() { desigFilter = v; selectedStaffId = null; }); },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  if (filtered.isNotEmpty)
-                    DropdownButtonFormField<String>(
-                      initialValue: filtered.any((s) => s.id == selectedStaffId) ? selectedStaffId : filtered.first.id,
-                      decoration: const InputDecoration(labelText: 'Assign Staff (Status & Current Room)', border: OutlineInputBorder(), isDense: true),
-                      items: filtered.map((s) {
-                        final cur = (s.currentAssignmentLabel ?? '').isNotEmpty ? ' • ${s.currentAssignmentLabel}' : '';
-                        return DropdownMenuItem(value: s.id, child: Text('${s.fullName} [${s.workStatus}$cur]'));
-                      }).toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          final picked = filtered.where((s) => s.id == v).firstOrNull;
-                          setS(() { selectedStaffId = v; if (picked != null) customCtrl.text = picked.fullName; });
-                        }
-                      },
-                    )
-                  else
-                    TextField(controller: customCtrl, decoration: const InputDecoration(labelText: 'Assign Staff Name', border: OutlineInputBorder(), isDense: true)),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-              ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Assign Room')),
-            ],
-          );
-        },
+      builder: (_) => HousekeepingAssignDialog(
+        room: r,
+        staffList: ref.read(staffHrProvider).staff,
+        initialCleaningType: _cleaningType[r.id] ?? _cleaningTypes.first,
+        initialStaffName: _assignedStaff[r.id],
       ),
     );
-    final finalStaff = customCtrl.text.trim().isEmpty ? 'Housekeeping Staff' : customCtrl.text.trim();
-    customCtrl.dispose();
-    if (ok == true) {
-      await _updateRoomStatus(r, 'Assigned', staff: finalStaff, staffId: selectedStaffId, cleaningType: selectedType);
+    if (res != null) {
+      await _updateRoomStatus(
+        r,
+        'Assigned',
+        staff: res.staffName,
+        staffId: res.staffId,
+        cleaningType: res.cleaningType,
+      );
     }
   }
 
