@@ -61,6 +61,9 @@ class StaffHrService {
   static Future<List<StaffLeave>> fetchLeaves(String propertyId) =>
       _getList('/api/hotel/staff/leaves', {'property_id': propertyId}, StaffLeave.fromJson);
 
+  static Future<void> applyLeave(Map<String, dynamic> payload) =>
+      _dio.post('/api/hotel/staff/leaves', data: payload);
+
   static Future<void> updateLeaveStatus(String leaveId, String status) =>
       _dio.patch('/api/hotel/staff/leaves/$leaveId', data: {'status': status});
 

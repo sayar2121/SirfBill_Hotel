@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../../admin/widgets/employee_card.dart';
+import '../../admin/widgets/staff_detail_panel.dart';
 
 class HousekeepingStaffDirectoryTab extends ConsumerStatefulWidget {
   final Color cardBg;
@@ -92,7 +94,12 @@ class _HousekeepingStaffDirectoryTabState extends ConsumerState<HousekeepingStaf
                               cardBg: widget.cardBg,
                               borderColor: widget.borderColor,
                               isDark: widget.isDark,
-                              onTap: () {},
+                              onTap: () => showStaffDetailPanel(
+                                context: context,
+                                staff: s,
+                                propertyId: ref.read(hotelPropertyContextProvider).propertyId,
+                                canManage: false,
+                              ),
                             ),
                           ))
                       .toList(),

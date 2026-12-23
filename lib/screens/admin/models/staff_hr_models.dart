@@ -23,6 +23,8 @@ class StaffMember {
   final String workStatus; // Free, Assigned, Working, OnLeave, OffDuty
   final String? currentAssignmentType; // Room, Hall, Banquet
   final String? currentAssignmentLabel;
+  final double rating;
+  final String performanceNotes;
 
   const StaffMember({
     required this.id,
@@ -47,6 +49,8 @@ class StaffMember {
     this.workStatus = 'Free',
     this.currentAssignmentType,
     this.currentAssignmentLabel,
+    this.rating = 5.0,
+    this.performanceNotes = '',
   });
 
   String get fullPhotoUrl {
@@ -82,6 +86,8 @@ class StaffMember {
         workStatus: (j['work_status'] ?? 'Free').toString(),
         currentAssignmentType: j['current_assignment_type']?.toString(),
         currentAssignmentLabel: j['current_assignment_label']?.toString(),
+        rating: double.tryParse((j['rating'] ?? '5.0').toString()) ?? 5.0,
+        performanceNotes: (j['performance_notes'] ?? '').toString(),
       );
 }
 

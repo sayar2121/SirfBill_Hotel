@@ -25,6 +25,7 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
   String _propertyId = '';
   List<HousekeepingRoomRow> _rooms = const [];
   final Map<String, String> _assignedStaff = {};
+  final Map<String, String> _assignedStaffId = {};
   final Map<String, String> _cleaningType = {};
 
   static const _workflow = ['Check-Out', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available'];
@@ -94,6 +95,7 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
     try {
       await HotelFloorRoomService.updateRoomStatus(roomId: r.id, status: nextStatus);
       if (staff != null && staff.isNotEmpty) _assignedStaff[r.id] = staff;
+      if (staffId != null && staffId.isNotEmpty) _assignedStaffId[r.id] = staffId;
       if (cleaningType != null && cleaningType.isNotEmpty) _cleaningType[r.id] = cleaningType;
       final rawType = _cleaningType[r.id] ?? 'Checkout Cleaning';
       final apiType = switch (rawType) {
@@ -101,13 +103,14 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
         'Deep Cleaning' => 'DeepClean',
         _ => 'Checkout',
       };
+      final effectiveStaffId = staffId ?? _assignedStaffId[r.id];
       await HousekeepingService.assignTask({
         'property_id': _propertyId,
         'room_id': r.id,
         'room_number': r.roomNumber,
         'cleaning_type': apiType,
         'assigned_staff': _assignedStaff[r.id] ?? 'Unassigned',
-        if (staffId != null && staffId.isNotEmpty) 'assigned_to': staffId,
+        if (effectiveStaffId != null && effectiveStaffId.isNotEmpty) 'assigned_to': effectiveStaffId,
         'status': nextStatus,
       });
       ref.read(hotelPropertyContextProvider.notifier).refresh();

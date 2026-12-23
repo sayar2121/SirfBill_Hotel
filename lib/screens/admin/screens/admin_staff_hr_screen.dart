@@ -2,10 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
-import '../../../widgets/responsive_detail_panel.dart';
 import '../models/staff_hr_models.dart';
-import '../services/staff_hr_service.dart';
 import '../widgets/employee_card.dart';
+import '../widgets/staff_detail_panel.dart';
 import '../widgets/staff_hr_tabs.dart';
 import '../widgets/staff_registration_dialog.dart';
 
@@ -44,83 +43,13 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
   }
 
   void _openStaffPanel(StaffMember s) {
-    final photoUrl = s.fullPhotoUrl;
-    showResponsiveDetailPanel(
+    final propId = ref.read(hotelPropertyContextProvider).propertyId;
+    showStaffDetailPanel(
       context: context,
-      child: Builder(builder: (ctx) => Material(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 26,
-                      backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
-                      child: photoUrl.isEmpty ? const Icon(Icons.person_rounded) : null,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s.fullName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                          Text('${s.designation} • ${s.department}', style: const TextStyle(color: Color(0xFF64748B))),
-                        ],
-                      ),
-                    ),
-                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
-                  ],
-                ),
-                const Divider(height: 22),
-                Text('Employee Code: ${s.employeeCode.isNotEmpty ? s.employeeCode : '—'}'),
-                Text('Work Status: ${s.workStatus}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' (${s.currentAssignmentLabel})' : ''}'),
-                Text('Employment Type: ${s.employmentType}'),
-                if ((s.joinedDate ?? '').isNotEmpty) Text('Joining Date: ${s.joinedDate!.split('T').first}'),
-                Text('Phone: ${s.phone}'),
-                if (s.email.isNotEmpty) Text('Email: ${s.email}'),
-                if (s.emergencyContact.isNotEmpty) Text('Emergency Contact: ${s.emergencyContact}'),
-                if (s.idProofNumber.isNotEmpty) Text('ID Proof: ${s.idProofType} (${s.idProofNumber})'),
-                Text('Base Salary: ₹${s.baseSalary.toStringAsFixed(0)}'),
-                Text('Account Active: ${s.isActive ? "Yes" : "No"}'),
-                const SizedBox(height: 12),
-                const Text('Permissions', style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: s.permissions.isEmpty
-                      ? const [Text('Default role permissions')]
-                      : s.permissions.map((p) => Chip(label: Text(p.replaceAll('_', ' '), style: const TextStyle(fontSize: 11)))).toList(),
-                ),
-                const Spacer(),
-                Row(
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: () { Navigator.pop(ctx); _openRegisterDialog(existing: s); },
-                      icon: const Icon(Icons.edit_outlined, size: 16),
-                      label: const Text('Edit Profile'),
-                    ),
-                    const SizedBox(width: 10),
-                    TextButton.icon(
-                      onPressed: () async {
-                        await StaffHrService.deleteStaff(s.id);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        ref.read(staffHrProvider.notifier).loadAll();
-                      },
-                      style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
-                      icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                      label: const Text('Remove'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      )),
+      staff: s,
+      propertyId: propId,
+      onEdit: () => _openRegisterDialog(existing: s),
+      canManage: true,
     );
   }
 
