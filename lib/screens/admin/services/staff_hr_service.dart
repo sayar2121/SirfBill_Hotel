@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart';
 import '../models/staff_hr_models.dart';
@@ -37,6 +38,12 @@ class StaffHrService {
 
   static Future<void> deleteStaff(String id) async {
     await _dio.delete('/api/hotel/staff/$id');
+  }
+
+  static Future<StaffMember> uploadPhoto(String staffId, Uint8List bytes, String fileName) async {
+    final form = FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: fileName)});
+    final res = await _dio.post('/api/hotel/staff/$staffId/photo', data: form);
+    return StaffMember.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
   static Future<List<StaffShift>> fetchShifts(String propertyId) =>

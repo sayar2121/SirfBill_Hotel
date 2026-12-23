@@ -1,3 +1,5 @@
+import '../../../config/api_constants.dart';
+
 class StaffMember {
   final String id;
   final String employeeCode;
@@ -13,6 +15,14 @@ class StaffMember {
   final List<String> permissions;
   final bool isActive;
   final String? joinedDate;
+  final String? profilePhotoUrl;
+  final String employmentType;
+  final String emergencyContact;
+  final String idProofType;
+  final String idProofNumber;
+  final String workStatus; // Free, Assigned, Working, OnLeave, OffDuty
+  final String? currentAssignmentType; // Room, Hall, Banquet
+  final String? currentAssignmentLabel;
 
   const StaffMember({
     required this.id,
@@ -29,7 +39,23 @@ class StaffMember {
     this.permissions = const [],
     this.isActive = true,
     this.joinedDate,
+    this.profilePhotoUrl,
+    this.employmentType = 'Full-Time',
+    this.emergencyContact = '',
+    this.idProofType = '',
+    this.idProofNumber = '',
+    this.workStatus = 'Free',
+    this.currentAssignmentType,
+    this.currentAssignmentLabel,
   });
+
+  String get fullPhotoUrl {
+    final p = (profilePhotoUrl ?? '').trim();
+    if (p.isEmpty) return '';
+    if (p.startsWith('http://') || p.startsWith('https://')) return p;
+    final base = ApiConstants.baseUrl.replaceAll(RegExp(r'/+$'), '');
+    return '$base${p.startsWith('/') ? p : '/$p'}';
+  }
 
   factory StaffMember.fromJson(Map<String, dynamic> j) => StaffMember(
         id: (j['id'] ?? '').toString(),
@@ -47,7 +73,15 @@ class StaffMember {
             ? (j['permissions'] as List).map((e) => e.toString()).toList()
             : const [],
         isActive: j['is_active'] != false,
-        joinedDate: j['joined_date']?.toString(),
+        joinedDate: (j['joining_date'] ?? j['joined_date'])?.toString(),
+        profilePhotoUrl: j['profile_photo_url']?.toString(),
+        employmentType: (j['employment_type'] ?? 'Full-Time').toString(),
+        emergencyContact: (j['emergency_contact'] ?? '').toString(),
+        idProofType: (j['id_proof_type'] ?? '').toString(),
+        idProofNumber: (j['id_proof_number'] ?? '').toString(),
+        workStatus: (j['work_status'] ?? 'Free').toString(),
+        currentAssignmentType: j['current_assignment_type']?.toString(),
+        currentAssignmentLabel: j['current_assignment_label']?.toString(),
       );
 }
 

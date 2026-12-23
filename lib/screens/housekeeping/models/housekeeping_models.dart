@@ -51,7 +51,7 @@ class LostFoundRecord {
   final String itemName;
   final String roomNumber;
   final String foundBy;
-  final String status; // Found, Claimed, Returned
+  final String status;
   final String foundDate;
 
   const LostFoundRecord({
@@ -59,7 +59,7 @@ class LostFoundRecord {
     required this.itemName,
     required this.roomNumber,
     this.foundBy = '',
-    this.status = 'Found',
+    this.status = 'Stored',
     this.foundDate = '',
   });
 
@@ -77,9 +77,9 @@ class DamageReportRecord {
   final String id;
   final String roomNumber;
   final String description;
-  final String severity; // Low, Medium, High
+  final String severity;
   final double estimatedCost;
-  final String status; // Reported, In Repair, Resolved
+  final String status;
 
   const DamageReportRecord({
     required this.id,
@@ -98,4 +98,18 @@ class DamageReportRecord {
         estimatedCost: double.tryParse((j['estimated_cost'] ?? '0').toString()) ?? 0,
         status: (j['status'] ?? 'Reported').toString(),
       );
+}
+
+class HousekeepingRoomRow {
+  final String id, roomNumber, categoryName, status;
+  final bool isReserved;
+  final String? nextReservationDate;
+  const HousekeepingRoomRow({
+    required this.id,
+    required this.roomNumber,
+    required this.categoryName,
+    required this.status,
+    this.isReserved = false,
+    this.nextReservationDate,
+  });
 }

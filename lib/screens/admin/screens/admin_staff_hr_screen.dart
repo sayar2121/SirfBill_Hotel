@@ -5,6 +5,7 @@ import '../../../providers/staff_hr_provider.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/staff_hr_models.dart';
 import '../services/staff_hr_service.dart';
+import '../widgets/employee_card.dart';
 import '../widgets/staff_hr_tabs.dart';
 import '../widgets/staff_registration_dialog.dart';
 
@@ -18,6 +19,7 @@ class AdminStaffHrScreen extends ConsumerStatefulWidget {
 class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
   int _tab = 0;
   String _deptFilter = 'All';
+  String _desigFilter = 'All';
   String _search = '';
 
   @override
@@ -42,6 +44,7 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
   }
 
   void _openStaffPanel(StaffMember s) {
+    final photoUrl = s.fullPhotoUrl;
     showResponsiveDetailPanel(
       context: context,
       child: Builder(builder: (ctx) => Material(
@@ -53,17 +56,35 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(s.fullName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
+                      child: photoUrl.isEmpty ? const Icon(Icons.person_rounded) : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s.fullName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                          Text('${s.designation} • ${s.department}', style: const TextStyle(color: Color(0xFF64748B))),
+                        ],
+                      ),
+                    ),
                     IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
                   ],
                 ),
-                Text('${s.designation} • ${s.department}', style: const TextStyle(color: Color(0xFF64748B))),
                 const Divider(height: 22),
                 Text('Employee Code: ${s.employeeCode.isNotEmpty ? s.employeeCode : '—'}'),
+                Text('Work Status: ${s.workStatus}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' (${s.currentAssignmentLabel})' : ''}'),
+                Text('Employment Type: ${s.employmentType}'),
+                if ((s.joinedDate ?? '').isNotEmpty) Text('Joining Date: ${s.joinedDate!.split('T').first}'),
                 Text('Phone: ${s.phone}'),
                 if (s.email.isNotEmpty) Text('Email: ${s.email}'),
+                if (s.emergencyContact.isNotEmpty) Text('Emergency Contact: ${s.emergencyContact}'),
+                if (s.idProofNumber.isNotEmpty) Text('ID Proof: ${s.idProofType} (${s.idProofNumber})'),
                 Text('Base Salary: ₹${s.baseSalary.toStringAsFixed(0)}'),
-                Text('Status: ${s.isActive ? "Active" : "Inactive"}'),
+                Text('Account Active: ${s.isActive ? "Yes" : "No"}'),
                 const SizedBox(height: 12),
                 const Text('Permissions', style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
@@ -112,15 +133,17 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
     final hkCount = sState.staff.where((s) => s.department.toLowerCase().contains('housekeeping')).length;
-    final today = DateTime.now().toIso8601String().split('T').first;
-    final presentToday = sState.attendance.where((a) => a.date == today && a.status.toLowerCase() == 'present').length;
+    final freeCount = sState.staff.where((s) => s.workStatus.toLowerCase() == 'free').length;
     final pendingLeaves = sState.leaves.where((l) => l.status == 'Pending').length;
+    final designations = <String>{'All', ...sState.staff.map((s) => s.designation).where((d) => d.isNotEmpty)}.toList();
+    if (!designations.contains(_desigFilter)) _desigFilter = 'All';
 
     final filtered = sState.staff.where((s) {
       if (_deptFilter != 'All' && s.department.toLowerCase() != _deptFilter.toLowerCase()) return false;
+      if (_desigFilter != 'All' && s.designation.toLowerCase() != _desigFilter.toLowerCase()) return false;
       if (_search.trim().isNotEmpty) {
         final q = _search.trim().toLowerCase();
-        return s.fullName.toLowerCase().contains(q) || s.phone.toLowerCase().contains(q) || s.designation.toLowerCase().contains(q);
+        return s.fullName.toLowerCase().contains(q) || s.phone.toLowerCase().contains(q) || s.designation.toLowerCase().contains(q) || s.employeeCode.toLowerCase().contains(q);
       }
       return true;
     }).toList();
@@ -140,7 +163,7 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Staff & HR Management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  Text('Employee profiles, shifts, attendance, leaves, payroll, advances & logs', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  Text('Employee profiles, live assignments, shifts, attendance, payroll & logs', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                 ],
               ),
               Wrap(
@@ -168,7 +191,7 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
             children: [
               _kpi('Total Staff', '${sState.staff.length}', Icons.badge_rounded, const Color(0xFF1D4ED8), cardBg, borderColor),
               _kpi('Housekeeping', '$hkCount', Icons.cleaning_services_rounded, const Color(0xFF0F766E), cardBg, borderColor),
-              _kpi('Present Today', '$presentToday', Icons.how_to_reg_rounded, const Color(0xFF16A34A), cardBg, borderColor),
+              _kpi('Free / Available', '$freeCount', Icons.check_circle_outline_rounded, const Color(0xFF16A34A), cardBg, borderColor),
               _kpi('Pending Leaves', '$pendingLeaves', Icons.event_busy_rounded, const Color(0xFFD97706), cardBg, borderColor),
             ],
           ),
@@ -189,13 +212,17 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
           ),
           const SizedBox(height: 16),
           if (_tab == 0) ...[
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
+                SizedBox(
+                  width: 320,
                   child: TextField(
                     onChanged: (v) => setState(() => _search = v),
                     decoration: InputDecoration(
-                      hintText: 'Search staff by name, phone, designation...',
+                      hintText: 'Search name, code, phone, designation...',
                       prefixIcon: const Icon(Icons.search_rounded, size: 18),
                       filled: true,
                       fillColor: cardBg,
@@ -204,13 +231,17 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
                 DropdownButton<String>(
                   value: _deptFilter,
                   items: const ['All', 'Housekeeping', 'Front Desk', 'Accounts', 'Inventory', 'Banquet', 'Maintenance']
-                      .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                      .map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d')))
                       .toList(),
                   onChanged: (v) { if (v != null) setState(() => _deptFilter = v); },
+                ),
+                DropdownButton<String>(
+                  value: _desigFilter,
+                  items: designations.map((d) => DropdownMenuItem(value: d, child: Text('Role: $d'))).toList(),
+                  onChanged: (v) { if (v != null) setState(() => _desigFilter = v); },
                 ),
               ],
             ),
@@ -222,40 +253,30 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-                child: const Center(child: Text('No staff members registered yet. Click "Register Staff" to add employees.')),
+                child: const Center(child: Text('No staff members match the selected filters.')),
               )
             else
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: filtered.map((s) {
-                  return InkWell(
-                    onTap: () => _openStaffPanel(s),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: 270,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(s.fullName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14))),
-                              Chip(
-                                label: Text(s.department, style: const TextStyle(fontSize: 10.5)),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ],
+              LayoutBuilder(
+                builder: (context, c) {
+                  final w = c.maxWidth;
+                  final cols = w >= 1080 ? 3 : (w >= 680 ? 2 : 1);
+                  final cardW = (w - 14 * (cols - 1)) / cols;
+                  return Wrap(
+                    spacing: 14,
+                    runSpacing: 14,
+                    children: filtered.map((s) => SizedBox(
+                          width: cardW,
+                          child: EmployeeCard(
+                            staff: s,
+                            hrState: sState,
+                            cardBg: cardBg,
+                            borderColor: borderColor,
+                            isDark: isDark,
+                            onTap: () => _openStaffPanel(s),
                           ),
-                          Text('${s.designation} • ${s.phone}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                          const SizedBox(height: 6),
-                          Text('Salary: ₹${s.baseSalary.toStringAsFixed(0)}/mo', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
-                        ],
-                      ),
-                    ),
+                        )).toList(),
                   );
-                }).toList(),
+                },
               ),
           ] else if (_tab == 1)
             StaffShiftsTab(state: sState, propertyId: propCtx.propertyId, onRefresh: () => ref.read(staffHrProvider.notifier).loadAll(), cardBg: cardBg, borderColor: borderColor)
