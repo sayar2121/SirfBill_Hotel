@@ -6,6 +6,7 @@ class ReservationCheckInDialog extends StatefulWidget {
   final String reservationId;
   final List<HotelRoomItem> candidateRooms;
   final String? preselectedRoomId;
+  final bool isEarlyCheckIn;
   final VoidCallback onSuccess;
 
   const ReservationCheckInDialog({
@@ -13,6 +14,7 @@ class ReservationCheckInDialog extends StatefulWidget {
     required this.reservationId,
     required this.candidateRooms,
     this.preselectedRoomId,
+    this.isEarlyCheckIn = false,
     required this.onSuccess,
   });
 
@@ -23,6 +25,7 @@ class ReservationCheckInDialog extends StatefulWidget {
 class _ReservationCheckInDialogState extends State<ReservationCheckInDialog> {
   String? _roomId;
   final _depositCtrl = TextEditingController(text: '0.00');
+  final _earlyFeeCtrl = TextEditingController(text: '0.00');
   String _paymentMode = 'Cash';
   final _idTypeCtrl = TextEditingController();
   final _idNumberCtrl = TextEditingController();
@@ -41,6 +44,7 @@ class _ReservationCheckInDialogState extends State<ReservationCheckInDialog> {
   @override
   void dispose() {
     _depositCtrl.dispose();
+    _earlyFeeCtrl.dispose();
     _idTypeCtrl.dispose();
     _idNumberCtrl.dispose();
     super.dispose();
@@ -63,6 +67,9 @@ class _ReservationCheckInDialogState extends State<ReservationCheckInDialog> {
         roomId: _roomId!,
         depositAmount: _depositCtrl.text.trim().isEmpty ? '0.00' : _depositCtrl.text.trim(),
         paymentMode: _paymentMode,
+        earlyCheckInFee: widget.isEarlyCheckIn && _earlyFeeCtrl.text.trim().isNotEmpty
+            ? _earlyFeeCtrl.text.trim()
+            : '0.00',
         idDocument: (idType.isNotEmpty && idNumber.isNotEmpty)
             ? {'id_type': idType, 'id_number': idNumber}
             : null,
@@ -82,7 +89,19 @@ class _ReservationCheckInDialogState extends State<ReservationCheckInDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Check-In Guest'),
+      title: Row(
+        children: [
+          Text(widget.isEarlyCheckIn ? 'Early Check-In Guest' : 'Check-In Guest'),
+          if (widget.isEarlyCheckIn) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
+              child: const Text('Early Check-In', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0284C7))),
+            ),
+          ],
+        ],
+      ),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -103,6 +122,14 @@ class _ReservationCheckInDialogState extends State<ReservationCheckInDialog> {
               ),
               const SizedBox(height: 12),
               TextField(controller: _depositCtrl, decoration: const InputDecoration(labelText: 'Deposit Amount', border: OutlineInputBorder())),
+              if (widget.isEarlyCheckIn) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _earlyFeeCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Early Check-In Fee (₹, optional)', border: OutlineInputBorder()),
+                ),
+              ],
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _paymentMode,

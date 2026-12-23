@@ -143,6 +143,7 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
         reservationId: m.reservationId,
         candidateRooms: candidates,
         preselectedRoomId: m.roomId,
+        isEarlyCheckIn: m.isEarlyCheckIn,
         onSuccess: () {
           ref.read(hotelPropertyContextProvider.notifier).refresh();
           _loadMovements();

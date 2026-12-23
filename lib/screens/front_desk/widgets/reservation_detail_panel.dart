@@ -90,6 +90,7 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
         reservationId: d.summary.id,
         candidateRooms: candidates,
         preselectedRoomId: preRoomId,
+        isEarlyCheckIn: d.summary.checkInDate.compareTo(DateTime.now().toIso8601String().split('T').first) > 0,
         onSuccess: () {
           widget.onMutated();
           _load();

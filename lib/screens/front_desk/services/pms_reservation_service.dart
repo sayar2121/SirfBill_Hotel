@@ -143,6 +143,7 @@ class PmsReservationService {
     required String roomId,
     String depositAmount = '0.00',
     String paymentMode = 'Cash',
+    String earlyCheckInFee = '0.00',
     Map<String, dynamic>? idDocument,
     List<Map<String, dynamic>> accompanyingGuests = const [],
   }) async {
@@ -154,6 +155,7 @@ class PmsReservationService {
         if (idDocument != null) 'id_document': idDocument,
         'deposit_amount': depositAmount,
         'payment_mode': paymentMode,
+        'early_check_in_fee': earlyCheckInFee,
       },
     );
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : const {};
