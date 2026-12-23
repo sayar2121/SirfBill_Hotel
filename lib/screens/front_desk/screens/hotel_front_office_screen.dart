@@ -195,22 +195,14 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      child: isWide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 7, child: _buildLeftColumn(rooms, cardBg, borderColor, isDark)),
-                const SizedBox(width: 16),
-                Expanded(flex: 3, child: _buildRightColumn(cardBg, borderColor)),
-              ],
-            )
-          : Column(
-              children: [
-                _buildLeftColumn(rooms, cardBg, borderColor, isDark),
-                const SizedBox(height: 16),
-                _buildRightColumn(cardBg, borderColor),
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildLeftColumn(rooms, cardBg, borderColor, isDark),
+          const SizedBox(height: 16),
+          _buildRightColumn(cardBg, borderColor, isWide: isWide),
+        ],
+      ),
     );
   }
 
@@ -301,15 +293,13 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
     );
   }
 
-  Widget _buildRightColumn(Color cardBg, Color borderColor) {
+  Widget _buildRightColumn(Color cardBg, Color borderColor, {bool isWide = false}) {
     final firstCheckOut = _movements.where((m) => m.canCheckOut).firstOrNull;
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-          child: Column(
+    final activityCard = Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -372,42 +362,46 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
               _activityBtn(Icons.refresh_rounded, 'Sync OTA & Web Bookings', const Color(0xFF4F46E5), onTap: _loadMovements),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Vitals', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
-              Text('Cash Drawer Summary', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-              SizedBox(height: 12),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Shift Cashier:', style: TextStyle(fontSize: 12.5)), Text('Ramesh Kumar', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))]),
-              SizedBox(height: 6),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Cash on Hand:', style: TextStyle(fontSize: 12.5)), Text('₹45,200', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))]),
-              SizedBox(height: 6),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Card Payments:', style: TextStyle(fontSize: 12.5)), Text('₹1,12,000', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))]),
-              SizedBox(height: 12),
-              DecoratedBox(
-                decoration: BoxDecoration(color: Color(0xFFDCFCE7), borderRadius: BorderRadius.all(Radius.circular(8))),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Total Shift Collection', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF15803D))),
-                      Text('₹1,57,200', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
-                    ],
-                  ),
-                ),
+        );
+    final vitalsCard = Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Vitals', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
+          Text('Cash Drawer Summary', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+          SizedBox(height: 12),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Shift Cashier:', style: TextStyle(fontSize: 12.5)), Text('Ramesh Kumar', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))]),
+          SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Cash on Hand:', style: TextStyle(fontSize: 12.5)), Text('₹45,200', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))]),
+          SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Card Payments:', style: TextStyle(fontSize: 12.5)), Text('₹1,12,000', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5))]),
+          SizedBox(height: 12),
+          DecoratedBox(
+            decoration: BoxDecoration(color: Color(0xFFDCFCE7), borderRadius: BorderRadius.all(Radius.circular(8))),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Total Shift Collection', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF15803D))),
+                  Text('₹1,57,200', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
+    if (isWide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Expanded(child: activityCard), const SizedBox(width: 16), Expanded(child: vitalsCard)],
+      );
+    }
+    return Column(children: [activityCard, const SizedBox(height: 16), vitalsCard]);
   }
 
   Widget _matrixTile(String room, String status, Color color, IconData icon) {
