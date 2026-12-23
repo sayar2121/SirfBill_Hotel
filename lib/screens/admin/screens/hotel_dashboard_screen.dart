@@ -17,6 +17,7 @@ import '../../front_desk/screens/hotel_guest_crm_screen.dart';
 import '../../housekeeping/screens/hotel_housekeeping_screen.dart';
 import '../../restaurant_pos/screens/hotel_pos_integration_screen.dart';
 import '../../front_desk/screens/hotel_pricing_rules_screen.dart';
+import '../screens/admin_staff_hr_screen.dart';
 import '../screens/hotel_property_details_screen.dart';
 import '../../accounts/screens/hotel_accounts_screen.dart';
 import '../../banquet/screens/hotel_banquet_screen.dart';
@@ -259,7 +260,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                     10 => const HotelInventoryScreen(),
                     11 => const HotelPurchaseScreen(),
                     12 => const HotelAccountsScreen(),
-                    13 => const HotelStaffHrScreen(),
+                    13 => const AdminStaffHrScreen(),
                     14 => const HotelChannelManagerScreen(),
                     15 => const HotelDirectBookingScreen(),
                     16 => const HotelMaintenanceScreen(),

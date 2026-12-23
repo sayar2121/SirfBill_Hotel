@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/hotel_dashboard_provider.dart';
+import '../../../providers/staff_hr_provider.dart';
 import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
 
 class HotelDashboardOverview extends ConsumerStatefulWidget {
@@ -20,6 +21,7 @@ class _HotelDashboardOverviewState extends ConsumerState<HotelDashboardOverview>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(hotelDashboardProvider.notifier).loadOverview();
+        ref.read(staffHrProvider.notifier).ensureLoaded();
       }
     });
   }
@@ -67,6 +69,27 @@ class _HotelDashboardOverviewState extends ConsumerState<HotelDashboardOverview>
           ], isDark),
           const SizedBox(height: 24),
           const BanquetDashboardKpiSection(),
+          const SizedBox(height: 24),
+          Builder(builder: (_) {
+            final hr = ref.watch(staffHrProvider);
+            final hkStaff = hr.staff.where((s) => s.department.toLowerCase().contains('housekeeping')).length;
+            final today = DateTime.now().toIso8601String().split('T').first;
+            final present = hr.attendance.where((a) => a.date == today && a.status.toLowerCase() == 'present').length;
+            final pendingLeaves = hr.leaves.where((l) => l.status == 'Pending').length;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionTitle('Staff & HR Overview', isDark),
+                const SizedBox(height: 12),
+                _buildKpiWrap([
+                  _KpiData('Total Staff', '${hr.staff.length}', Icons.badge_outlined, const Color(0xFF1D4ED8)),
+                  _KpiData('Housekeeping Team', '$hkStaff', Icons.cleaning_services_outlined, const Color(0xFF0F766E)),
+                  _KpiData('Present Today', '$present', Icons.how_to_reg_outlined, const Color(0xFF16A34A)),
+                  _KpiData('Pending Leaves', '$pendingLeaves', Icons.event_busy_outlined, const Color(0xFFD97706)),
+                ], isDark),
+              ],
+            );
+          }),
           const SizedBox(height: 24),
           _sectionTitle('Revenue, Collection & Performance', isDark),
           const SizedBox(height: 12),

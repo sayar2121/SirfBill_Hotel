@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../config/api_client.dart';
 import '../../../providers/hotel_property_context_provider.dart';
+import '../../../providers/staff_hr_provider.dart';
 import '../../front_desk/services/hotel_floor_room_service.dart';
+import '../services/housekeeping_service.dart';
 import '../widgets/housekeeping_kpi_strip.dart';
 import '../widgets/housekeeping_operations_tabs.dart';
 
@@ -18,15 +20,24 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
   String _filter = 'All';
   bool _loading = true;
   String? _error;
+  String _propertyId = '';
   List<_HousekeepingRoom> _rooms = const [];
   final Map<String, String> _assignedStaff = {};
+  final Map<String, String> _cleaningType = {};
 
-  static const _filters = ['All', 'Dirty', 'Dirty • Reserved', 'Cleaning', 'Reserved', 'Available'];
+  static const _workflow = ['Check-Out', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available'];
+  static const _filters = ['All', 'Dirty', 'Dirty • Reserved', 'Assigned', 'Cleaning', 'Inspection', 'Reserved', 'Available'];
+  static const _cleaningTypes = ['Checkout Cleaning', 'Stayover Cleaning', 'Deep Cleaning'];
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadRooms());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(staffHrProvider.notifier).ensureLoaded();
+        _loadRooms();
+      }
+    });
   }
 
   Future<void> _loadRooms() async {
@@ -34,22 +45,16 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
     setState(() { _loading = true; _error = null; });
     try {
       final ctx = await ref.read(hotelPropertyContextProvider.notifier).ensureLoaded();
+      _propertyId = ctx.propertyId;
       if (ctx.propertyId.isEmpty) {
         if (mounted) setState(() { _rooms = const []; _loading = false; });
         return;
       }
       List<dynamic> rawList = const [];
       try {
-        final res = await ApiClient().dio.get(
-          '/api/hotel/housekeeping/rooms',
-          queryParameters: {'property_id': ctx.propertyId},
-        );
+        final res = await ApiClient().dio.get('/api/hotel/housekeeping/rooms', queryParameters: {'property_id': ctx.propertyId});
         final data = res.data;
-        if (data is List) {
-          rawList = data;
-        } else if (data is Map && data['rooms'] is List) {
-          rawList = data['rooms'] as List;
-        }
+        rawList = data is List ? data : (data is Map && data['rooms'] is List ? data['rooms'] as List : const []);
       } catch (_) {
         rawList = ctx.rooms;
       }
@@ -67,10 +72,10 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
       }).toList()
         ..sort((a, b) {
           int rank(_HousekeepingRoom r) {
-            final d = r.status.toLowerCase() == 'dirty';
-            if (d && r.isReserved) return 0;
-            if (d) return 1;
-            if (r.status.toLowerCase() == 'cleaning') return 2;
+            final s = r.status.toLowerCase();
+            if (s == 'dirty' && r.isReserved) return 0;
+            if (s == 'dirty') return 1;
+            if (s == 'assigned' || s == 'cleaning' || s == 'inspection') return 2;
             return 3;
           }
           final rCmp = rank(a).compareTo(rank(b));
@@ -83,65 +88,109 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
     }
   }
 
-  Future<void> _updateRoomStatus(_HousekeepingRoom r, String nextStatus, {String? staff}) async {
+  Future<void> _updateRoomStatus(_HousekeepingRoom r, String nextStatus, {String? staff, String? cleaningType}) async {
     try {
       await HotelFloorRoomService.updateRoomStatus(roomId: r.id, status: nextStatus);
-      if (staff != null && staff.trim().isNotEmpty) {
-        _assignedStaff[r.id] = staff.trim();
-      }
+      if (staff != null && staff.isNotEmpty) _assignedStaff[r.id] = staff;
+      if (cleaningType != null && cleaningType.isNotEmpty) _cleaningType[r.id] = cleaningType;
+      await HousekeepingService.assignTask({
+        'property_id': _propertyId,
+        'room_id': r.id,
+        'room_number': r.roomNumber,
+        'cleaning_type': _cleaningType[r.id] ?? 'Checkout Cleaning',
+        'assigned_staff': _assignedStaff[r.id] ?? 'Unassigned',
+        'status': nextStatus,
+      });
       ref.read(hotelPropertyContextProvider.notifier).refresh();
       await _loadRooms();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Room ${r.roomNumber} → $nextStatus (Synced to Front Desk)')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Room ${r.roomNumber} → $nextStatus (Synced to Reception)')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text('Failed: $e')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text('Failed: $e')));
     }
   }
 
   Future<void> _scheduleCleaning(_HousekeepingRoom r) async {
-    final ctrl = TextEditingController(text: _assignedStaff[r.id] ?? 'Sunita D.');
-    final staff = await showDialog<String>(
+    final staffList = ref.read(staffHrProvider).staff;
+    final hkStaff = staffList.where((s) => s.department.toLowerCase().contains('housekeeping')).toList();
+    final choices = hkStaff.isNotEmpty ? hkStaff : staffList;
+    var selectedStaff = _assignedStaff[r.id] ?? (choices.isNotEmpty ? choices.first.fullName : 'Housekeeping Staff');
+    var selectedType = _cleaningType[r.id] ?? _cleaningTypes.first;
+    final customCtrl = TextEditingController(text: selectedStaff);
+
+    final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Schedule Cleaning — Room ${r.roomNumber}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (r.isReserved)
-              Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: const Color(0xFFF3E8FF), borderRadius: BorderRadius.circular(8)),
-                child: Text(
-                  'Priority: Reserved for Check-In${r.nextReservationDate != null ? ' on ${r.nextReservationDate}' : ''}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: Text('Schedule & Assign — Room ${r.roomNumber}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (r.isReserved)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: const Color(0xFFF3E8FF), borderRadius: BorderRadius.circular(8)),
+                  child: Text('Priority: Reserved for Check-In${r.nextReservationDate != null ? ' on ${r.nextReservationDate}' : ''}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED))),
                 ),
+              DropdownButtonFormField<String>(
+                initialValue: selectedType,
+                decoration: const InputDecoration(labelText: 'Cleaning Type', border: OutlineInputBorder()),
+                items: _cleaningTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                onChanged: (v) { if (v != null) setS(() => selectedType = v); },
               ),
-            TextField(
-              controller: ctrl,
-              decoration: const InputDecoration(labelText: 'Assign Housekeeping Staff', border: OutlineInputBorder()),
-            ),
+              const SizedBox(height: 10),
+              if (choices.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: choices.any((s) => s.fullName == selectedStaff) ? selectedStaff : choices.first.fullName,
+                  decoration: const InputDecoration(labelText: 'Assign Registered Staff', border: OutlineInputBorder()),
+                  items: choices.map((s) => DropdownMenuItem(value: s.fullName, child: Text('${s.fullName} (${s.designation})'))).toList(),
+                  onChanged: (v) { if (v != null) setS(() { selectedStaff = v; customCtrl.text = v; }); },
+                )
+              else
+                TextField(controller: customCtrl, decoration: const InputDecoration(labelText: 'Assign Staff Name', border: OutlineInputBorder())),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Assign Room')),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim().isEmpty ? 'Assigned Staff' : ctrl.text.trim()),
-            child: const Text('Schedule & Start Cleaning'),
-          ),
-        ],
       ),
     );
-    ctrl.dispose();
-    if (staff != null) {
-      await _updateRoomStatus(r, 'Cleaning', staff: staff);
+    final finalStaff = customCtrl.text.trim().isEmpty ? selectedStaff : customCtrl.text.trim();
+    customCtrl.dispose();
+    if (ok == true) {
+      await _updateRoomStatus(r, 'Assigned', staff: finalStaff, cleaningType: selectedType);
     }
+  }
+
+  void _openChecklist(_HousekeepingRoom r) {
+    final checks = {'Bed & Linen Changed': true, 'Bathroom Sanitized': true, 'Minibar Checked': false, 'Towels & Toiletries': true, 'Floor Mopped': true, 'No Damage Found': true};
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: Text('Cleaning Checklist — Room ${r.roomNumber}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: checks.keys.map((k) => CheckboxListTile(
+                    value: checks[k],
+                    activeColor: const Color(0xFF16A34A),
+                    title: Text(k, style: const TextStyle(fontSize: 13)),
+                    onChanged: (v) => setS(() => checks[k] = v ?? false),
+                  )).toList(),
+            ),
+          ),
+          actions: [ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
+        ),
+      ),
+    );
   }
 
   @override
@@ -155,7 +204,9 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
       return switch (_filter) {
         'Dirty' => st == 'dirty',
         'Dirty • Reserved' => st == 'dirty' && r.isReserved,
+        'Assigned' => st == 'assigned',
         'Cleaning' => st == 'cleaning',
+        'Inspection' => st == 'inspection',
         'Reserved' => st == 'reserved' || r.isReserved,
         'Available' => st == 'available' && !r.isReserved,
         _ => true,
@@ -163,9 +214,9 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
     }).toList();
 
     final dirtyCount = _rooms.where((r) => r.status.toLowerCase() == 'dirty').length;
-    final cleaningCount = _rooms.where((r) => r.status.toLowerCase() == 'cleaning').length;
-    final reservedDirtyCount = _rooms.where((r) => r.status.toLowerCase() == 'dirty' && r.isReserved).length;
-    final readyCount = _rooms.where((r) => ['available', 'clean', 'inspected', 'reserved'].contains(r.status.toLowerCase())).length;
+    final inProgressCount = _rooms.where((r) => ['assigned', 'cleaning'].contains(r.status.toLowerCase())).length;
+    final inspectionCount = _rooms.where((r) => r.status.toLowerCase() == 'inspection').length;
+    final readyCount = _rooms.where((r) => ['available', 'clean', 'reserved'].contains(r.status.toLowerCase())).length;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -174,23 +225,18 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
         children: [
           _buildHeader(),
           const SizedBox(height: 16),
-          HousekeepingKpiStrip(
-            dirtyCount: dirtyCount,
-            inProgressCount: cleaningCount,
-            inspectionCount: reservedDirtyCount,
-            readyCount: readyCount,
-            cardBg: cardBg,
-            isDark: isDark,
-          ),
-          const SizedBox(height: 16),
+          HousekeepingKpiStrip(dirtyCount: dirtyCount, inProgressCount: inProgressCount, inspectionCount: inspectionCount, readyCount: readyCount, cardBg: cardBg, isDark: isDark),
+          const SizedBox(height: 14),
+          _buildWorkflowBar(cardBg, borderColor),
+          const SizedBox(height: 14),
           _buildMainTabs(cardBg, borderColor, isDark),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           if (_mainTab == 0)
             _buildScheduleTable(filtered, cardBg, borderColor, isDark)
           else if (_mainTab == 1)
-            HousekeepingLinenMinibarTab(cardBg: cardBg, borderColor: borderColor, isDark: isDark)
+            HousekeepingLinenMinibarTab(propertyId: _propertyId, cardBg: cardBg, borderColor: borderColor, isDark: isDark)
           else
-            HousekeepingLostAndDamageTab(cardBg: cardBg, borderColor: borderColor),
+            HousekeepingLostAndDamageTab(propertyId: _propertyId, cardBg: cardBg, borderColor: borderColor),
         ],
       ),
     );
@@ -218,16 +264,42 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Housekeeping & Room Cleaning Schedule', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  Text('Live room status, Dirty + Reserved priority queue & staff scheduling', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  Text('Checkout, stayover & deep cleaning, staff assignment & supervisor inspection', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                 ],
               ),
             ],
           ),
-          OutlinedButton.icon(
-            onPressed: _loading ? null : _loadRooms,
-            icon: const Icon(Icons.refresh_rounded, size: 16),
-            label: const Text('Refresh'),
-          ),
+          OutlinedButton.icon(onPressed: _loading ? null : _loadRooms, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWorkflowBar(Color cardBg, Color borderColor) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Text('Workflow:', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          ..._workflow.map((stage) {
+            final c = _statusColor(stage);
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                  child: Text(stage, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c)),
+                ),
+                if (stage != 'Available') const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.arrow_forward_rounded, size: 13, color: Color(0xFF94A3B8))),
+              ],
+            );
+          }),
         ],
       ),
     );
@@ -235,36 +307,17 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
 
   Widget _buildMainTabs(Color cardBg, Color borderColor, bool isDark) {
     const tabs = ['Daily Schedule & Tasks', 'Linen & Minibar', 'Lost & Found & Damage'];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: borderColor),
-      ),
-      child: Wrap(
-        spacing: 4,
-        children: List.generate(tabs.length, (i) {
-          final sel = _mainTab == i;
-          return InkWell(
-            onTap: () => setState(() => _mainTab = i),
-            borderRadius: BorderRadius.circular(8),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(color: sel ? const Color(0xFF0F172A) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
-              child: Text(
-                tabs[i],
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
-                  color: sel ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF475569)),
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
+    return Wrap(
+      spacing: 6,
+      children: List.generate(tabs.length, (i) {
+        final sel = _mainTab == i;
+        return ChoiceChip(
+          label: Text(tabs[i], style: TextStyle(fontSize: 12, color: sel ? Colors.white : null)),
+          selected: sel,
+          selectedColor: const Color(0xFF0F172A),
+          onSelected: (_) => setState(() => _mainTab = i),
+        );
+      }),
     );
   }
 
@@ -281,17 +334,11 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
             runSpacing: 8,
             children: _filters.map((s) {
               final sel = _filter == s;
-              return GestureDetector(
-                onTap: () => setState(() => _filter = s),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: sel ? const Color(0xFF0F172A) : (isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: sel ? const Color(0xFF0F172A) : borderColor),
-                  ),
-                  child: Text(s, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: sel ? Colors.white : null)),
-                ),
+              return ChoiceChip(
+                label: Text(s, style: TextStyle(fontSize: 11.5, color: sel ? Colors.white : null)),
+                selected: sel,
+                selectedColor: const Color(0xFF0F172A),
+                onSelected: (_) => setState(() => _filter = s),
               );
             }).toList(),
           ),
@@ -303,120 +350,97 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
           else if (items.isEmpty)
             const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No rooms match this filter.')))
           else
-            LayoutBuilder(
-              builder: (context, tableConstraints) {
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: tableConstraints.maxWidth),
-                    child: DataTable(
-                      headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-                      headingRowHeight: 42,
-                      dataRowMinHeight: 58,
-                      dataRowMaxHeight: 58,
-                      columns: const [
-                        DataColumn(label: Text('ROOM', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                        DataColumn(label: Text('UPCOMING CHECK-IN', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                        DataColumn(label: Text('ASSIGNED STAFF', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                        DataColumn(label: Text('STATUS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
-                        DataColumn(label: Text('ACTION', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
+                columns: const [
+                  DataColumn(label: Text('ROOM')),
+                  DataColumn(label: Text('CLEANING TYPE')),
+                  DataColumn(label: Text('STAFF')),
+                  DataColumn(label: Text('STATUS')),
+                  DataColumn(label: Text('CHECKLIST')),
+                  DataColumn(label: Text('WORKFLOW ACTION')),
+                ],
+                rows: items.map((r) {
+                  final st = r.status.toLowerCase();
+                  final color = _statusColor(r.status);
+                  final readyTarget = r.isReserved ? 'Reserved' : 'Available';
+                  return DataRow(cells: [
+                    DataCell(Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Room ${r.roomNumber} (${r.categoryName})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                        if (r.isReserved)
+                          Text('Reserved${r.nextReservationDate != null ? ' • Check-In ${r.nextReservationDate}' : ''}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED))),
                       ],
-                      rows: items.map((r) {
-                        final st = r.status.toLowerCase();
-                        final color = _statusColor(r.status);
-                        final staff = _assignedStaff[r.id] ?? 'Unassigned';
-                        final readyTarget = r.isReserved ? 'Reserved' : 'Available';
-                        return DataRow(cells: [
-                          DataCell(Text('Room ${r.roomNumber} (${r.categoryName})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
-                          DataCell(
-                            r.isReserved
-                                ? Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(color: const Color(0xFFF3E8FF), borderRadius: BorderRadius.circular(8)),
-                                    child: Text(
-                                      'Reserved${r.nextReservationDate != null ? ' (${r.nextReservationDate})' : ''}',
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED)),
-                                    ),
-                                  )
-                                : const Text('None', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                          ),
-                          DataCell(Text(staff, style: const TextStyle(fontSize: 12.5))),
-                          DataCell(Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                                child: Text(r.status, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
-                              ),
-                              if (st == 'dirty' && r.isReserved) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                                  child: const Text('Priority', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED))),
-                                ),
-                              ],
-                            ],
-                          )),
-                          DataCell(Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (st == 'dirty')
-                                ElevatedButton.icon(
-                                  onPressed: () => _scheduleCleaning(r),
-                                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
-                                  icon: const Icon(Icons.cleaning_services_rounded, size: 14),
-                                  label: const Text('Schedule Cleaning', style: TextStyle(fontSize: 11.5)),
-                                ),
-                              if (st == 'dirty' || st == 'cleaning') ...[
-                                if (st == 'dirty') const SizedBox(width: 6),
-                                OutlinedButton.icon(
-                                  onPressed: () => _updateRoomStatus(r, readyTarget),
-                                  icon: const Icon(Icons.check_circle_outline_rounded, size: 14),
-                                  label: Text('Mark $readyTarget', style: const TextStyle(fontSize: 11.5)),
-                                ),
-                              ],
-                              if (st != 'dirty' && st != 'cleaning')
-                                Text(r.isReserved ? 'Reserved for Check-In' : 'Ready', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
-                            ],
-                          )),
-                        ]);
-                      }).toList(),
-                    ),
-                  ),
-                );
-              },
+                    )),
+                    DataCell(Text(_cleaningType[r.id] ?? 'Checkout Cleaning', style: const TextStyle(fontSize: 12))),
+                    DataCell(Text(_assignedStaff[r.id] ?? 'Unassigned', style: const TextStyle(fontSize: 12))),
+                    DataCell(Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                      child: Text(r.status, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
+                    )),
+                    DataCell(OutlinedButton.icon(onPressed: () => _openChecklist(r), icon: const Icon(Icons.checklist_rounded, size: 14), label: const Text('Checklist', style: TextStyle(fontSize: 11)))),
+                    DataCell(_workflowAction(r, st, readyTarget)),
+                  ]);
+                }).toList(),
+              ),
             ),
         ],
       ),
     );
   }
 
+  Widget _workflowAction(_HousekeepingRoom r, String st, String readyTarget) {
+    if (st == 'dirty') {
+      return ElevatedButton(onPressed: () => _scheduleCleaning(r), child: const Text('Assign Staff', style: TextStyle(fontSize: 11.5)));
+    }
+    if (st == 'assigned') {
+      return ElevatedButton(onPressed: () => _updateRoomStatus(r, 'Cleaning'), child: const Text('Start Cleaning', style: TextStyle(fontSize: 11.5)));
+    }
+    if (st == 'cleaning') {
+      return ElevatedButton(onPressed: () => _updateRoomStatus(r, 'Inspection'), child: const Text('Send to Inspection', style: TextStyle(fontSize: 11.5)));
+    }
+    if (st == 'inspection') {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ElevatedButton(
+            onPressed: () => _updateRoomStatus(r, 'Clean'),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
+            child: const Text('Approve (Clean)', style: TextStyle(fontSize: 11)),
+          ),
+          const SizedBox(width: 6),
+          OutlinedButton(onPressed: () => _updateRoomStatus(r, 'Cleaning'), child: const Text('Reject', style: TextStyle(fontSize: 11))),
+        ],
+      );
+    }
+    if (st == 'clean') {
+      return ElevatedButton(
+        onPressed: () => _updateRoomStatus(r, readyTarget),
+        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
+        child: Text('Mark $readyTarget', style: const TextStyle(fontSize: 11.5)),
+      );
+    }
+    return Text(r.isReserved ? 'Reserved for Check-In' : 'Ready', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF16A34A)));
+  }
+
   Color _statusColor(String s) => switch (s.toLowerCase()) {
         'dirty' => const Color(0xFFDC2626),
+        'assigned' => const Color(0xFF2563EB),
         'cleaning' => const Color(0xFFD97706),
-        'reserved' => const Color(0xFF7C3AED),
-        'occupied' => const Color(0xFF2563EB),
-        'available' || 'clean' => const Color(0xFF16A34A),
+        'inspection' || 'reserved' => const Color(0xFF7C3AED),
+        'clean' || 'available' => const Color(0xFF16A34A),
         _ => const Color(0xFF64748B),
       };
 }
 
 class _HousekeepingRoom {
-  final String id;
-  final String roomNumber;
-  final String categoryName;
-  final String status;
+  final String id, roomNumber, categoryName, status;
   final bool isReserved;
   final String? nextReservationDate;
-
-  const _HousekeepingRoom({
-    required this.id,
-    required this.roomNumber,
-    required this.categoryName,
-    required this.status,
-    this.isReserved = false,
-    this.nextReservationDate,
-  });
+  const _HousekeepingRoom({required this.id, required this.roomNumber, required this.categoryName, required this.status, this.isReserved = false, this.nextReservationDate});
 }

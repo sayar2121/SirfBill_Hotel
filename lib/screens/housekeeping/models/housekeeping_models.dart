@@ -1,0 +1,101 @@
+class HousekeepingLinenItem {
+  final String id;
+  final String itemName;
+  final int cleanCount;
+  final int laundryCount;
+  final String status;
+
+  const HousekeepingLinenItem({
+    required this.id,
+    required this.itemName,
+    this.cleanCount = 0,
+    this.laundryCount = 0,
+    this.status = 'In Stock',
+  });
+
+  factory HousekeepingLinenItem.fromJson(Map<String, dynamic> j) => HousekeepingLinenItem(
+        id: (j['id'] ?? '').toString(),
+        itemName: (j['item_name'] ?? j['name'] ?? '').toString(),
+        cleanCount: (j['clean_count'] as num?)?.toInt() ?? 0,
+        laundryCount: (j['laundry_count'] as num?)?.toInt() ?? 0,
+        status: (j['status'] ?? 'In Stock').toString(),
+      );
+}
+
+class MinibarCheckRecord {
+  final String id;
+  final String roomNumber;
+  final String itemsSummary;
+  final double amount;
+  final String status;
+
+  const MinibarCheckRecord({
+    required this.id,
+    required this.roomNumber,
+    required this.itemsSummary,
+    this.amount = 0,
+    this.status = 'Checked',
+  });
+
+  factory MinibarCheckRecord.fromJson(Map<String, dynamic> j) => MinibarCheckRecord(
+        id: (j['id'] ?? '').toString(),
+        roomNumber: (j['room_number'] ?? '').toString(),
+        itemsSummary: (j['items_summary'] ?? '').toString(),
+        amount: double.tryParse((j['amount'] ?? '0').toString()) ?? 0,
+        status: (j['status'] ?? 'Checked').toString(),
+      );
+}
+
+class LostFoundRecord {
+  final String id;
+  final String itemName;
+  final String roomNumber;
+  final String foundBy;
+  final String status; // Found, Claimed, Returned
+  final String foundDate;
+
+  const LostFoundRecord({
+    required this.id,
+    required this.itemName,
+    required this.roomNumber,
+    this.foundBy = '',
+    this.status = 'Found',
+    this.foundDate = '',
+  });
+
+  factory LostFoundRecord.fromJson(Map<String, dynamic> j) => LostFoundRecord(
+        id: (j['id'] ?? '').toString(),
+        itemName: (j['item_name'] ?? '').toString(),
+        roomNumber: (j['room_number'] ?? '').toString(),
+        foundBy: (j['found_by'] ?? '').toString(),
+        status: (j['status'] ?? 'Found').toString(),
+        foundDate: (j['found_date'] ?? j['created_at'] ?? '').toString().split('T').first,
+      );
+}
+
+class DamageReportRecord {
+  final String id;
+  final String roomNumber;
+  final String description;
+  final String severity; // Low, Medium, High
+  final double estimatedCost;
+  final String status; // Reported, In Repair, Resolved
+
+  const DamageReportRecord({
+    required this.id,
+    required this.roomNumber,
+    required this.description,
+    this.severity = 'Medium',
+    this.estimatedCost = 0,
+    this.status = 'Reported',
+  });
+
+  factory DamageReportRecord.fromJson(Map<String, dynamic> j) => DamageReportRecord(
+        id: (j['id'] ?? '').toString(),
+        roomNumber: (j['room_number'] ?? '').toString(),
+        description: (j['description'] ?? '').toString(),
+        severity: (j['severity'] ?? 'Medium').toString(),
+        estimatedCost: double.tryParse((j['estimated_cost'] ?? '0').toString()) ?? 0,
+        status: (j['status'] ?? 'Reported').toString(),
+      );
+}
