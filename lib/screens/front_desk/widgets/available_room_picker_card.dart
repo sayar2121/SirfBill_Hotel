@@ -58,6 +58,7 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
       case 'reserved':
         return const Color(0xFF7C3AED);
       case 'dirty':
+      case 'cleaning':
       case 'maintenance':
         return const Color(0xFFD97706);
       default:
@@ -67,7 +68,10 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
 
   bool _isBookable(AvailableRoomOption r) {
     final s = r.status.toLowerCase();
-    return (s == 'available' || s == 'clean' || s == 'inspected') && (r.reservedUntil == null || r.reservedUntil!.isEmpty);
+    if (r.reservedUntil != null && r.reservedUntil!.isNotEmpty) return false;
+    final isFutureCheckIn = DateUtils.dateOnly(widget.checkIn).isAfter(DateUtils.dateOnly(DateTime.now()));
+    if (isFutureCheckIn && (s == 'dirty' || s == 'cleaning')) return true;
+    return s == 'available' || s == 'clean' || s == 'inspected';
   }
 
   List<AvailableRoomOption> _filteredRooms() {
@@ -224,13 +228,25 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-                              child: Text(
-                                r.status.isEmpty ? 'Available' : r.status,
-                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: statusColor),
-                              ),
+                            Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+                                  child: Text(
+                                    r.status.isEmpty ? 'Available' : r.status,
+                                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: statusColor),
+                                  ),
+                                ),
+                                if (r.status.toLowerCase() == 'dirty' || r.status.toLowerCase() == 'cleaning')
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(6)),
+                                    child: const Text('Needs Cleaning', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
+                                  ),
+                              ],
                             ),
                             if (tillText != null) ...[
                               const SizedBox(height: 3),
