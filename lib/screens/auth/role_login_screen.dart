@@ -58,7 +58,8 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
     final nameLower = widget.roleName.toLowerCase();
     final isBackendRole = nameLower.contains('admin') ||
         nameLower.contains('front') ||
-        nameLower.contains('reception');
+        nameLower.contains('reception') ||
+        nameLower.contains('housekeeping');
     if (!isBackendRole &&
         (widget.nextRoute == '/hotel-dashboard' ||
             widget.nextRoute == '/inventory')) {
@@ -93,12 +94,26 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
       final success = await AuthService.loginForModule(rawEmail, rawPass, widget.roleName);
       if (success && mounted) {
         AppSessionManager.invalidateProviders(ref: ref);
-        final isFrontDesk = nameLower.contains('front') || nameLower.contains('reception');
-        final role = isFrontDesk ? HotelRole.reception : HotelRole.admin;
+        final role = (nameLower.contains('front') || nameLower.contains('reception'))
+            ? HotelRole.reception
+            : nameLower.contains('housekeeping')
+                ? HotelRole.housekeeping
+                : nameLower.contains('account')
+                    ? HotelRole.accounts
+                    : nameLower.contains('inventory')
+                        ? HotelRole.inventory
+                        : HotelRole.admin;
+        final targetRoute = switch (role) {
+          HotelRole.reception => '/front-desk',
+          HotelRole.housekeeping => '/housekeeping',
+          HotelRole.accounts => '/accounts',
+          HotelRole.inventory => '/inventory',
+          _ => '/admin',
+        };
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('selected_hotel_role', role.id);
         if (mounted) {
-          context.go(isFrontDesk ? '/front-desk' : '/admin', extra: role);
+          context.go(targetRoute, extra: role);
         }
       }
     } catch (e) {
