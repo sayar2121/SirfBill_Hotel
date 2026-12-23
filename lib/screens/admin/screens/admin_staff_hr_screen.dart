@@ -141,38 +141,72 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
           ),
           const SizedBox(height: 16),
           if (_tab == 0) ...[
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 320,
-                  child: TextField(
-                    onChanged: (v) => setState(() => _search = v),
-                    decoration: InputDecoration(
-                      hintText: 'Search name, code, phone, designation...',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                      filled: true,
-                      fillColor: cardBg,
-                      isDense: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                    ),
+            LayoutBuilder(
+              builder: (context, c) {
+                final searchField = TextField(
+                  onChanged: (v) => setState(() => _search = v),
+                  decoration: InputDecoration(
+                    hintText: 'Search name, code, phone, designation...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                    filled: true,
+                    fillColor: cardBg,
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
                   ),
-                ),
-                DropdownButton<String>(
-                  value: _deptFilter,
+                );
+                final deptDropdown = DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _deptFilter,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: cardBg,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+                  ),
                   items: const ['All', 'Housekeeping', 'Front Desk', 'Accounts', 'Inventory', 'Banquet', 'Maintenance']
-                      .map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d')))
+                      .map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d', overflow: TextOverflow.ellipsis)))
                       .toList(),
                   onChanged: (v) { if (v != null) setState(() => _deptFilter = v); },
-                ),
-                DropdownButton<String>(
-                  value: _desigFilter,
-                  items: designations.map((d) => DropdownMenuItem(value: d, child: Text('Role: $d'))).toList(),
+                );
+                final roleDropdown = DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _desigFilter,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: cardBg,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+                  ),
+                  items: designations.map((d) => DropdownMenuItem(value: d, child: Text('Role: $d', overflow: TextOverflow.ellipsis))).toList(),
                   onChanged: (v) { if (v != null) setState(() => _desigFilter = v); },
-                ),
-              ],
+                );
+                if (c.maxWidth >= 760) {
+                  return Row(
+                    children: [
+                      Expanded(flex: 3, child: searchField),
+                      const SizedBox(width: 10),
+                      Expanded(flex: 1, child: deptDropdown),
+                      const SizedBox(width: 10),
+                      Expanded(flex: 1, child: roleDropdown),
+                    ],
+                  );
+                }
+                return Column(
+                  children: [
+                    searchField,
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(child: deptDropdown),
+                        const SizedBox(width: 10),
+                        Expanded(child: roleDropdown),
+                      ],
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 14),
             if (sState.loading)
