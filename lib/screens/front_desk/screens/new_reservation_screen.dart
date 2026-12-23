@@ -267,6 +267,7 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
 
       if (!mounted) return;
       setState(() => _submitting = false);
+      ref.read(hotelPropertyContextProvider.notifier).refresh();
       await showDialog<void>(
         context: context,
         builder: (_) => BookingReceiptModal(initialResult: result),
