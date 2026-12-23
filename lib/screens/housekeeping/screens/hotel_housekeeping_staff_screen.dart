@@ -1,0 +1,216 @@
+import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../../providers/hotel_property_context_provider.dart';
+import '../../../providers/staff_hr_provider.dart';
+import '../../admin/models/staff_hr_models.dart';
+import '../../admin/services/staff_hr_service.dart';
+import '../../admin/widgets/employee_card.dart';
+import '../../admin/widgets/staff_detail_panel.dart';
+
+class HotelHousekeepingStaffScreen extends ConsumerStatefulWidget {
+  const HotelHousekeepingStaffScreen({super.key});
+
+  @override
+  ConsumerState<HotelHousekeepingStaffScreen> createState() => _HotelHousekeepingStaffScreenState();
+}
+
+class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeepingStaffScreen> {
+  final _searchCtrl = TextEditingController();
+  Timer? _debounce;
+  String _deptFilter = 'Housekeeping';
+  String _desigFilter = 'All';
+  String _statusFilter = 'All';
+  bool _loading = true;
+  String _propertyId = '';
+  List<StaffMember> _staff = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(staffHrProvider.notifier).ensureLoaded();
+        _fetchServerStaff();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchServerStaff() async {
+    if (!mounted) return;
+    setState(() => _loading = true);
+    try {
+      final ctx = await ref.read(hotelPropertyContextProvider.notifier).ensureLoaded();
+      _propertyId = ctx.propertyId;
+      if (_propertyId.isEmpty) {
+        if (mounted) setState(() { _staff = const []; _loading = false; });
+        return;
+      }
+      final list = await StaffHrService.fetchStaff(
+        _propertyId,
+        department: _deptFilter,
+        designation: _desigFilter,
+        workStatus: _statusFilter,
+        q: _searchCtrl.text.trim(),
+      );
+      if (mounted) setState(() { _staff = list; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _onSearchChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), _fetchServerStaff);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hrState = ref.watch(staffHrProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+
+    final desigs = <String>{'All', ...hrState.staff.map((s) => s.designation).where((d) => d.isNotEmpty), ..._staff.map((s) => s.designation).where((d) => d.isNotEmpty)}.toList();
+    if (!desigs.contains(_desigFilter)) _desigFilter = 'All';
+
+    final freeCount = _staff.where((s) => s.workStatus.toLowerCase() == 'free').length;
+    final busyCount = _staff.where((s) => ['assigned', 'working'].contains(s.workStatus.toLowerCase())).length;
+    final leaveCount = _staff.where((s) => s.workStatus.toLowerCase() == 'onleave').length;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Housekeeping Staff Directory', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text('Live staff status, assignments, shifts, attendance & performance', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                ],
+              ),
+              OutlinedButton.icon(onPressed: _loading ? null : _fetchServerStaff, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              _kpi('Staff Found', '${_staff.length}', Icons.badge_rounded, const Color(0xFF1D4ED8), cardBg, borderColor),
+              _kpi('Free / Ready', '$freeCount', Icons.check_circle_outline_rounded, const Color(0xFF16A34A), cardBg, borderColor),
+              _kpi('Assigned / Working', '$busyCount', Icons.cleaning_services_rounded, const Color(0xFFD97706), cardBg, borderColor),
+              _kpi('On Leave', '$leaveCount', Icons.event_busy_rounded, const Color(0xFF7C3AED), cardBg, borderColor),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: _onSearchChanged,
+              decoration: InputDecoration(
+                hintText: 'Search staff by name, employee code, phone, designation (server-side)...',
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                suffixIcon: _searchCtrl.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        onPressed: () { _searchCtrl.clear(); _fetchServerStaff(); },
+                      )
+                    : null,
+                filled: true,
+                fillColor: cardBg,
+                isDense: true,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              DropdownButton<String>(
+                value: _deptFilter,
+                items: const ['All', 'Housekeeping', 'Front Desk', 'Maintenance'].map((d) => DropdownMenuItem(value: d, child: Text('Dept: $d'))).toList(),
+                onChanged: (v) { if (v != null) { setState(() => _deptFilter = v); _fetchServerStaff(); } },
+              ),
+              DropdownButton<String>(
+                value: _desigFilter,
+                items: desigs.map((d) => DropdownMenuItem(value: d, child: Text('Role: $d'))).toList(),
+                onChanged: (v) { if (v != null) { setState(() => _desigFilter = v); _fetchServerStaff(); } },
+              ),
+              DropdownButton<String>(
+                value: _statusFilter,
+                items: const ['All', 'Free', 'Assigned', 'Working', 'OnLeave'].map((s) => DropdownMenuItem(value: s, child: Text('Status: $s'))).toList(),
+                onChanged: (v) { if (v != null) { setState(() => _statusFilter = v); _fetchServerStaff(); } },
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (_loading)
+            const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+          else if (_staff.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+              child: const Center(child: Text('No staff members found for the current search/filters.')),
+            )
+          else
+            LayoutBuilder(
+              builder: (context, c) {
+                final w = c.maxWidth;
+                final cols = w >= 1080 ? 3 : (w >= 680 ? 2 : 1);
+                final cardW = (w - 14 * (cols - 1)) / cols;
+                return Wrap(
+                  spacing: 14,
+                  runSpacing: 14,
+                  children: _staff.map((s) => SizedBox(
+                        width: cardW,
+                        child: EmployeeCard(
+                          staff: s,
+                          hrState: hrState,
+                          cardBg: cardBg,
+                          borderColor: borderColor,
+                          isDark: isDark,
+                          onTap: () => showStaffDetailPanel(context: context, staff: s, propertyId: _propertyId, canManage: false),
+                        ),
+                      )).toList(),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kpi(String label, String val, IconData icon, Color color, Color cardBg, Color borderColor) {
+    return Container(
+      width: 210,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+      child: Row(
+        children: [
+          CircleAvatar(radius: 18, backgroundColor: color.withValues(alpha: 0.14), child: Icon(icon, color: color, size: 18)),
+          const SizedBox(width: 10),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(val, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)), Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))]),
+        ],
+      ),
+    );
+  }
+}

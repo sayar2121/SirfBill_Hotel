@@ -23,8 +23,20 @@ class StaffHrService {
     return const [];
   }
 
-  static Future<List<StaffMember>> fetchStaff(String propertyId, {String? department}) =>
-      _getList('/api/hotel/staff', {'property_id': propertyId, if (department != null && department != 'All') 'department': department}, StaffMember.fromJson);
+  static Future<List<StaffMember>> fetchStaff(
+    String propertyId, {
+    String? department,
+    String? designation,
+    String? workStatus,
+    String? q,
+  }) =>
+      _getList('/api/hotel/staff', {
+        'property_id': propertyId,
+        if (department != null && department.isNotEmpty && department != 'All') 'department': department,
+        if (designation != null && designation.isNotEmpty && designation != 'All') 'designation': designation,
+        if (workStatus != null && workStatus.isNotEmpty && workStatus != 'All') 'work_status': workStatus,
+        if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+      }, StaffMember.fromJson);
 
   static Future<StaffMember> createStaff(Map<String, dynamic> payload) async {
     final res = await _dio.post('/api/hotel/staff', data: payload);
