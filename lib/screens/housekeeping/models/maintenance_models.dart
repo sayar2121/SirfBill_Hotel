@@ -11,6 +11,7 @@ class MaintenanceTicket {
   final String assignedTo;
   final String? assignedStaffId;
   final bool blockRoom;
+  final String? previousRoomStatus;
   final double estimatedCost;
   final double actualCost;
   final String status; // Pending, InProgress, Completed, Cancelled
@@ -30,6 +31,7 @@ class MaintenanceTicket {
     this.assignedTo = 'Unassigned',
     this.assignedStaffId,
     this.blockRoom = false,
+    this.previousRoomStatus,
     this.estimatedCost = 0,
     this.actualCost = 0,
     this.status = 'Pending',
@@ -54,6 +56,7 @@ class MaintenanceTicket {
         assignedTo: (j['assigned_to'] ?? 'Unassigned').toString(),
         assignedStaffId: j['assigned_staff_id']?.toString(),
         blockRoom: j['block_room'] == true,
+        previousRoomStatus: j['previous_room_status']?.toString(),
         estimatedCost: double.tryParse((j['estimated_cost'] ?? '0').toString()) ?? 0,
         actualCost: double.tryParse((j['actual_cost'] ?? '0').toString()) ?? 0,
         status: (j['status'] ?? 'Pending').toString(),

@@ -208,6 +208,8 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
                   Text('Assigned To: ${t.assignedTo}'),
                   Text('Status: ${t.status}'),
                   Text('Room Blocked: ${t.blockRoom ? "Yes (Maintenance)" : "No"}'),
+                  if ((t.previousRoomStatus ?? '').isNotEmpty)
+                    Text('Previous Room Status: ${t.previousRoomStatus} (restored on complete)'),
                   Text('Est. Cost: ₹${t.estimatedCost.toStringAsFixed(0)}'),
                   if (t.createdAt.isNotEmpty) Text('Created: ${t.createdAt}'),
                   const Spacer(),
