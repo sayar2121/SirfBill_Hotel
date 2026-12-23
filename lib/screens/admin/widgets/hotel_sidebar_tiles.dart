@@ -26,27 +26,34 @@ class HotelSubMenuTile extends StatelessWidget {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.circle,
-              size: 6,
-              color: active ? const Color(0xFF0F766E) : const Color(0xFF94A3B8),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-                  color: active ? const Color(0xFF0F766E) : const Color(0xFF64748B),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 24) return const SizedBox.shrink();
+            return Row(
+              children: [
+                Icon(
+                  Icons.circle,
+                  size: 6,
+                  color: active ? const Color(0xFF0F766E) : const Color(0xFF94A3B8),
                 ),
-              ),
-            ),
-          ],
+                if (constraints.maxWidth >= 50) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                        color: active ? const Color(0xFF0F766E) : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
