@@ -20,6 +20,7 @@ class StaffMember {
   final String emergencyContact;
   final String idProofType;
   final String idProofNumber;
+  final String gender;
   final String workStatus; // Free, Assigned, Working, OnLeave, OffDuty
   final String? currentAssignmentType; // Room, Hall, Banquet
   final String? currentAssignmentLabel;
@@ -46,6 +47,7 @@ class StaffMember {
     this.emergencyContact = '',
     this.idProofType = '',
     this.idProofNumber = '',
+    this.gender = 'Male',
     this.workStatus = 'Free',
     this.currentAssignmentType,
     this.currentAssignmentLabel,
@@ -83,6 +85,7 @@ class StaffMember {
         emergencyContact: (j['emergency_contact'] ?? '').toString(),
         idProofType: (j['id_proof_type'] ?? '').toString(),
         idProofNumber: (j['id_proof_number'] ?? '').toString(),
+        gender: (j['gender'] ?? 'Male').toString(),
         workStatus: (j['work_status'] ?? 'Free').toString(),
         currentAssignmentType: j['current_assignment_type']?.toString(),
         currentAssignmentLabel: j['current_assignment_label']?.toString(),

@@ -238,7 +238,7 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text('${s.fullName}${s.employeeCode.isNotEmpty ? ' (${s.employeeCode})' : ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                        Text('${s.designation} • ${s.department}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' • Currently: ${s.currentAssignmentLabel}' : ''}',
+                                        Text('${s.designation} • ${s.department} • ${s.gender}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' • Currently: ${s.currentAssignmentLabel}' : ''}',
                                             maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
                                       ],
                                     ),

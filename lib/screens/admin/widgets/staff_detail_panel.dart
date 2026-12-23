@@ -233,6 +233,7 @@ class _StaffDetailPanelBodyState extends ConsumerState<_StaffDetailPanelBody> {
                   children: [
                     _sectionHeader('Profile & Role Permissions', Icons.badge_outlined),
                     _kv('Employee Code', s.employeeCode.isNotEmpty ? s.employeeCode : '—'),
+                    _kv('Gender', s.gender),
                     _kv('Work Status', '${s.workStatus}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' (${s.currentAssignmentLabel})' : ''}'),
                     _kv('Employment Type', s.employmentType),
                     if ((s.joinedDate ?? '').isNotEmpty) _kv('Joining Date', s.joinedDate!.split('T').first),

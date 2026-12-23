@@ -108,7 +108,7 @@ class EmployeeCard extends StatelessWidget {
                           Text(staff.fullName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
                           Text('${staff.designation} • ${staff.department}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
                           if (staff.employeeCode.isNotEmpty)
-                            Text('${staff.employeeCode} • ${staff.employmentType}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                            Text('${staff.employeeCode} • ${staff.gender} • ${staff.employmentType}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
                         ],
                       ),
                     ),

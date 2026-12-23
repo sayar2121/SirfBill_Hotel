@@ -61,6 +61,7 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
   String _designation = 'Room Attendant';
   String _employmentType = 'Full-Time';
   String _idProofType = 'Aadhaar';
+  String _gender = 'Male';
   String _workStatus = 'Free';
   String _buildingId = '';
   bool _isActive = true;
@@ -87,6 +88,7 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
       _designation = deptDesigs.contains(e.designation) ? e.designation : deptDesigs.first;
       _employmentType = ['Full-Time', 'Part-Time', 'Contract'].contains(e.employmentType) ? e.employmentType : 'Full-Time';
       _idProofType = ['Aadhaar', 'PAN', 'Passport', 'Driving License', 'Voter ID'].contains(e.idProofType) ? e.idProofType : 'Aadhaar';
+      _gender = ['Male', 'Female', 'Other'].contains(e.gender) ? e.gender : 'Male';
       _workStatus = ['Free', 'Assigned', 'Working', 'OnLeave', 'OffDuty'].contains(e.workStatus) ? e.workStatus : 'Free';
       _buildingId = e.buildingId;
       _isActive = e.isActive;
@@ -136,6 +138,7 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
         if (_emergencyCtrl.text.trim().isNotEmpty) 'emergency_contact': _emergencyCtrl.text.trim(),
         'id_proof_type': _idProofType,
         if (_idNumCtrl.text.trim().isNotEmpty) 'id_proof_number': _idNumCtrl.text.trim(),
+        'gender': _gender,
         'work_status': _workStatus,
         'permissions': _permissions.toList(),
         'is_active': _isActive,
@@ -255,7 +258,9 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
               Row(children: [
                 Expanded(child: TextField(controller: _emergencyCtrl, decoration: const InputDecoration(labelText: 'Emergency Contact', isDense: true, border: OutlineInputBorder()))),
                 const SizedBox(width: 10),
-                Expanded(child: DropdownButtonFormField<String>(initialValue: _workStatus, decoration: const InputDecoration(labelText: 'Work Status', isDense: true, border: OutlineInputBorder()), items: const ['Free', 'Assigned', 'Working', 'OnLeave', 'OffDuty'].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(), onChanged: (v) { if (v != null) setState(() => _workStatus = v); })),
+                Expanded(child: DropdownButtonFormField<String>(isExpanded: true, initialValue: _gender, decoration: const InputDecoration(labelText: 'Gender', isDense: true, border: OutlineInputBorder()), items: const ['Male', 'Female', 'Other'].map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(), onChanged: (v) { if (v != null) setState(() => _gender = v); })),
+                const SizedBox(width: 10),
+                Expanded(child: DropdownButtonFormField<String>(isExpanded: true, initialValue: _workStatus, decoration: const InputDecoration(labelText: 'Work Status', isDense: true, border: OutlineInputBorder()), items: const ['Free', 'Assigned', 'Working', 'OnLeave', 'OffDuty'].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(), onChanged: (v) { if (v != null) setState(() => _workStatus = v); })),
               ]),
               if (widget.buildings.isNotEmpty) ...[
                 const SizedBox(height: 10),
