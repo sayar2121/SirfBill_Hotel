@@ -41,7 +41,6 @@ class _StaffDetailPanelBody extends ConsumerStatefulWidget {
 }
 
 class _StaffDetailPanelBodyState extends ConsumerState<_StaffDetailPanelBody> {
-  int _tab = 0; // 0: Profile, 1: Shifts, 2: Attendance & Leave, 3: Payroll & Adv, 4: Performance & Logs
   bool _busy = false;
   double _rating = 5.0;
   late final TextEditingController _perfNotesCtrl;
@@ -225,135 +224,115 @@ class _StaffDetailPanelBodyState extends ConsumerState<_StaffDetailPanelBody> {
               ),
             ),
             if (_busy) const LinearProgressIndicator(minHeight: 2),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: ['Profile & Role', 'Shifts', 'Attendance & Leave', 'Payroll', 'Performance']
-                    .asMap()
-                    .entries
-                    .map((e) => ChoiceChip(
-                          label: Text(e.value, style: TextStyle(fontSize: 11.5, color: _tab == e.key ? Colors.white : null)),
-                          selected: _tab == e.key,
-                          selectedColor: const Color(0xFF0F172A),
-                          visualDensity: VisualDensity.compact,
-                          onSelected: (_) => setState(() => _tab = e.key),
-                        ))
-                    .toList(),
-              ),
-            ),
-            const Divider(height: 16),
+            const Divider(height: 1),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (_tab == 0) ...[
-                      _kv('Employee Code', s.employeeCode.isNotEmpty ? s.employeeCode : '—'),
-                      _kv('Work Status', '${s.workStatus}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' (${s.currentAssignmentLabel})' : ''}'),
-                      _kv('Employment Type', s.employmentType),
-                      if ((s.joinedDate ?? '').isNotEmpty) _kv('Joining Date', s.joinedDate!.split('T').first),
-                      _kv('Phone', s.phone),
-                      if (s.email.isNotEmpty) _kv('Email', s.email),
-                      if (s.emergencyContact.isNotEmpty) _kv('Emergency Contact', s.emergencyContact),
-                      if (s.idProofNumber.isNotEmpty) _kv('ID Proof', '${s.idProofType} (${s.idProofNumber})'),
-                      _kv('Base Salary', '₹${s.baseSalary.toStringAsFixed(0)}'),
-                      const SizedBox(height: 10),
-                      const Text('Role Permissions', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: s.permissions.isEmpty
-                            ? const [Text('Default role permissions')]
-                            : s.permissions.map((p) => Chip(label: Text(p.replaceAll('_', ' '), style: const TextStyle(fontSize: 11)))).toList(),
-                      ),
-                    ] else if (_tab == 1) ...[
-                      Row(children: [
-                        const Expanded(child: Text('Scheduled Shifts', style: TextStyle(fontWeight: FontWeight.w800))),
-                        if (widget.canManage) ElevatedButton.icon(onPressed: _addShift, icon: const Icon(Icons.add_rounded, size: 15), label: const Text('Assign Shift')),
-                      ]),
-                      const SizedBox(height: 8),
-                      if (shifts.isEmpty) const Text('No shifts scheduled.') else ...shifts.map((sh) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${sh.shiftName} (${sh.startTime}–${sh.endTime})'), subtitle: Text(sh.shiftDate), trailing: Chip(label: Text(sh.status, style: const TextStyle(fontSize: 11))))),
-                    ] else if (_tab == 2) ...[
-                      const Text('Mark Today Attendance', style: TextStyle(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        children: ['Present', 'HalfDay', 'Late', 'Absent'].map((st) => OutlinedButton(
-                              onPressed: widget.canManage ? () => _run(() => StaffHrService.markAttendance({'property_id': widget.propertyId, 'staff_id': s.id, 'date': today, 'status': st}), msg: 'Marked $st') : null,
-                              child: Text(st, style: const TextStyle(fontSize: 11.5)),
-                            )).toList(),
-                      ),
-                      const SizedBox(height: 12),
-                      ...attList.take(5).map((a) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(a.date), trailing: Chip(label: Text(a.status, style: const TextStyle(fontSize: 11))))),
-                      const Divider(height: 20),
-                      Row(children: [
-                        const Expanded(child: Text('Leave Requests', style: TextStyle(fontWeight: FontWeight.w800))),
-                        if (widget.canManage) OutlinedButton.icon(onPressed: _applyLeave, icon: const Icon(Icons.add_rounded, size: 15), label: const Text('Apply Leave')),
-                      ]),
-                      if (leaves.isEmpty) const Text('No leave requests.') else ...leaves.map((l) => ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('${l.leaveType} (${l.startDate} → ${l.endDate})'),
-                            subtitle: Text(l.reason),
-                            trailing: l.status == 'Pending' && widget.canManage
-                                ? Wrap(spacing: 4, children: [
-                                    TextButton(onPressed: () => _run(() => StaffHrService.updateLeaveStatus(l.id, 'Approved')), child: const Text('Approve', style: TextStyle(fontSize: 11))),
-                                    TextButton(onPressed: () => _run(() => StaffHrService.updateLeaveStatus(l.id, 'Rejected')), child: const Text('Reject', style: TextStyle(fontSize: 11, color: Color(0xFFDC2626)))),
-                                  ])
-                                : Chip(label: Text(l.status, style: const TextStyle(fontSize: 11))),
+                    _sectionHeader('Profile & Role Permissions', Icons.badge_outlined),
+                    _kv('Employee Code', s.employeeCode.isNotEmpty ? s.employeeCode : '—'),
+                    _kv('Work Status', '${s.workStatus}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' (${s.currentAssignmentLabel})' : ''}'),
+                    _kv('Employment Type', s.employmentType),
+                    if ((s.joinedDate ?? '').isNotEmpty) _kv('Joining Date', s.joinedDate!.split('T').first),
+                    _kv('Phone', s.phone),
+                    if (s.email.isNotEmpty) _kv('Email', s.email),
+                    if (s.emergencyContact.isNotEmpty) _kv('Emergency Contact', s.emergencyContact),
+                    if (s.idProofNumber.isNotEmpty) _kv('ID Proof', '${s.idProofType} (${s.idProofNumber})'),
+                    _kv('Base Salary', '₹${s.baseSalary.toStringAsFixed(0)}'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: s.permissions.isEmpty
+                          ? const [Text('Default role permissions', style: TextStyle(fontSize: 12, color: Color(0xFF64748B)))]
+                          : s.permissions.map((p) => Chip(label: Text(p.replaceAll('_', ' '), style: const TextStyle(fontSize: 11)))).toList(),
+                    ),
+                    const Divider(height: 26),
+                    Row(children: [
+                      Expanded(child: _sectionHeader('Scheduled Shifts', Icons.schedule_rounded)),
+                      if (widget.canManage) ElevatedButton.icon(onPressed: _addShift, icon: const Icon(Icons.add_rounded, size: 15), label: const Text('Assign Shift')),
+                    ]),
+                    const SizedBox(height: 6),
+                    if (shifts.isEmpty) const Text('No shifts scheduled.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))) else ...shifts.map((sh) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${sh.shiftName} (${sh.startTime}–${sh.endTime})'), subtitle: Text(sh.shiftDate), trailing: Chip(label: Text(sh.status, style: const TextStyle(fontSize: 11))))),
+                    const Divider(height: 26),
+                    _sectionHeader('Attendance & Leave', Icons.how_to_reg_rounded),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: ['Present', 'HalfDay', 'Late', 'Absent'].map((st) => OutlinedButton(
+                            onPressed: widget.canManage ? () => _run(() => StaffHrService.markAttendance({'property_id': widget.propertyId, 'staff_id': s.id, 'date': today, 'status': st}), msg: 'Marked $st') : null,
+                            child: Text(st, style: const TextStyle(fontSize: 11.5)),
+                          )).toList(),
+                    ),
+                    const SizedBox(height: 8),
+                    ...attList.take(5).map((a) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(a.date), trailing: Chip(label: Text(a.status, style: const TextStyle(fontSize: 11))))),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      const Expanded(child: Text('Leave Requests', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+                      if (widget.canManage) OutlinedButton.icon(onPressed: _applyLeave, icon: const Icon(Icons.add_rounded, size: 15), label: const Text('Apply Leave')),
+                    ]),
+                    if (leaves.isEmpty) const Text('No leave requests.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))) else ...leaves.map((l) => ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('${l.leaveType} (${l.startDate} → ${l.endDate})'),
+                          subtitle: Text(l.reason),
+                          trailing: l.status == 'Pending' && widget.canManage
+                              ? Wrap(spacing: 4, children: [
+                                  TextButton(onPressed: () => _run(() => StaffHrService.updateLeaveStatus(l.id, 'Approved')), child: const Text('Approve', style: TextStyle(fontSize: 11))),
+                                  TextButton(onPressed: () => _run(() => StaffHrService.updateLeaveStatus(l.id, 'Rejected')), child: const Text('Reject', style: TextStyle(fontSize: 11, color: Color(0xFFDC2626)))),
+                                ])
+                              : Chip(label: Text(l.status, style: const TextStyle(fontSize: 11))),
+                        )),
+                    const Divider(height: 26),
+                    _sectionHeader('Payroll & Salary Advances', Icons.payments_outlined),
+                    const SizedBox(height: 6),
+                    if (payrolls.isEmpty) const Text('No payroll rows yet.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))) else ...payrolls.map((p) => ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('${p.month} • Net ₹${p.netPayable.toStringAsFixed(0)}'),
+                          subtitle: Text('Base: ₹${p.baseSalary.toStringAsFixed(0)} • Adv Ded: ₹${p.advanceDeducted.toStringAsFixed(0)}'),
+                          trailing: p.status != 'Paid' && widget.canManage
+                              ? ElevatedButton(onPressed: () => _run(() => StaffHrService.markPayrollPaid(p.id), msg: 'Marked Paid'), child: const Text('Pay', style: TextStyle(fontSize: 11)))
+                              : Chip(label: Text(p.status, style: const TextStyle(fontSize: 11))),
+                        )),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      const Expanded(child: Text('Salary Advances', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+                      if (widget.canManage) OutlinedButton.icon(onPressed: _requestAdvance, icon: const Icon(Icons.add_rounded, size: 15), label: const Text('Request Advance')),
+                    ]),
+                    if (advances.isEmpty) const Text('No salary advances.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))) else ...advances.map((a) => ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('₹${a.amount.toStringAsFixed(0)} • ${a.reason}'),
+                          trailing: a.status == 'Pending' && widget.canManage
+                              ? TextButton(onPressed: () => _run(() => StaffHrService.updateAdvanceStatus(a.id, 'Approved')), child: const Text('Approve', style: TextStyle(fontSize: 11)))
+                              : Chip(label: Text(a.status, style: const TextStyle(fontSize: 11))),
+                        )),
+                    const Divider(height: 26),
+                    _sectionHeader('Performance Rating & Activity Logs', Icons.star_outline_rounded),
+                    const SizedBox(height: 6),
+                    _kv('Tasks Completed', '${perf?.tasksCompleted ?? 0}'),
+                    _kv('Attendance Rate', '${(perf?.inspectionPassRate ?? 100).toStringAsFixed(0)}%'),
+                    Row(
+                      children: List.generate(5, (i) => IconButton(
+                            onPressed: widget.canManage ? () => setState(() => _rating = (i + 1).toDouble()) : null,
+                            icon: Icon(i < _rating ? Icons.star_rounded : Icons.star_border_rounded, color: const Color(0xFFF59E0B), size: 28),
                           )),
-                    ] else if (_tab == 3) ...[
-                      const Text('Payroll Records', style: TextStyle(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 6),
-                      if (payrolls.isEmpty) const Text('No payroll rows yet.') else ...payrolls.map((p) => ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('${p.month} • Net ₹${p.netPayable.toStringAsFixed(0)}'),
-                            subtitle: Text('Base: ₹${p.baseSalary.toStringAsFixed(0)} • Adv Ded: ₹${p.advanceDeducted.toStringAsFixed(0)}'),
-                            trailing: p.status != 'Paid' && widget.canManage
-                                ? ElevatedButton(onPressed: () => _run(() => StaffHrService.markPayrollPaid(p.id), msg: 'Marked Paid'), child: const Text('Pay', style: TextStyle(fontSize: 11)))
-                                : Chip(label: Text(p.status, style: const TextStyle(fontSize: 11))),
-                          )),
-                      const Divider(height: 20),
-                      Row(children: [
-                        const Expanded(child: Text('Salary Advances', style: TextStyle(fontWeight: FontWeight.w800))),
-                        if (widget.canManage) OutlinedButton.icon(onPressed: _requestAdvance, icon: const Icon(Icons.add_rounded, size: 15), label: const Text('Request Advance')),
-                      ]),
-                      if (advances.isEmpty) const Text('No salary advances.') else ...advances.map((a) => ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('₹${a.amount.toStringAsFixed(0)} • ${a.reason}'),
-                            trailing: a.status == 'Pending' && widget.canManage
-                                ? TextButton(onPressed: () => _run(() => StaffHrService.updateAdvanceStatus(a.id, 'Approved')), child: const Text('Approve', style: TextStyle(fontSize: 11)))
-                                : Chip(label: Text(a.status, style: const TextStyle(fontSize: 11))),
-                          )),
-                    ] else ...[
-                      _kv('Tasks Completed', '${perf?.tasksCompleted ?? 0}'),
-                      _kv('Attendance Rate', '${(perf?.inspectionPassRate ?? 100).toStringAsFixed(0)}%'),
-                      const Divider(height: 18),
-                      const Text('Performance Rating', style: TextStyle(fontWeight: FontWeight.w800)),
-                      Row(
-                        children: List.generate(5, (i) => IconButton(
-                              onPressed: widget.canManage ? () => setState(() => _rating = (i + 1).toDouble()) : null,
-                              icon: Icon(i < _rating ? Icons.star_rounded : Icons.star_border_rounded, color: const Color(0xFFF59E0B), size: 28),
-                            )),
+                    ),
+                    TextField(controller: _perfNotesCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Supervisor Review / Notes', border: OutlineInputBorder(), isDense: true)),
+                    const SizedBox(height: 8),
+                    if (widget.canManage)
+                      ElevatedButton.icon(
+                        onPressed: () => _run(() => StaffHrService.updateStaff(s.id, {'rating': _rating, 'performance_notes': _perfNotesCtrl.text.trim()}), msg: 'Performance rating saved'),
+                        icon: const Icon(Icons.save_outlined, size: 16),
+                        label: const Text('Save Rating'),
                       ),
-                      TextField(controller: _perfNotesCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Supervisor Review / Notes', border: OutlineInputBorder(), isDense: true)),
-                      const SizedBox(height: 8),
-                      if (widget.canManage)
-                        ElevatedButton.icon(
-                          onPressed: () => _run(() => StaffHrService.updateStaff(s.id, {'rating': _rating, 'performance_notes': _perfNotesCtrl.text.trim()}), msg: 'Performance rating saved'),
-                          icon: const Icon(Icons.save_outlined, size: 16),
-                          label: const Text('Save Rating'),
-                        ),
-                      const Divider(height: 20),
-                      const Text('Recent Activity Logs', style: TextStyle(fontWeight: FontWeight.w800)),
-                      if (logs.isEmpty) const Text('No activity logs yet.') else ...logs.take(5).map((l) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(l.action, style: const TextStyle(fontSize: 12)), subtitle: Text('${l.module} • ${l.timestamp}', style: const TextStyle(fontSize: 10.5)))),
-                    ],
+                    const SizedBox(height: 12),
+                    const Text('Recent Activity Logs', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    if (logs.isEmpty) const Text('No activity logs yet.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))) else ...logs.take(5).map((l) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(l.action, style: const TextStyle(fontSize: 12)), subtitle: Text('${l.module} • ${l.timestamp}', style: const TextStyle(fontSize: 10.5)))),
                   ],
                 ),
               ),
@@ -381,6 +360,17 @@ class _StaffDetailPanelBodyState extends ConsumerState<_StaffDetailPanelBody> {
       ),
     );
   }
+
+  Widget _sectionHeader(String title, IconData icon) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: const Color(0xFF1D4ED8)),
+            const SizedBox(width: 6),
+            Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          ],
+        ),
+      );
 
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
