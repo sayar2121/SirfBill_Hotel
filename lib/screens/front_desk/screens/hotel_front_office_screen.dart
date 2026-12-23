@@ -185,6 +185,8 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
       roomNumber: (r['room_number'] ?? '').toString(),
       status: (r['status'] ?? 'Available').toString(),
       bedConfig: (r['bed_config'] ?? 'Queen').toString(),
+      isReserved: r['is_reserved'] == true,
+      nextReservationDate: r['next_reservation_date']?.toString(),
     )).toList();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
@@ -286,7 +288,13 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
             Wrap(
               spacing: 12,
               runSpacing: 12,
-              children: rooms.take(12).map((r) => _matrixTile(r.roomNumber, r.status, statusColor(r.status), statusIcon(r.status))).toList(),
+              children: rooms.take(12).map((r) {
+                final stLabel = (r.status.toLowerCase() == 'dirty' && r.isReserved)
+                    ? 'Dirty • Reserved'
+                    : (r.isReserved && r.status.toLowerCase() == 'available' ? 'Reserved' : r.status);
+                final stForColor = r.isReserved && r.status.toLowerCase() == 'available' ? 'Reserved' : r.status;
+                return _matrixTile(r.roomNumber, stLabel, statusColor(stForColor), statusIcon(stForColor));
+              }).toList(),
             ),
         ],
       ),

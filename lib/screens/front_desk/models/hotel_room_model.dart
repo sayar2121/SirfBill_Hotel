@@ -34,6 +34,8 @@ class HotelRoomItem {
   final List<String> photos;
   final List<String> categoryPhotos;
   final bool isActive;
+  final bool isReserved;
+  final String? nextReservationDate;
 
   const HotelRoomItem({
     required this.id,
@@ -57,6 +59,8 @@ class HotelRoomItem {
     this.photos = const [],
     this.categoryPhotos = const [],
     this.isActive = true,
+    this.isReserved = false,
+    this.nextReservationDate,
   });
 
   static String fullPhotoUrl(String rawPath) {
@@ -80,6 +84,8 @@ class HotelRoomItem {
     List<String>? photos,
     List<String>? categoryPhotos,
     bool? isActive,
+    bool? isReserved,
+    String? nextReservationDate,
   }) {
     return HotelRoomItem(
       id: id,
@@ -103,6 +109,8 @@ class HotelRoomItem {
       photos: photos ?? this.photos,
       categoryPhotos: categoryPhotos ?? this.categoryPhotos,
       isActive: isActive ?? this.isActive,
+      isReserved: isReserved ?? this.isReserved,
+      nextReservationDate: nextReservationDate ?? this.nextReservationDate,
     );
   }
 }

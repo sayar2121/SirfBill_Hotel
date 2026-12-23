@@ -18,7 +18,14 @@ class ColorCodedRoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = roomStatusColor(room.status);
+    final resSt = occupancyInfo?.reservationStatus?.toLowerCase() ?? '';
+    final isUpcomingReserved = room.isReserved || resSt == 'confirmed' || resSt == 'tentative';
+    final lowerRoomSt = room.status.toLowerCase();
+    final showEffectiveReserved = isUpcomingReserved &&
+        (lowerRoomSt == 'available' || lowerRoomSt == 'clean' || lowerRoomSt == 'inspected');
+    final showDualReserved = isUpcomingReserved && !showEffectiveReserved && lowerRoomSt != 'occupied' && lowerRoomSt != 'reserved';
+    final displayStatus = showEffectiveReserved ? 'Reserved' : room.status;
+    final accent = roomStatusColor(displayStatus);
     final bgTint = isDark
         ? Color.alphaBlend(accent.withValues(alpha: 0.14), const Color(0xFF1E293B))
         : Color.alphaBlend(accent.withValues(alpha: 0.06), Colors.white);
@@ -80,16 +87,37 @@ class ColorCodedRoomCard extends StatelessWidget {
                   Positioned(
                     top: 8,
                     right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: accent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        room.status,
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white),
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (showDualReserved) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: roomStatusColor('Reserved'),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              room.nextReservationDate != null && room.nextReservationDate!.isNotEmpty
+                                  ? 'Reserved (${room.nextReservationDate})'
+                                  : 'Reserved',
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: accent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            displayStatus,
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

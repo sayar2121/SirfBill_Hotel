@@ -114,7 +114,14 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
     return _rooms.where((r) {
       if (_selectedBuildingId != 'ALL' && r.buildingId != _selectedBuildingId) return false;
       if (_selectedFloorId != 'ALL' && r.floorId != _selectedFloorId) return false;
-      if (_selectedStatus != 'All' && r.status.toLowerCase() != _selectedStatus.toLowerCase()) return false;
+      if (_selectedStatus != 'All') {
+        final target = _selectedStatus.toLowerCase();
+        final occ = _occupancyByRoomId[r.id];
+        final resSt = occ?.reservationStatus?.toLowerCase() ?? '';
+        final isUpcomingReserved = r.isReserved || resSt == 'confirmed' || resSt == 'tentative';
+        final matchesReserved = target == 'reserved' && (r.status.toLowerCase() == 'reserved' || isUpcomingReserved);
+        if (!matchesReserved && r.status.toLowerCase() != target) return false;
+      }
       if (q.isEmpty) return true;
       return r.roomNumber.toLowerCase().contains(q) ||
           r.categoryName.toLowerCase().contains(q) ||

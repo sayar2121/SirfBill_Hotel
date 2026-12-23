@@ -148,6 +148,8 @@ class HotelRoomsService {
                 photos: roomPhotos,
                 categoryPhotos: catPhotos,
                 isActive: r.isActive,
+                isReserved: rmMeta?['is_reserved'] == true,
+                nextReservationDate: rmMeta?['next_reservation_date']?.toString(),
               ),
             );
           }
