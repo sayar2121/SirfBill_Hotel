@@ -112,63 +112,10 @@ class _PropertyDetailsView extends StatelessWidget {
           textSecondary: textSecondary,
         ),
         const SizedBox(height: 16),
-        _DetailCard(
-          title: 'C-Form Configuration (JSON)',
-          icon: Icons.description_outlined,
-          fields: [
-            _DetailRow(
-              label: '',
-              value: property.cformConfig.isEmpty
-                  ? '{}'
-                  : const JsonEncoder.withIndent('  ')
-                      .convert(property.cformConfig),
-              fullWidth: true,
-              monospace: true,
-              valueStyle: const TextStyle(fontSize: 11),
-            ),
-          ],
-          cardBg: cardBg,
-          borderColor: borderColor,
-          textPrimary: textPrimary,
-          textSecondary: textSecondary,
-        ),
-        const SizedBox(height: 16),
-        _DetailCard(
-          title: 'Tax / GST Configuration (JSON)',
-          icon: Icons.receipt_long_outlined,
-          fields: [
-            _DetailRow(
-              label: '',
-              value: property.taxConfig.isEmpty
-                  ? '{}'
-                  : const JsonEncoder.withIndent('  ')
-                      .convert(property.taxConfig),
-              fullWidth: true,
-              monospace: true,
-              valueStyle: const TextStyle(fontSize: 11),
-            ),
-          ],
-          cardBg: cardBg,
-          borderColor: borderColor,
-          textPrimary: textPrimary,
-          textSecondary: textSecondary,
-        ),
-        const SizedBox(height: 16),
-        _DetailCard(
-          title: 'Cancellation Policy (JSON)',
-          icon: Icons.rule_outlined,
-          fields: [
-            _DetailRow(
-              label: '',
-              value: property.cancellationPolicy.isEmpty
-                  ? '{}'
-                  : const JsonEncoder.withIndent('  ')
-                      .convert(property.cancellationPolicy),
-              fullWidth: true,
-              monospace: true,
-              valueStyle: const TextStyle(fontSize: 11),
-            ),
-          ],
+        PropertyConfigViewSections(
+          cformConfig: property.cformConfig,
+          taxConfig: property.taxConfig,
+          cancellationPolicy: property.cancellationPolicy,
           cardBg: cardBg,
           borderColor: borderColor,
           textPrimary: textPrimary,
@@ -251,14 +198,12 @@ class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
   final bool monospace;
-  final bool fullWidth;
   final TextStyle? valueStyle;
 
   const _DetailRow({
     required this.label,
     required this.value,
     this.monospace = false,
-    this.fullWidth = false,
     this.valueStyle,
   });
 
@@ -266,21 +211,6 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textSecondary = isDark ? Colors.white70 : const Color(0xFF64748B);
-
-    if (fullWidth) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: SelectableText(
-          value,
-          style: valueStyle ??
-              TextStyle(
-                fontSize: 12,
-                color: textSecondary,
-                fontFamily: monospace ? 'monospace' : null,
-              ),
-        ),
-      );
-    }
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

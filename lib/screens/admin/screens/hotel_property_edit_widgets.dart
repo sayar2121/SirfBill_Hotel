@@ -196,43 +196,13 @@ class _EditPropertyForm extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        _SectionCard(
-          title: 'C-Form Configuration (JSON)',
-          icon: Icons.description_outlined,
-          children: [
-            _JsonTextField(
-              label: 'C-Form Config',
-              controller: cformConfigCtrl,
-              inputBg: inputBg,
-              borderColor: borderColor,
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _SectionCard(
-          title: 'Tax / GST Configuration (JSON)',
-          icon: Icons.receipt_long_outlined,
-          children: [
-            _JsonTextField(
-              label: 'Tax Config',
-              controller: taxConfigCtrl,
-              inputBg: inputBg,
-              borderColor: borderColor,
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _SectionCard(
-          title: 'Cancellation Policy (JSON)',
-          icon: Icons.rule_outlined,
-          children: [
-            _JsonTextField(
-              label: 'Cancellation Policy',
-              controller: cancellationPolicyCtrl,
-              inputBg: inputBg,
-              borderColor: borderColor,
-            ),
-          ],
+        PropertyConfigEditSections(
+          cformCtrl: cformConfigCtrl,
+          taxCtrl: taxConfigCtrl,
+          cancelCtrl: cancellationPolicyCtrl,
+          cardBg: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E293B) : Colors.white,
+          inputBg: inputBg,
+          borderColor: borderColor,
         ),
         const SizedBox(height: 16),
         _SectionCard(
@@ -419,59 +389,6 @@ class _TimeField extends StatelessWidget {
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _JsonTextField extends StatelessWidget {
-  final String label;
-  final TextEditingController controller;
-  final Color inputBg;
-  final Color borderColor;
-
-  const _JsonTextField({
-    required this.label,
-    required this.controller,
-    required this.inputBg,
-    required this.borderColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w600, color: textPrimary)),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          maxLines: 6,
-          minLines: 4,
-          decoration: InputDecoration(
-            hintText: '{}',
-            isDense: true,
-            filled: true,
-            fillColor: inputBg,
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: borderColor)),
-            enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: borderColor)),
-            focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide:
-                    const BorderSide(color: Color(0xFF1D4ED8), width: 2)),
-            contentPadding: const EdgeInsets.all(12),
-          ),
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
         ),
       ],
     );

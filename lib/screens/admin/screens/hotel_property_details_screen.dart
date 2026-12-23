@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_card.dart'
     hide AppCardHeader, AppCardSection; // Avoid conflicts if any
 import '../models/hotel_property_model.dart';
 import '../services/hotel_property_service.dart';
+import '../widgets/property_config_sections.dart';
 
 part 'hotel_property_details_common.dart';
 part 'hotel_property_details_view.dart';
