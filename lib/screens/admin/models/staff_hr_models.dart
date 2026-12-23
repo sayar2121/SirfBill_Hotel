@@ -178,8 +178,8 @@ class PayrollRecord {
         month: (j['month'] ?? '').toString(),
         baseSalary: double.tryParse((j['base_salary'] ?? '0').toString()) ?? 0,
         advanceDeducted: double.tryParse((j['advance_deducted'] ?? '0').toString()) ?? 0,
-        netPayable: double.tryParse((j['net_payable'] ?? '0').toString()) ?? 0,
-        status: (j['status'] ?? 'Pending').toString(),
+        netPayable: double.tryParse((j['net_salary'] ?? j['net_payable'] ?? '0').toString()) ?? 0,
+        status: (j['status'] ?? 'Draft').toString(),
       );
 }
 
@@ -229,10 +229,10 @@ class StaffPerformanceItem {
 
   factory StaffPerformanceItem.fromJson(Map<String, dynamic> j) => StaffPerformanceItem(
         staffId: (j['staff_id'] ?? '').toString(),
-        staffName: (j['staff_name'] ?? '').toString(),
+        staffName: (j['full_name'] ?? j['staff_name'] ?? '').toString(),
         department: (j['department'] ?? '').toString(),
         tasksCompleted: (j['tasks_completed'] as num?)?.toInt() ?? 0,
-        inspectionPassRate: double.tryParse((j['inspection_pass_rate'] ?? '100').toString()) ?? 100,
+        inspectionPassRate: double.tryParse((j['attendance_rate'] ?? j['inspection_pass_rate'] ?? '100').toString()) ?? 100,
         rating: double.tryParse((j['rating'] ?? '5.0').toString()) ?? 5.0,
       );
 }
@@ -254,8 +254,8 @@ class EmployeeActivityLog {
 
   factory EmployeeActivityLog.fromJson(Map<String, dynamic> j) => EmployeeActivityLog(
         id: (j['id'] ?? '').toString(),
-        staffName: (j['staff_name'] ?? '').toString(),
-        action: (j['action'] ?? '').toString(),
+        staffName: (j['performed_by'] ?? j['staff_name'] ?? 'System').toString(),
+        action: (j['details'] ?? j['action'] ?? '').toString(),
         module: (j['module'] ?? '').toString(),
         timestamp: (j['created_at'] ?? j['timestamp'] ?? '').toString(),
       );

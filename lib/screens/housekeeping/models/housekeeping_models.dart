@@ -67,8 +67,8 @@ class LostFoundRecord {
         id: (j['id'] ?? '').toString(),
         itemName: (j['item_name'] ?? '').toString(),
         roomNumber: (j['room_number'] ?? '').toString(),
-        foundBy: (j['found_by'] ?? '').toString(),
-        status: (j['status'] ?? 'Found').toString(),
+        foundBy: (j['found_by_name'] ?? j['found_by'] ?? '').toString(),
+        status: (j['status'] ?? 'Stored').toString(),
         foundDate: (j['found_date'] ?? j['created_at'] ?? '').toString().split('T').first,
       );
 }

@@ -270,7 +270,7 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
           'property_id': widget.propertyId,
           'item_name': itemCtrl.text.trim(),
           'room_number': rmCtrl.text.trim(),
-          'found_by': byCtrl.text.trim(),
+          'found_by_name': byCtrl.text.trim(),
         });
         _load();
       } catch (_) {}
@@ -319,6 +319,7 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
         await HousekeepingService.createDamageReport({
           'property_id': widget.propertyId,
           'room_number': rmCtrl.text.trim(),
+          'item_name': descCtrl.text.trim().split(' ').take(3).join(' '),
           'description': descCtrl.text.trim(),
           'severity': severity,
           'estimated_cost': double.tryParse(costCtrl.text.trim()) ?? 0,
@@ -355,10 +356,10 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
                       dense: true,
                       title: Text('${f.itemName} (Room ${f.roomNumber})', style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text('Found by ${f.foundBy} • ${f.foundDate}'),
-                      trailing: f.status == 'Found'
+                      trailing: f.status == 'Stored' || f.status == 'Found'
                           ? OutlinedButton(
-                              onPressed: () async { await HousekeepingService.updateLostFoundStatus(f.id, 'Returned'); _load(); },
-                              child: const Text('Mark Returned', style: TextStyle(fontSize: 11)),
+                              onPressed: () async { await HousekeepingService.updateLostFoundStatus(f.id, 'Claimed'); _load(); },
+                              child: const Text('Mark Claimed', style: TextStyle(fontSize: 11)),
                             )
                           : Chip(label: Text(f.status, style: const TextStyle(fontSize: 11))),
                     )),

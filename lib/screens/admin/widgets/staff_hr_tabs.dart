@@ -153,7 +153,7 @@ class StaffAttendanceLeaveTab extends StatelessWidget {
                     subtitle: Text(att != null ? 'Today: ${att.status}' : 'Not marked today'),
                     trailing: Wrap(
                       spacing: 6,
-                      children: ['Present', 'Half-Day', 'Absent'].map((st) {
+                      children: ['Present', 'HalfDay', 'Late', 'Absent'].map((st) {
                         return OutlinedButton(
                           onPressed: () async {
                             try {
@@ -315,7 +315,7 @@ class StaffPerformanceLogsTab extends StatelessWidget {
                 ...state.performance.map((p) => ListTile(
                       dense: true,
                       title: Text('${p.staffName} (${p.department})', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('Tasks Completed: ${p.tasksCompleted} • Inspection Pass: ${p.inspectionPassRate.toStringAsFixed(0)}%'),
+                      subtitle: Text('Tasks Completed: ${p.tasksCompleted} • Attendance Rate: ${p.inspectionPassRate.toStringAsFixed(0)}%'),
                       trailing: Chip(label: Text('★ ${p.rating.toStringAsFixed(1)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700))),
                     )),
             ],

@@ -93,11 +93,17 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
       await HotelFloorRoomService.updateRoomStatus(roomId: r.id, status: nextStatus);
       if (staff != null && staff.isNotEmpty) _assignedStaff[r.id] = staff;
       if (cleaningType != null && cleaningType.isNotEmpty) _cleaningType[r.id] = cleaningType;
+      final rawType = _cleaningType[r.id] ?? 'Checkout Cleaning';
+      final apiType = switch (rawType) {
+        'Stayover Cleaning' => 'Stayover',
+        'Deep Cleaning' => 'DeepClean',
+        _ => 'Checkout',
+      };
       await HousekeepingService.assignTask({
         'property_id': _propertyId,
         'room_id': r.id,
         'room_number': r.roomNumber,
-        'cleaning_type': _cleaningType[r.id] ?? 'Checkout Cleaning',
+        'cleaning_type': apiType,
         'assigned_staff': _assignedStaff[r.id] ?? 'Unassigned',
         'status': nextStatus,
       });
