@@ -24,11 +24,31 @@ class StaffRegistrationDialog extends StatefulWidget {
 
 class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
   static const _departments = ['Housekeeping', 'Front Desk', 'Accounts', 'Inventory', 'Banquet', 'Maintenance'];
-  static const _designations = ['Room Attendant', 'Housekeeping Supervisor', 'Front Desk Officer', 'Building Manager', 'Accountant', 'Technician', 'Storekeeper'];
-  static const _allPermissions = [
-    'housekeeping_tasks', 'supervisor_inspection', 'linen_minibar',
-    'damage_reporting', 'reservations', 'check_in_out', 'billing_folios', 'staff_hr',
-  ];
+
+  static const Map<String, List<String>> _designationsByDept = {
+    'Housekeeping': ['Room Attendant', 'Housekeeping Supervisor', 'Linen Keeper', 'Public Area Cleaner', 'Laundry Staff'],
+    'Front Desk': ['Front Desk Officer', 'Receptionist', 'Night Auditor', 'Concierge', 'Bellboy', 'Front Office Manager'],
+    'Accounts': ['Accountant', 'Billing Executive', 'Finance Manager', 'Audit Clerk'],
+    'Inventory': ['Storekeeper', 'Purchase Officer', 'Inventory Manager'],
+    'Banquet': ['Banquet Coordinator', 'Event Manager', 'Banquet Supervisor', 'Steward'],
+    'Maintenance': ['Electrician', 'Plumber', 'HVAC / AC Technician', 'Carpenter', 'Maintenance Supervisor'],
+  };
+
+  static const Map<String, List<String>> _permissionsByDept = {
+    'Housekeeping': ['housekeeping_tasks', 'supervisor_inspection', 'linen_minibar', 'lost_and_found', 'damage_reporting'],
+    'Front Desk': ['reservations', 'check_in_out', 'room_assignment', 'guest_crm', 'billing_folios', 'banquet_bookings'],
+    'Accounts': ['billing_folios', 'payroll_manage', 'expenses_ledger', 'gst_reports', 'salary_advances'],
+    'Inventory': ['inventory_stock', 'purchase_orders', 'linen_inventory', 'vendor_manage'],
+    'Banquet': ['banquet_bookings', 'banquet_halls_view', 'packages_rentals', 'event_settlement'],
+    'Maintenance': ['maintenance_tickets', 'room_blocking', 'damage_reporting', 'equipment_service'],
+  };
+
+  Set<String> _defaultPermsFor(String dept, String desig) {
+    final all = _permissionsByDept[dept] ?? const [];
+    final lowerD = desig.toLowerCase();
+    if (lowerD.contains('supervisor') || lowerD.contains('manager')) return all.toSet();
+    return all.take(3).toSet();
+  }
 
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
@@ -63,7 +83,8 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
       _idNumCtrl.text = e.idProofNumber;
       if ((e.joinedDate ?? '').isNotEmpty) _joiningCtrl.text = e.joinedDate!.split('T').first;
       _department = _departments.contains(e.department) ? e.department : 'Housekeeping';
-      _designation = e.designation;
+      final deptDesigs = _designationsByDept[_department] ?? const ['Staff'];
+      _designation = deptDesigs.contains(e.designation) ? e.designation : deptDesigs.first;
       _employmentType = ['Full-Time', 'Part-Time', 'Contract'].contains(e.employmentType) ? e.employmentType : 'Full-Time';
       _idProofType = ['Aadhaar', 'PAN', 'Passport', 'Driving License', 'Voter ID'].contains(e.idProofType) ? e.idProofType : 'Aadhaar';
       _workStatus = ['Free', 'Assigned', 'Working', 'OnLeave', 'OffDuty'].contains(e.workStatus) ? e.workStatus : 'Free';
@@ -71,7 +92,7 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
       _isActive = e.isActive;
       _permissions = e.permissions.toSet();
     } else {
-      _permissions = {'housekeeping_tasks', 'linen_minibar'};
+      _permissions = _defaultPermsFor(_department, _designation);
       if (widget.buildings.isNotEmpty) _buildingId = (widget.buildings.first['id'] ?? '').toString();
     }
   }
@@ -177,9 +198,46 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
               ]),
               const SizedBox(height: 10),
               Row(children: [
-                Expanded(child: DropdownButtonFormField<String>(initialValue: _department, decoration: const InputDecoration(labelText: 'Department', isDense: true, border: OutlineInputBorder()), items: _departments.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(), onChanged: (v) { if (v != null) setState(() => _department = v); })),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: _department,
+                    decoration: const InputDecoration(labelText: 'Department', isDense: true, border: OutlineInputBorder()),
+                    items: _departments.map((d) => DropdownMenuItem(value: d, child: Text(d, overflow: TextOverflow.ellipsis))).toList(),
+                    onChanged: (v) {
+                      if (v != null) {
+                        setState(() {
+                          _department = v;
+                          final list = _designationsByDept[v] ?? const ['Staff'];
+                          _designation = list.first;
+                          _permissions = _defaultPermsFor(v, _designation);
+                        });
+                      }
+                    },
+                  ),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: DropdownButtonFormField<String>(initialValue: _designations.contains(_designation) ? _designation : _designations.first, decoration: const InputDecoration(labelText: 'Designation', isDense: true, border: OutlineInputBorder()), items: _designations.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(), onChanged: (v) { if (v != null) setState(() => _designation = v); })),
+                Expanded(
+                  child: Builder(builder: (_) {
+                    final deptDesigs = _designationsByDept[_department] ?? const ['Staff'];
+                    final val = deptDesigs.contains(_designation) ? _designation : deptDesigs.first;
+                    return DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      key: ValueKey('desig_$_department'),
+                      initialValue: val,
+                      decoration: const InputDecoration(labelText: 'Designation', isDense: true, border: OutlineInputBorder()),
+                      items: deptDesigs.map((d) => DropdownMenuItem(value: d, child: Text(d, overflow: TextOverflow.ellipsis))).toList(),
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() {
+                            _designation = v;
+                            _permissions = _defaultPermsFor(_department, v);
+                          });
+                        }
+                      },
+                    );
+                  }),
+                ),
               ]),
               const SizedBox(height: 10),
               Row(children: [
@@ -212,12 +270,12 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
                 ),
               ],
               const SizedBox(height: 12),
-              const Text('User Permissions', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+              Text('User Permissions ($_department)', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: _allPermissions.map((p) => FilterChip(
+                children: (_permissionsByDept[_department] ?? const <String>[]).map((p) => FilterChip(
                       label: Text(p.replaceAll('_', ' '), style: const TextStyle(fontSize: 11)),
                       selected: _permissions.contains(p),
                       onSelected: (v) => setState(() => v ? _permissions.add(p) : _permissions.remove(p)),
