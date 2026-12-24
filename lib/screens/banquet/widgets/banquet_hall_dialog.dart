@@ -230,7 +230,7 @@ class _BanquetHallDialogState extends State<BanquetHallDialog> {
     }
   }
 
-  InputDecoration _dec(String label, String hint, String info, {bool dense = false}) {
+  InputDecoration _dec(String label, String? hint, String info, {bool dense = false}) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
@@ -279,6 +279,7 @@ class _BanquetHallDialogState extends State<BanquetHallDialog> {
       content: SizedBox(
         width: dialogWidth,
         child: SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 8),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final cols2 = constraints.maxWidth >= 560 ? 2 : 1;
@@ -338,7 +339,7 @@ class _BanquetHallDialogState extends State<BanquetHallDialog> {
                         ),
                       ),
                       SizedBox(width: w3, child: TextField(controller: _capacityCtrl, keyboardType: TextInputType.number, decoration: _dec('Max Guest Capacity', 'e.g. 350', 'Maximum total guests allowed in this venue'))),
-                      SizedBox(width: w3, child: TextField(controller: _baseRentCtrl, keyboardType: TextInputType.number, decoration: _dec('Base Rent (₹ / day)', 'e.g. 50000', 'Default daily hall rent when no event-specific rate is set'))),
+                      SizedBox(width: w3, child: TextField(controller: _baseRentCtrl, keyboardType: TextInputType.number, decoration: _dec('Base Rent (₹ / day)', null, 'Default daily hall rent when no event-specific rate is set'))),
                       SizedBox(width: w3, child: TextField(controller: _areaCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: _dec('Area (sq.ft)', 'e.g. 4500', 'Total usable floor area in square feet'))),
                       SizedBox(width: w3, child: TextField(controller: _dimCtrl, decoration: _dec('Dimensions (ft)', 'e.g. 90 x 50 ft', 'Length x Width measurements of the hall'))),
                       SizedBox(width: w3, child: TextField(controller: _theaterCtrl, keyboardType: TextInputType.number, decoration: _dec('Theater Capacity', 'e.g. 400', 'Maximum seating capacity in theater style'))),
@@ -426,11 +427,11 @@ class _BanquetHallDialogState extends State<BanquetHallDialog> {
                       child: Row(
                         children: [
                           SizedBox(width: 96, child: Text(et, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
-                          Expanded(child: TextField(controller: c.rent, keyboardType: TextInputType.number, decoration: _dec('Hall Rent (₹)', 'e.g. 80000', 'Daily hall rent for $et events', dense: true))),
+                          Expanded(child: TextField(controller: c.rent, keyboardType: TextInputType.number, decoration: _dec('Hall Rent (₹)', null, 'Daily hall rent for $et events', dense: true))),
                           const SizedBox(width: 8),
-                          Expanded(child: TextField(controller: c.plate, keyboardType: TextInputType.number, decoration: _dec('Per Plate (₹)', 'e.g. 1200', 'Per-guest catering plate rate for $et', dense: true))),
+                          Expanded(child: TextField(controller: c.plate, keyboardType: TextInputType.number, decoration: _dec('Per Plate (₹)', null, 'Per-guest catering plate rate for $et', dense: true))),
                           const SizedBox(width: 8),
-                          Expanded(child: TextField(controller: c.decor, keyboardType: TextInputType.number, decoration: _dec('Decor Base (₹)', 'e.g. 25000', 'Base decoration package rate for $et', dense: true))),
+                          Expanded(child: TextField(controller: c.decor, keyboardType: TextInputType.number, decoration: _dec('Decor Base (₹)', null, 'Base decoration package rate for $et', dense: true))),
                         ],
                       ),
                     );
