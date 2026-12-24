@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
+import '../../../widgets/search_and_filter_bar.dart';
 import '../../banquet/models/banquet_models.dart';
 import '../../banquet/services/banquet_service.dart';
 import '../../banquet/widgets/banquet_hall_card.dart';
@@ -52,103 +53,103 @@ class _AdminBanquetHallsScreenState extends ConsumerState<AdminBanquetHallsScree
     final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
     final subBg = isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC);
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+    final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final q = _search.trim().toLowerCase();
     final filteredHalls = bState.halls.where((h) => q.isEmpty || h.name.toLowerCase().contains(q) || h.hallType.toLowerCase().contains(q) || h.buildingName.toLowerCase().contains(q)).toList();
     final filteredPackages = bState.packages.where((p) => q.isEmpty || p.name.toLowerCase().contains(q) || p.category.toLowerCase().contains(q)).toList();
+    final tabLabels = ['Halls & Conference Rooms (${bState.halls.length})', 'Packages & Rentals (${bState.packages.length})'];
 
     return Material(
       type: MaterialType.transparency,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isMobile ? 14 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                      child: const Icon(Icons.villa_rounded, size: 22, color: Color(0xFF7C3AED)),
-                    ),
-                    const SizedBox(width: 12),
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Banquet Halls & Packages Setup', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text('Admin configuration for halls, photos, pricing & packages/rentals', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                      ],
-                    ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (_tab == 0 && ctx.buildings.isNotEmpty)
-                      DropdownButton<String?>(
-                        value: ctx.buildings.any((b) => b['id']?.toString() == bState.selectedBuildingId) ? bState.selectedBuildingId : null,
-                        hint: const Text('All Buildings'),
-                        items: [
-                          const DropdownMenuItem<String?>(value: null, child: Text('All Buildings')),
-                          ...ctx.buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString()))),
-                        ],
-                        onChanged: notifier.setBuilding,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(color: const Color(0xFF1E3A8A).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                        child: const Icon(Icons.villa_rounded, size: 22, color: Color(0xFF1E3A8A)),
                       ),
-                    OutlinedButton.icon(onPressed: notifier.loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
-                    ElevatedButton.icon(
-                      onPressed: ctx.propertyId.isEmpty
-                          ? null
-                          : () => showDialog<void>(
-                                context: context,
-                                builder: (_) => _tab == 0
-                                    ? BanquetHallDialog(propertyId: ctx.propertyId, buildings: ctx.buildings, onSaved: notifier.loadAll)
-                                    : BanquetPackageDialog(propertyId: ctx.propertyId, onSaved: notifier.loadAll),
-                              ),
-                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
-                      icon: const Icon(Icons.add_rounded, size: 17),
-                      label: Text(_tab == 0 ? 'Add Banquet Hall' : 'Add Package / Rental'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  label: Text('Halls & Conference Rooms (${bState.halls.length})', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _tab == 0 ? Colors.white : null)),
-                  selected: _tab == 0,
-                  selectedColor: const Color(0xFF0F172A),
-                  onSelected: (_) => setState(() => _tab = 0),
-                ),
-                ChoiceChip(
-                  label: Text('Packages & Rentals (${bState.packages.length})', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _tab == 1 ? Colors.white : null)),
-                  selected: _tab == 1,
-                  selectedColor: const Color(0xFF0F172A),
-                  onSelected: (_) => setState(() => _tab = 1),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              onChanged: (v) => setState(() => _search = v),
-              decoration: InputDecoration(
-                hintText: _tab == 0 ? 'Search hall name, type, or building...' : 'Search package name or category...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                filled: true,
-                fillColor: cardBg,
-                isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Banquet Halls & Packages', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: textPrimary)),
+                          Text('Manage halls, photos, pricing & packages/rentals', style: TextStyle(fontSize: 12.5, color: textSecondary)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (_tab == 0 && ctx.buildings.isNotEmpty)
+                        SizedBox(
+                          width: 180,
+                          child: DropdownButtonFormField<String?>(
+                            isExpanded: true,
+                            initialValue: ctx.buildings.any((b) => b['id']?.toString() == bState.selectedBuildingId) ? bState.selectedBuildingId : null,
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: cardBg,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+                            ),
+                            items: [
+                              const DropdownMenuItem<String?>(value: null, child: Text('All Buildings', overflow: TextOverflow.ellipsis)),
+                              ...ctx.buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))),
+                            ],
+                            onChanged: notifier.setBuilding,
+                          ),
+                        ),
+                      OutlinedButton.icon(onPressed: notifier.loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
+                      ElevatedButton.icon(
+                        onPressed: ctx.propertyId.isEmpty
+                            ? null
+                            : () => showDialog<void>(
+                                  context: context,
+                                  builder: (_) => _tab == 0
+                                      ? BanquetHallDialog(propertyId: ctx.propertyId, buildings: ctx.buildings, onSaved: notifier.loadAll)
+                                      : BanquetPackageDialog(propertyId: ctx.propertyId, onSaved: notifier.loadAll),
+                                ),
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: Text(_tab == 0 ? 'Add Banquet Hall' : 'Add Package / Rental'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(height: 16),
+            SearchAndFilterBar(
+              searchHint: _tab == 0 ? 'Search halls by name, type, building...' : 'Search packages by name, category...',
+              onSearchChanged: (v) => setState(() => _search = v),
+              filters: tabLabels,
+              selectedFilter: tabLabels[_tab],
+              onFilterChanged: (f) => setState(() => _tab = f == tabLabels[0] ? 0 : 1),
+              cardBg: cardBg,
+              borderColor: borderColor,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
             ),
             const SizedBox(height: 16),
             if (bState.loading && bState.halls.isEmpty && bState.packages.isEmpty)

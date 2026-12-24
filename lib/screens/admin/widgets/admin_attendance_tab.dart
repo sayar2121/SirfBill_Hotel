@@ -27,39 +27,36 @@ class AdminAttendanceTab extends StatelessWidget {
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         final isMobile = w < 640;
-        final pad = isMobile ? 14.0 : 26.0;
-        final contentW = (w - pad * 2).clamp(260.0, 1440.0);
+        final pad = isMobile ? 14.0 : 24.0;
+        final contentW = (w - pad * 2).clamp(260.0, double.infinity);
 
-        return Align(
-          alignment: Alignment.topCenter,
+        return ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
           child: SingleChildScrollView(
             padding: EdgeInsets.all(pad),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AttendxHeroBanner(isMobile: isMobile, width: contentW),
-                  const SizedBox(height: 26),
-                  AttendxFeaturesSection(
-                    availableWidth: contentW,
-                    cardBg: cardBg,
-                    borderColor: borderColor,
-                    textColor: textColor,
-                    subtitleColor: subtitleColor,
-                    isDark: isDark,
-                  ),
-                  const SizedBox(height: 24),
-                  AttendxDownloadContactSection(
-                    cardBg: cardBg,
-                    borderColor: borderColor,
-                    textColor: textColor,
-                    subtitleColor: subtitleColor,
-                    isDark: isDark,
-                  ),
-                  const SizedBox(height: 24),
-                ],
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AttendxHeroBanner(isMobile: isMobile, width: contentW),
+                const SizedBox(height: 24),
+                AttendxFeaturesSection(
+                  availableWidth: contentW,
+                  cardBg: cardBg,
+                  borderColor: borderColor,
+                  textColor: textColor,
+                  subtitleColor: subtitleColor,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 24),
+                AttendxDownloadContactSection(
+                  cardBg: cardBg,
+                  borderColor: borderColor,
+                  textColor: textColor,
+                  subtitleColor: subtitleColor,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
           ),
         );

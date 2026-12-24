@@ -80,9 +80,9 @@ class SearchAndFilterBar extends StatelessWidget {
         }
         return Row(
           children: [
-            SizedBox(width: searchWidth, child: searchField),
+            Expanded(child: searchField),
             const SizedBox(width: 14),
-            Expanded(child: Align(alignment: Alignment.centerRight, child: chips)),
+            chips,
           ],
         );
       },

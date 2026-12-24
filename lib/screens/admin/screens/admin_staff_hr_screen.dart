@@ -82,52 +82,77 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
       return true;
     }).toList();
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+    final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 14 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Staff & HR Management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  Text('Employee profiles, live assignments, shifts, attendance, payroll & logs', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: sState.loading ? null : () => ref.read(staffHrProvider.notifier).loadAll(),
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('Refresh'),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () => _openRegisterDialog(),
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
-                    label: const Text('Register Staff'),
-                  ),
-                ],
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(color: const Color(0xFF1E3A8A).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                      child: const Icon(Icons.badge_rounded, size: 22, color: Color(0xFF1E3A8A)),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Staff & HR Management', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: textPrimary)),
+                        Text('Employee profiles, live assignments, shifts, attendance, payroll & logs', style: TextStyle(fontSize: 12.5, color: textSecondary)),
+                      ],
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: sState.loading ? null : () => ref.read(staffHrProvider.notifier).loadAll(),
+                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                      label: const Text('Refresh'),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _openRegisterDialog(),
+                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
+                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
+                      label: const Text('Register Staff'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              _kpi('Total Staff', '${sState.staff.length}', Icons.badge_rounded, const Color(0xFF1D4ED8), cardBg, borderColor),
-              _kpi('Housekeeping', '$hkCount', Icons.cleaning_services_rounded, const Color(0xFF0F766E), cardBg, borderColor),
-              _kpi('Free / Available', '$freeCount', Icons.check_circle_outline_rounded, const Color(0xFF16A34A), cardBg, borderColor),
-              _kpi('Pending Leaves', '$pendingLeaves', Icons.event_busy_rounded, const Color(0xFFD97706), cardBg, borderColor),
-            ],
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, c) {
+              final cols = c.maxWidth >= 900 ? 4 : 2;
+              final w = (c.maxWidth - 12 * (cols - 1)) / cols;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  _kpi('Total Staff', '${sState.staff.length}', Icons.badge_rounded, const Color(0xFF1D4ED8), cardBg, borderColor, w),
+                  _kpi('Housekeeping', '$hkCount', Icons.cleaning_services_rounded, const Color(0xFF0F766E), cardBg, borderColor, w),
+                  _kpi('Free / Available', '$freeCount', Icons.check_circle_outline_rounded, const Color(0xFF16A34A), cardBg, borderColor, w),
+                  _kpi('Pending Leaves', '$pendingLeaves', Icons.event_busy_rounded, const Color(0xFFD97706), cardBg, borderColor, w),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -136,12 +161,18 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
             children: ['Employees', 'Shifts', 'Attendance & Leave', 'Payroll & Advances', 'Performance & Logs']
                 .asMap()
                 .entries
-                .map((e) => ChoiceChip(
-                      label: Text(e.value, style: TextStyle(fontSize: 12, color: _tab == e.key ? Colors.white : null)),
-                      selected: _tab == e.key,
-                      selectedColor: const Color(0xFF0F172A),
-                      onSelected: (_) => setState(() => _tab = e.key),
-                    ))
+                .map((e) {
+                  final sel = _tab == e.key;
+                  return ChoiceChip(
+                    label: Text(e.value),
+                    selected: sel,
+                    selectedColor: const Color(0xFF1E3A8A).withValues(alpha: 0.16),
+                    labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: sel ? const Color(0xFF1E3A8A) : textSecondary),
+                    backgroundColor: cardBg,
+                    side: BorderSide(color: sel ? const Color(0xFF1E3A8A) : borderColor),
+                    onSelected: (_) => setState(() => _tab = e.key),
+                  );
+                })
                 .toList(),
           ),
           const SizedBox(height: 16),
@@ -276,21 +307,23 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
     );
   }
 
-  Widget _kpi(String label, String value, IconData icon, Color color, Color cardBg, Color borderColor) {
+  Widget _kpi(String label, String value, IconData icon, Color color, Color cardBg, Color borderColor, double width) {
     return Container(
-      width: 210,
+      width: width,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
       child: Row(
         children: [
           CircleAvatar(radius: 18, backgroundColor: color.withValues(alpha: 0.14), child: Icon(icon, color: color, size: 18)),
           const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              ],
+            ),
           ),
         ],
       ),
