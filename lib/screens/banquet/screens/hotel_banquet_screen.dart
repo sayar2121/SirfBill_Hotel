@@ -10,8 +10,8 @@ import '../widgets/banquet_hall_card.dart';
 import '../widgets/banquet_hall_detail_panel.dart';
 import '../widgets/banquet_kpi_strip.dart';
 import '../widgets/banquet_package_detail_panel.dart';
-import '../widgets/banquet_quotation_dialog.dart';
 import '../widgets/banquet_settlement_dialog.dart';
+import 'banquet_booking_page.dart';
 
 class HotelBanquetScreen extends ConsumerStatefulWidget {
   const HotelBanquetScreen({super.key});
@@ -22,6 +22,7 @@ class HotelBanquetScreen extends ConsumerStatefulWidget {
 
 class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
   int _tab = 0;
+  bool _creatingBooking = false;
   String? _selectedCalendarDate;
   Timer? _debounce;
 
@@ -70,6 +71,19 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
     final subBg = isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC);
+
+    if (_creatingBooking) {
+      return BanquetBookingPage(
+        propertyId: ctx.propertyId,
+        buildingId: bState.selectedBuildingId,
+        packages: bState.packages,
+        onBack: () => setState(() => _creatingBooking = false),
+        onCreated: () {
+          setState(() => _creatingBooking = false);
+          notifier.loadAll();
+        },
+      );
+    }
 
     return Material(
       type: MaterialType.transparency,
@@ -142,9 +156,7 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
               ),
             OutlinedButton.icon(onPressed: notifier.loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
             ElevatedButton.icon(
-              onPressed: propertyId.isEmpty
-                  ? null
-                  : () => BanquetQuotationDialog.show(context, propertyId: propertyId, buildingId: bState.selectedBuildingId, packages: bState.packages, onCreated: notifier.loadAll),
+              onPressed: propertyId.isEmpty ? null : () => setState(() => _creatingBooking = true),
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
               icon: const Icon(Icons.add_rounded, size: 17),
               label: const Text('New Event Quotation', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
@@ -411,13 +423,7 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
                       propertyId: propertyId,
                       canEdit: false,
                       onMutated: onMutated,
-                      onUseInQuotation: () => BanquetQuotationDialog.show(
-                        context,
-                        propertyId: propertyId,
-                        buildingId: bState.selectedBuildingId,
-                        packages: packages,
-                        onCreated: onMutated,
-                      ),
+                      onUseInQuotation: () => setState(() => _creatingBooking = true),
                     ),
                     borderRadius: BorderRadius.circular(12),
                     child: Container(

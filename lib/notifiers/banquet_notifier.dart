@@ -15,6 +15,9 @@ class BanquetState {
   final String eventFilter;
   final String statusFilter;
   final String search;
+  final Map<String, String> hallCleaningStages;
+  final Map<String, String> hallAssignedStaff;
+  final Map<String, String> hallCleaningTypes;
 
   const BanquetState({
     this.loading = false,
@@ -28,7 +31,16 @@ class BanquetState {
     this.eventFilter = 'All',
     this.statusFilter = 'All',
     this.search = '',
+    this.hallCleaningStages = const {},
+    this.hallAssignedStaff = const {},
+    this.hallCleaningTypes = const {},
   });
+
+  String effectiveHallStatus(BanquetHall h) {
+    final stage = hallCleaningStages[h.id];
+    if (stage != null && stage.isNotEmpty) return stage;
+    return h.status;
+  }
 
   BanquetState copyWith({
     bool? loading,
@@ -44,6 +56,9 @@ class BanquetState {
     String? eventFilter,
     String? statusFilter,
     String? search,
+    Map<String, String>? hallCleaningStages,
+    Map<String, String>? hallAssignedStaff,
+    Map<String, String>? hallCleaningTypes,
   }) {
     return BanquetState(
       loading: loading ?? this.loading,
@@ -57,6 +72,9 @@ class BanquetState {
       eventFilter: eventFilter ?? this.eventFilter,
       statusFilter: statusFilter ?? this.statusFilter,
       search: search ?? this.search,
+      hallCleaningStages: hallCleaningStages ?? this.hallCleaningStages,
+      hallAssignedStaff: hallAssignedStaff ?? this.hallAssignedStaff,
+      hallCleaningTypes: hallCleaningTypes ?? this.hallCleaningTypes,
     );
   }
 }
@@ -130,5 +148,37 @@ class BanquetNotifier extends Notifier<BanquetState> {
   void setSearch(String q) {
     state = state.copyWith(search: q);
     loadAll();
+  }
+
+  Future<void> setHallCleaningStage(
+    String hallId,
+    String nextStage, {
+    String? staff,
+    String? cleaningType,
+  }) async {
+    final nextStages = Map<String, String>.from(state.hallCleaningStages);
+    final nextStaff = Map<String, String>.from(state.hallAssignedStaff);
+    final nextTypes = Map<String, String>.from(state.hallCleaningTypes);
+
+    if (staff != null && staff.isNotEmpty) nextStaff[hallId] = staff;
+    if (cleaningType != null && cleaningType.isNotEmpty) nextTypes[hallId] = cleaningType;
+
+    if (nextStage == 'Available') {
+      nextStages.remove(hallId);
+      nextStaff.remove(hallId);
+    } else {
+      nextStages[hallId] = nextStage;
+    }
+
+    state = state.copyWith(
+      hallCleaningStages: nextStages,
+      hallAssignedStaff: nextStaff,
+      hallCleaningTypes: nextTypes,
+    );
+
+    if (nextStage == 'Available') {
+      await BanquetService.updateHallStatus(hallId, 'Available');
+      await loadAll();
+    }
   }
 }

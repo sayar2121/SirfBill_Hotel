@@ -4,7 +4,6 @@ import '../../../notifiers/banquet_notifier.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../../banquet/models/banquet_models.dart';
-import '../../banquet/services/banquet_service.dart';
 import '../widgets/housekeeping_assign_dialog.dart';
 import '../widgets/housekeeping_kpi_strip.dart';
 
@@ -18,9 +17,6 @@ class HotelHousekeepingBanquetScreen extends ConsumerStatefulWidget {
 
 class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepingBanquetScreen> {
   String _filter = 'All';
-  final Map<String, String> _cleaningStage = {};
-  final Map<String, String> _assignedStaff = {};
-  final Map<String, String> _cleaningType = {};
 
   static const _workflow = ['Event End', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available'];
   static const _filters = ['All', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available', 'Booked', 'Quoted', 'Maintenance'];
@@ -36,53 +32,36 @@ class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepi
     });
   }
 
-  String _effectiveStatus(BanquetHall h) {
-    final local = _cleaningStage[h.id];
-    if (local != null && local.isNotEmpty) return local;
-    return h.status;
-  }
-
   Future<void> _setHallStage(BanquetHall h, String nextStage, {String? staff, String? cleaningType}) async {
-    setState(() {
-      if (staff != null && staff.isNotEmpty) _assignedStaff[h.id] = staff;
-      if (cleaningType != null && cleaningType.isNotEmpty) _cleaningType[h.id] = cleaningType;
-      if (nextStage == 'Available') {
-        _cleaningStage.remove(h.id);
-      } else {
-        _cleaningStage[h.id] = nextStage;
-      }
-    });
-
-    if (nextStage == 'Available') {
-      try {
-        await BanquetService.updateHallStatus(h.id, 'Available');
-        await ref.read(banquetProvider.notifier).loadAll();
-      } catch (e) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text('Failed to update hall: $e')),
-        );
-        return;
-      }
+    try {
+      await ref.read(banquetProvider.notifier).setHallCleaningStage(
+            h.id,
+            nextStage,
+            staff: staff,
+            cleaningType: cleaningType,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${h.name} → $nextStage')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text('Failed to update hall: $e')),
+      );
     }
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${h.name} → $nextStage')),
-    );
   }
 
   Future<void> _scheduleCleaning(BanquetHall h) async {
+    final bState = ref.read(banquetProvider);
     final res = await showDialog<HousekeepingAssignResult>(
       context: context,
       builder: (_) => HousekeepingAssignDialog(
         titleOverride: 'Schedule & Assign — ${h.name}',
-        subtitleOverride: '${h.hallType}${h.floorNumber != null ? ' • Floor ${h.floorNumber}' : ''} • Status: ${_effectiveStatus(h)}',
+        subtitleOverride: '${h.hallType}${h.floorNumber != null ? ' • Floor ${h.floorNumber}' : ''} • Status: ${bState.effectiveHallStatus(h)}',
         cleaningTypesOverride: _cleaningTypes,
         initialDepartmentFilter: 'All',
         staffList: ref.read(staffHrProvider).staff,
-        initialCleaningType: _cleaningType[h.id] ?? _cleaningTypes.first,
-        initialStaffName: _assignedStaff[h.id],
+        initialCleaningType: bState.hallCleaningTypes[h.id] ?? _cleaningTypes.first,
+        initialStaffName: bState.hallAssignedStaff[h.id],
       ),
     );
     if (res != null) {
@@ -134,13 +113,13 @@ class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepi
 
     final filtered = halls.where((h) {
       if (_filter == 'All') return true;
-      return _effectiveStatus(h).toLowerCase() == _filter.toLowerCase();
+      return bState.effectiveHallStatus(h).toLowerCase() == _filter.toLowerCase();
     }).toList();
 
-    final dirtyCount = halls.where((h) => ['dirty', 'maintenance'].contains(_effectiveStatus(h).toLowerCase())).length;
-    final inProgressCount = halls.where((h) => ['assigned', 'cleaning'].contains(_effectiveStatus(h).toLowerCase())).length;
-    final inspectionCount = halls.where((h) => _effectiveStatus(h).toLowerCase() == 'inspection').length;
-    final readyCount = halls.where((h) => ['available', 'clean', 'booked', 'quoted'].contains(_effectiveStatus(h).toLowerCase())).length;
+    final dirtyCount = halls.where((h) => ['dirty', 'maintenance'].contains(bState.effectiveHallStatus(h).toLowerCase())).length;
+    final inProgressCount = halls.where((h) => ['assigned', 'cleaning'].contains(bState.effectiveHallStatus(h).toLowerCase())).length;
+    final inspectionCount = halls.where((h) => bState.effectiveHallStatus(h).toLowerCase() == 'inspection').length;
+    final readyCount = halls.where((h) => ['available', 'clean', 'booked', 'quoted'].contains(bState.effectiveHallStatus(h).toLowerCase())).length;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -279,7 +258,7 @@ class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepi
                       DataColumn(label: Text('WORKFLOW ACTION')),
                     ],
                     rows: items.map((h) {
-                      final status = _effectiveStatus(h);
+                      final status = bState.effectiveHallStatus(h);
                       final st = status.toLowerCase();
                       final color = _statusColor(status);
                       return DataRow(cells: [
@@ -294,8 +273,8 @@ class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepi
                             ),
                           ],
                         )),
-                        DataCell(Text(_cleaningType[h.id] ?? 'Post-Event Cleaning', style: const TextStyle(fontSize: 12))),
-                        DataCell(Text(_assignedStaff[h.id] ?? 'Unassigned', style: const TextStyle(fontSize: 12))),
+                        DataCell(Text(bState.hallCleaningTypes[h.id] ?? 'Post-Event Cleaning', style: const TextStyle(fontSize: 12))),
+                        DataCell(Text(bState.hallAssignedStaff[h.id] ?? 'Unassigned', style: const TextStyle(fontSize: 12))),
                         DataCell(Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),

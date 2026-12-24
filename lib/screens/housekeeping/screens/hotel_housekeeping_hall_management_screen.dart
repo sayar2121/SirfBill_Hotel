@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../notifiers/banquet_notifier.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../widgets/search_and_filter_bar.dart';
 import '../../banquet/models/banquet_models.dart';
+import '../../banquet/widgets/banquet_booking_calendar.dart';
 import '../../banquet/widgets/banquet_hall_card.dart';
 import '../../banquet/widgets/banquet_hall_detail_panel.dart';
 
@@ -20,6 +22,7 @@ class _HotelHousekeepingHallManagementScreenState
     extends ConsumerState<HotelHousekeepingHallManagementScreen> {
   String _search = '';
   String _statusFilter = 'All';
+  String? _selectedCalendarDate;
 
   @override
   void initState() {
@@ -45,7 +48,7 @@ class _HotelHousekeepingHallManagementScreenState
 
     final q = _search.trim().toLowerCase();
     final filteredHalls = bState.halls.where((h) {
-      if (_statusFilter != 'All' && h.status.toLowerCase() != _statusFilter.toLowerCase()) {
+      if (_statusFilter != 'All' && bState.effectiveHallStatus(h).toLowerCase() != _statusFilter.toLowerCase()) {
         return false;
       }
       if (q.isNotEmpty) {
@@ -58,11 +61,19 @@ class _HotelHousekeepingHallManagementScreenState
 
     final visibleBookings = bState.bookings
         .where((b) => b.status.toLowerCase() != 'cancelled')
-        .where((b) => q.isEmpty ||
-            b.hallName.toLowerCase().contains(q) ||
-            b.eventTitle.toLowerCase().contains(q) ||
-            b.clientName.toLowerCase().contains(q) ||
-            b.bookingCode.toLowerCase().contains(q))
+        .where((b) {
+          if (_selectedCalendarDate != null) {
+            final end = b.eventEndDate.isNotEmpty ? b.eventEndDate : b.eventDate;
+            if (!(b.eventDate.compareTo(_selectedCalendarDate!) <= 0 && end.compareTo(_selectedCalendarDate!) >= 0)) {
+              return false;
+            }
+          }
+          if (q.isEmpty) return true;
+          return b.hallName.toLowerCase().contains(q) ||
+              b.eventTitle.toLowerCase().contains(q) ||
+              b.clientName.toLowerCase().contains(q) ||
+              b.bookingCode.toLowerCase().contains(q);
+        })
         .toList();
 
     return Material(
@@ -114,7 +125,7 @@ class _HotelHousekeepingHallManagementScreenState
             SearchAndFilterBar(
               searchHint: 'Search halls or bookings by name, event, client...',
               onSearchChanged: (v) => setState(() => _search = v),
-              filters: const ['All', 'Available', 'Booked', 'Quoted', 'Maintenance', 'Inactive'],
+              filters: const ['All', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available', 'Booked', 'Quoted', 'Maintenance'],
               selectedFilter: _statusFilter,
               onFilterChanged: (v) => setState(() => _statusFilter = v),
               cardBg: cardBg,
@@ -127,7 +138,44 @@ class _HotelHousekeepingHallManagementScreenState
               Text(bState.error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13)),
             ],
             const SizedBox(height: 16),
-            _buildBookingsSection(visibleBookings, cardBg, borderColor, isDark, textPrimary, textSecondary),
+            LayoutBuilder(
+              builder: (context, c) {
+                final bookingsCard = _buildBookingsSection(visibleBookings, cardBg, borderColor, isDark, textPrimary, textSecondary);
+                final calendarCard = BanquetBookingCalendar(
+                  bookings: bState.bookings,
+                  selectedDate: _selectedCalendarDate,
+                  onDateSelected: (d) => setState(() => _selectedCalendarDate = d),
+                  onBookingTap: (b) {
+                    final hall = bState.halls.where((h) => h.id == b.hallId).firstOrNull;
+                    if (hall != null) {
+                      showBanquetHallDetailPanel(
+                        context: context,
+                        hall: hall,
+                        propertyId: ctx.propertyId,
+                        buildings: ctx.buildings,
+                        canEdit: false,
+                        allowStatusOverride: true,
+                        onMutated: notifier.loadAll,
+                      );
+                    }
+                  },
+                  cardBg: cardBg,
+                  borderColor: borderColor,
+                  isDark: isDark,
+                );
+                if (c.maxWidth < 1020) {
+                  return Column(children: [calendarCard, const SizedBox(height: 16), bookingsCard]);
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: bookingsCard),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 4, child: calendarCard),
+                  ],
+                );
+              },
+            ),
             const SizedBox(height: 22),
             Text('Banquet Halls & Conference Rooms (${filteredHalls.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: textPrimary)),
             const SizedBox(height: 12),
@@ -140,15 +188,25 @@ class _HotelHousekeepingHallManagementScreenState
                 child: const Center(child: Text('No banquet halls match your filter.')),
               )
             else
-              _buildHallsGrid(filteredHalls, ctx.propertyId, ctx.buildings, notifier.loadAll, cardBg, borderColor, subBg, textPrimary, textSecondary),
+              _buildHallsGrid(filteredHalls, bState, ctx.propertyId, ctx.buildings, notifier.loadAll, cardBg, borderColor, subBg, textPrimary, textSecondary),
           ],
         ),
       ),
     );
   }
 
+  Color _statusColor(String s) => switch (s.toLowerCase()) {
+        'dirty' || 'maintenance' => const Color(0xFFDC2626),
+        'assigned' => const Color(0xFF2563EB),
+        'cleaning' => const Color(0xFFD97706),
+        'inspection' || 'booked' || 'quoted' => const Color(0xFF7C3AED),
+        'clean' || 'available' => const Color(0xFF16A34A),
+        _ => const Color(0xFF64748B),
+      };
+
   Widget _buildHallsGrid(
     List<BanquetHall> halls,
+    BanquetState bState,
     String propertyId,
     List<Map<String, dynamic>> buildings,
     VoidCallback onMutated,
@@ -166,24 +224,29 @@ class _HotelHousekeepingHallManagementScreenState
           spacing: 14,
           runSpacing: 14,
           children: halls
-              .map((h) => SizedBox(
-                    width: cardW,
-                    child: BanquetHallCard(
+              .map((h) {
+                final liveStatus = bState.effectiveHallStatus(h);
+                return SizedBox(
+                  width: cardW,
+                  child: BanquetHallCard(
+                    hall: h,
+                    statusLabel: liveStatus,
+                    statusColor: _statusColor(liveStatus),
+                    cardBg: cardBg,
+                    borderColor: borderColor,
+                    subBg: subBg,
+                    onTap: () => showBanquetHallDetailPanel(
+                      context: context,
                       hall: h,
-                      cardBg: cardBg,
-                      borderColor: borderColor,
-                      subBg: subBg,
-                      onTap: () => showBanquetHallDetailPanel(
-                        context: context,
-                        hall: h,
-                        propertyId: propertyId,
-                        buildings: buildings,
-                        canEdit: false,
-                        allowStatusOverride: true,
-                        onMutated: onMutated,
-                      ),
+                      propertyId: propertyId,
+                      buildings: buildings,
+                      canEdit: false,
+                      allowStatusOverride: true,
+                      onMutated: onMutated,
                     ),
-                  ))
+                  ),
+                );
+              })
               .toList(),
         );
       },
@@ -205,9 +268,25 @@ class _HotelHousekeepingHallManagementScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Hall Booking Details (${bookings.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: textPrimary)),
-          const SizedBox(height: 2),
-          Text('Active & upcoming hall reservations so housekeeping can plan pre-event setup and post-event cleaning', style: TextStyle(fontSize: 12, color: textSecondary)),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Hall Booking Details (${bookings.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: textPrimary)),
+                    const SizedBox(height: 2),
+                    Text('Active & upcoming hall reservations so housekeeping can plan pre-event setup and post-event cleaning', style: TextStyle(fontSize: 12, color: textSecondary)),
+                  ],
+                ),
+              ),
+              if (_selectedCalendarDate != null)
+                InputChip(
+                  label: Text('Date: $_selectedCalendarDate', style: const TextStyle(fontSize: 11.5)),
+                  onDeleted: () => setState(() => _selectedCalendarDate = null),
+                ),
+            ],
+          ),
           const SizedBox(height: 12),
           if (bookings.isEmpty)
             const Padding(padding: EdgeInsets.all(16), child: Center(child: Text('No active hall bookings found.')))
