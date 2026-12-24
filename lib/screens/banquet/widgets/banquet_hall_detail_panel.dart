@@ -1,4 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/banquet_provider.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
@@ -10,6 +12,7 @@ Future<void> showBanquetHallDetailPanel({
   required String propertyId,
   required List<Map<String, dynamic>> buildings,
   required bool canEdit,
+  bool allowStatusOverride = false,
   required VoidCallback onMutated,
 }) {
   return showResponsiveDetailPanel<void>(
@@ -22,16 +25,18 @@ Future<void> showBanquetHallDetailPanel({
       propertyId: propertyId,
       buildings: buildings,
       canEdit: canEdit,
+      allowStatusOverride: allowStatusOverride,
       onMutated: onMutated,
     ),
   );
 }
 
-class BanquetHallDetailPanel extends StatefulWidget {
+class BanquetHallDetailPanel extends ConsumerStatefulWidget {
   final BanquetHall hall;
   final String propertyId;
   final List<Map<String, dynamic>> buildings;
   final bool canEdit;
+  final bool allowStatusOverride;
   final VoidCallback onMutated;
 
   const BanquetHallDetailPanel({
@@ -40,14 +45,15 @@ class BanquetHallDetailPanel extends StatefulWidget {
     required this.propertyId,
     required this.buildings,
     required this.canEdit,
+    this.allowStatusOverride = false,
     required this.onMutated,
   });
 
   @override
-  State<BanquetHallDetailPanel> createState() => _BanquetHallDetailPanelState();
+  ConsumerState<BanquetHallDetailPanel> createState() => _BanquetHallDetailPanelState();
 }
 
-class _BanquetHallDetailPanelState extends State<BanquetHallDetailPanel> {
+class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel> {
   late BanquetHall _hall;
   bool _deleting = false;
   bool _updatingStatus = false;
@@ -104,6 +110,12 @@ class _BanquetHallDetailPanelState extends State<BanquetHallDetailPanel> {
   @override
   Widget build(BuildContext context) {
     final h = _hall;
+    final hallBookings = ref
+        .watch(banquetProvider)
+        .bookings
+        .where((b) => b.hallId == h.id && b.status.toLowerCase() != 'cancelled')
+        .toList()
+      ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF0F172A) : Colors.white;
     final border = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
@@ -232,7 +244,52 @@ class _BanquetHallDetailPanelState extends State<BanquetHallDetailPanel> {
                       const SizedBox(height: 6),
                       Wrap(spacing: 6, runSpacing: 6, children: h.amenities.map((a) => Chip(label: Text(a, style: const TextStyle(fontSize: 11.5)))).toList()),
                     ],
-                    if (widget.canEdit) ...[
+                    const Divider(height: 22),
+                    Text('Booking Details (${hallBookings.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
+                    const SizedBox(height: 8),
+                    if (hallBookings.isEmpty)
+                      Text('No active or upcoming bookings for this hall.', style: TextStyle(fontSize: 12, color: textSecondary))
+                    else
+                      ...hallBookings.map((b) => Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        b.eventTitle.isNotEmpty ? b.eventTitle : '${b.clientName} • ${b.eventType}',
+                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: textPrimary),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+                                      child: Text(b.status, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent)),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${b.eventEndDate.isNotEmpty && b.eventEndDate != b.eventDate ? '${b.eventDate} → ${b.eventEndDate} (${b.daysCount}d)' : b.eventDate}${b.startTime.isNotEmpty ? ' • ${b.startTime}-${b.endTime}' : ''}',
+                                  style: TextStyle(fontSize: 11.5, color: textSecondary, fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  'Client: ${b.clientName} (${b.clientPhone}) • ${b.expectedGuests} Guests • Payment: ${b.paymentStatus}',
+                                  style: TextStyle(fontSize: 11.5, color: textSecondary),
+                                ),
+                              ],
+                            ),
+                          )),
+                    if (widget.canEdit || widget.allowStatusOverride) ...[
                       const Divider(height: 22),
                       Text('Manual Status Override', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
                       const SizedBox(height: 8),

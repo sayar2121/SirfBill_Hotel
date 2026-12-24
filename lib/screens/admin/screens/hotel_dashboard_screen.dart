@@ -22,6 +22,7 @@ import '../../front_desk/screens/hotel_floors_screen.dart';
 import '../../front_desk/screens/hotel_guest_crm_screen.dart';
 import '../../housekeeping/screens/hotel_housekeeping_screen.dart';
 import '../../housekeeping/screens/hotel_housekeeping_banquet_screen.dart';
+import '../../housekeeping/screens/hotel_housekeeping_hall_management_screen.dart';
 import '../../housekeeping/screens/hotel_housekeeping_staff_screen.dart';
 import '../../housekeeping/screens/hotel_maintenance_screen.dart';
 import '../../restaurant_pos/screens/hotel_pos_integration_screen.dart';
@@ -341,6 +342,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                         subtitleColor: const Color(0xFF64748B),
                       ),
                     27 => const HotelHousekeepingBanquetScreen(),
+                    28 => const HotelHousekeepingHallManagementScreen(),
                     _ => const HotelDashboardOverview(),
                   },
                   ),
