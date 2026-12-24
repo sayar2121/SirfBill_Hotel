@@ -29,6 +29,31 @@ mixin _HotelDashboardSidebarMixin on ConsumerState<HotelDashboardScreen> {
             border: Border(right: BorderSide(color: borderColor))),
         child: Column(
           children: [
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: showText ? 14 : 0, vertical: 12),
+              decoration: BoxDecoration(
+                color: _activeRole.color.withValues(alpha: isDark ? 0.14 : 0.06),
+                border: Border(bottom: BorderSide(color: borderColor)),
+              ),
+              child: Row(
+                mainAxisAlignment: showText ? MainAxisAlignment.start : MainAxisAlignment.center,
+                children: [
+                  Icon(_activeRole.icon, size: 20, color: _activeRole.color),
+                  if (showText) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _activeRole.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: _activeRole.color),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
             Expanded(
               child: ListView.builder(
                 padding:
@@ -39,7 +64,7 @@ mixin _HotelDashboardSidebarMixin on ConsumerState<HotelDashboardScreen> {
                   final item = hotelModuleNavItems[index];
                   final isSelected = _selectedModuleIndex == index;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
+                    padding: const EdgeInsets.only(bottom: 4),
                     child: Column(
                       children: [
                         _sidebarTile(
@@ -49,6 +74,7 @@ mixin _HotelDashboardSidebarMixin on ConsumerState<HotelDashboardScreen> {
                           showText: showText,
                           color: isSelected ? _activeRole.color : textColor,
                           selectedBg: _activeRole.color.withValues(alpha: 0.12),
+                          shortcutHint: pos < 12 ? 'F${pos + 1}' : null,
                           trailing: (index == 1 || index == 3)
                               ? Icon(
                                   (index == 1
@@ -248,6 +274,7 @@ mixin _HotelDashboardSidebarMixin on ConsumerState<HotelDashboardScreen> {
     required bool showText,
     required Color color,
     required Color selectedBg,
+    String? shortcutHint,
     Widget? trailing,
     required VoidCallback onTap,
   }) {
@@ -258,6 +285,7 @@ mixin _HotelDashboardSidebarMixin on ConsumerState<HotelDashboardScreen> {
       showText: showText,
       color: color,
       selectedBg: selectedBg,
+      shortcutHint: shortcutHint,
       trailing: trailing,
       onTap: onTap,
     );

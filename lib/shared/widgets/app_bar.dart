@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../../screens/counter/widgets/about/about_us_dialog.dart';
+import '../../widgets/call_us_navbar_pill.dart';
 import 'app_button.dart';
 
 class AppHeader extends StatelessWidget {
@@ -17,6 +19,7 @@ class AppHeader extends StatelessWidget {
   final DateTime? currentTime;
   final VoidCallback? onMenuPressed;
   final VoidCallback? onLogout;
+  final VoidCallback? onRefresh;
   final List<Widget>? shortcuts;
   final bool isDesktop;
 
@@ -37,6 +40,7 @@ class AppHeader extends StatelessWidget {
     this.currentTime,
     this.onMenuPressed,
     this.onLogout,
+    this.onRefresh,
     this.shortcuts,
     this.isDesktop = false,
   });
@@ -52,9 +56,16 @@ class AppHeader extends StatelessWidget {
 
     final rightItems = <Widget>[
       if (actions != null) ...actions!,
+      CallUsNavbarPill(compact: !isDesktop),
       if (currentTime != null) _DateTimePill(currentTime: currentTime!, isDesktop: isDesktop),
       if (shopName != null) _ShopNamePill(shopName: shopName!, isDesktop: isDesktop),
       if (onLogout != null) _ProfilePill(shopName: shopName, onLogout: onLogout!, isDesktop: isDesktop),
+      if (onRefresh != null)
+        AppIconButton(
+          icon: Icons.refresh_rounded,
+          onPressed: onRefresh,
+          tooltip: 'Global Refresh',
+        ),
     ];
 
     final hasCenterTitle = title != null || centerWidget != null;
@@ -235,42 +246,64 @@ class AppHeader extends StatelessWidget {
   }
 }
 
-class _DateTimePill extends StatefulWidget {
+class _DateTimePill extends StatelessWidget {
   final DateTime currentTime;
   final bool isDesktop;
 
   const _DateTimePill({required this.currentTime, required this.isDesktop});
 
-  @override
-  State<_DateTimePill> createState() => _DateTimePillState();
-}
-
-class _DateTimePillState extends State<_DateTimePill> {
-  late DateTime _time;
-
-  @override
-  void initState() {
-    super.initState();
-    _time = widget.currentTime;
-    // Note: In real app, you'd use a timer to update this
+  void _openCalendarDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            const Icon(Icons.calendar_month_rounded, color: Color(0xFF166534)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(_formatDate(currentTime), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+            Text(_formatTime(currentTime), style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+          ],
+        ),
+        content: SizedBox(
+          width: 340,
+          height: 300,
+          child: CalendarDatePicker(
+            initialDate: currentTime,
+            firstDate: DateTime(2020),
+            lastDate: DateTime(2035),
+            onDateChanged: (_) {},
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      height: 38,
-      padding: EdgeInsets.symmetric(horizontal: widget.isDesktop ? 12 : 8, vertical: 2),
-      decoration: BoxDecoration(color: const Color(0xFFF1F8F5), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF22C55E).withValues(alpha: 0.35))),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.isDesktop) ...[const Icon(Icons.calendar_today, color: Color(0xFF166534), size: 15), const SizedBox(width: 8)],
-          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_formatDate(_time), style: TextStyle(color: const Color(0xFF166534), fontSize: widget.isDesktop ? 12 : 10, fontWeight: FontWeight.bold, height: 1.1)),
-            Text(_formatTime(_time), style: TextStyle(color: const Color(0xFF1E293B), fontSize: widget.isDesktop ? 11 : 9, height: 1.1)),
-          ]),
-        ],
+    return Tooltip(
+      message: 'Open Calendar',
+      child: InkWell(
+        onTap: () => _openCalendarDialog(context),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          height: 38,
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 12 : 8, vertical: 2),
+          decoration: BoxDecoration(color: const Color(0xFFF1F8F5), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF22C55E).withValues(alpha: 0.35))),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isDesktop) ...[const Icon(Icons.calendar_today, color: Color(0xFF166534), size: 15), const SizedBox(width: 8)],
+              Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_formatDate(currentTime), style: TextStyle(color: const Color(0xFF166534), fontSize: isDesktop ? 12 : 10, fontWeight: FontWeight.bold, height: 1.1)),
+                Text(_formatTime(currentTime), style: TextStyle(color: const Color(0xFF1E293B), fontSize: isDesktop ? 11 : 9, height: 1.1)),
+              ]),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -330,7 +363,11 @@ class _ProfilePill extends StatelessWidget {
       offset: const Offset(0, 45),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0))),
       onSelected: (value) {
-        if (value == 'logout') onLogout();
+        if (value == 'about') {
+          AboutUsDialog.show(context);
+        } else if (value == 'logout') {
+          onLogout();
+        }
       },
       itemBuilder: (context) => [
         const PopupMenuItem(value: 'about', child: Row(children: [Icon(Icons.info_outline_rounded, size: 18), SizedBox(width: 8), Text('About SirfBill', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600))])),
@@ -354,7 +391,7 @@ class _ProfilePill extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      shopName?.isNotEmpty == true ? shopName! : 'Print Shop',
+                      shopName?.isNotEmpty == true ? shopName! : 'SirfBill Hotel',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1E293B)),
@@ -362,6 +399,8 @@ class _ProfilePill extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 4),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF64748B)),
             ],
           ],
         ),

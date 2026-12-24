@@ -67,6 +67,7 @@ class HotelSidebarTile extends StatelessWidget {
   final bool showText;
   final Color color;
   final Color selectedBg;
+  final String? shortcutHint;
   final Widget? trailing;
   final VoidCallback onTap;
 
@@ -78,17 +79,19 @@ class HotelSidebarTile extends StatelessWidget {
     required this.showText,
     required this.color,
     required this.selectedBg,
+    this.shortcutHint,
     this.trailing,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        height: 40,
+        height: 46,
         padding: EdgeInsets.symmetric(horizontal: showText ? 12 : 0),
         decoration: BoxDecoration(
           color: isSelected ? selectedBg : Colors.transparent,
@@ -100,7 +103,7 @@ class HotelSidebarTile extends StatelessWidget {
             return Row(
               mainAxisAlignment: canShowText ? MainAxisAlignment.start : MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 20, color: color),
+                Icon(icon, size: 21, color: color),
                 if (canShowText) ...[
                   const SizedBox(width: 12),
                   Expanded(
@@ -109,12 +112,30 @@ class HotelSidebarTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                        fontSize: 13.5,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                         color: color,
                       ),
                     ),
                   ),
+                  if (shortcutHint != null && constraints.maxWidth >= 165) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        shortcutHint!,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
                   if (trailing != null) trailing!,
                 ],
               ],

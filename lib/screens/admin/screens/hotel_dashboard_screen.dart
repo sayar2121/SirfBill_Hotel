@@ -7,6 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../models/hotel_role.dart';
+import '../../../providers/banquet_provider.dart';
+import '../../../providers/guest_crm_provider.dart';
+import '../../../providers/hotel_dashboard_provider.dart';
+import '../../../providers/hotel_property_context_provider.dart';
+import '../../../providers/pricing_rules_provider.dart';
+import '../../../providers/staff_hr_provider.dart';
 import '../../../widgets/hotel_footer.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../utils/responsive.dart';
@@ -174,19 +180,37 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
 
   bool _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
-    final int? target = switch (event.logicalKey) {
-      LogicalKeyboardKey.f1 => 2,
+    final allowed = hotelAllowedModuleIndicesForRole(_activeRole);
+    final pos = switch (event.logicalKey) {
+      LogicalKeyboardKey.f1 => 0,
       LogicalKeyboardKey.f2 => 1,
-      LogicalKeyboardKey.f3 => 3,
-      LogicalKeyboardKey.f4 => 4,
-      LogicalKeyboardKey.f5 => 7,
-      _ => null,
+      LogicalKeyboardKey.f3 => 2,
+      LogicalKeyboardKey.f4 => 3,
+      LogicalKeyboardKey.f5 => 4,
+      LogicalKeyboardKey.f6 => 5,
+      LogicalKeyboardKey.f7 => 6,
+      LogicalKeyboardKey.f8 => 7,
+      LogicalKeyboardKey.f9 => 8,
+      LogicalKeyboardKey.f10 => 9,
+      _ => -1,
     };
-    if (target != null && mounted) {
-      setState(() => _selectedModuleIndex = target);
+    if (pos >= 0 && pos < allowed.length && mounted) {
+      setState(() => _selectedModuleIndex = allowed[pos]);
       return true;
     }
     return false;
+  }
+
+  void _globalRefresh() {
+    ref.read(hotelPropertyContextProvider.notifier).refresh();
+    ref.read(hotelDashboardProvider.notifier).loadOverview();
+    ref.read(banquetProvider.notifier).loadAll();
+    ref.read(staffHrProvider.notifier).loadAll();
+    ref.read(guestCrmProvider.notifier).loadAll();
+    ref.read(pricingRulesProvider.notifier).loadAll();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(duration: Duration(seconds: 1), content: Text('Refreshing module data...')),
+    );
   }
 
   @override
@@ -208,6 +232,15 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
             isDesktop: isDesktop,
             currentTime: _currentTime,
             shopName: _hotelName,
+            onRefresh: _globalRefresh,
+            shortcutItems: [
+              for (int i = 0; i < hotelAllowedModuleIndicesForRole(_activeRole).length && i < 8; i++)
+                HeaderShortcutItem(
+                  keyLabel: 'F${i + 1}',
+                  title: hotelModuleNavItems[hotelAllowedModuleIndicesForRole(_activeRole)[i]].title,
+                  moduleIndex: hotelAllowedModuleIndicesForRole(_activeRole)[i],
+                ),
+            ],
             onShortcutModule: (index) =>
                 setState(() => _selectedModuleIndex = index),
             onMenuPressed: () {

@@ -31,7 +31,7 @@ const List<ModuleNavItem> hotelModuleNavItems = [
   ModuleNavItem('21', 'Room Categories', Icons.category_rounded),
   ModuleNavItem('22', 'Room Management', Icons.meeting_room_rounded),
   ModuleNavItem('23', 'Hardware Store', Icons.devices_other_rounded),
-  ModuleNavItem('24', 'Attendance', Icons.badge_rounded),
+  ModuleNavItem('24', 'Attendance', Icons.fingerprint_rounded),
   ModuleNavItem('25', 'Banquet Halls', Icons.villa_rounded),
   ModuleNavItem('26', 'Staff Directory', Icons.badge_rounded),
 ];
