@@ -212,15 +212,15 @@ class _GuestDetailDialogState extends State<GuestDetailDialog> {
                   child: TextFormField(
                       controller: _phoneCtrl,
                       keyboardType: TextInputType.phone,
-                      decoration: _inputDecoration('Phone *'),
-                      validator: (v) =>
-                          v?.isEmpty == true ? 'Required' : null)),
+                      decoration: _inputDecoration('Phone *').copyWith(hintText: 'e.g. 9876543210'),
+                      validator: FormValidators.phone)),
               const SizedBox(width: 12),
               Expanded(
                   child: TextFormField(
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: _inputDecoration('Email'))),
+                      decoration: _inputDecoration('Email').copyWith(hintText: 'e.g. guest@example.com'),
+                      validator: FormValidators.email)),
             ],
           ),
           const SizedBox(height: 12),

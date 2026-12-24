@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../utils/form_validators.dart';
 import '../../front_desk/widgets/guest_identity_documents_section.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
@@ -182,8 +183,10 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
       setState(() => _error = 'Please select an available hall.');
       return;
     }
-    if (_clientNameCtrl.text.trim().isEmpty || _clientPhoneCtrl.text.trim().isEmpty) {
-      setState(() => _error = 'Client Name and Phone are required.');
+    final phoneErr = FormValidators.phone(_clientPhoneCtrl.text);
+    final emailErr = FormValidators.email(_clientEmailCtrl.text);
+    if (_clientNameCtrl.text.trim().isEmpty || phoneErr != null || emailErr != null) {
+      setState(() => _error = _clientNameCtrl.text.trim().isEmpty ? 'Client Name is required.' : (phoneErr ?? emailErr));
       return;
     }
     setState(() { _saving = true; _error = null; });
@@ -242,11 +245,7 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
       widget.onCreated();
       await showDialog<void>(
         context: nav.context,
-        builder: (_) => BanquetSettlementDialog(
-          bookingId: created.id,
-          initialReceiptUrl: created.receiptUrl,
-          onMutated: widget.onCreated,
-        ),
+        builder: (_) => BanquetSettlementDialog(bookingId: created.id, initialReceiptUrl: created.receiptUrl, onMutated: widget.onCreated),
       );
     } catch (e) {
       if (!mounted) return;
@@ -380,9 +379,9 @@ class _BanquetQuotationDialogState extends State<BanquetQuotationDialog> {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  SizedBox(width: 205, child: TextField(controller: _clientNameCtrl, decoration: const InputDecoration(labelText: 'Client Name *', border: OutlineInputBorder()))),
-                  SizedBox(width: 205, child: TextField(controller: _clientPhoneCtrl, decoration: const InputDecoration(labelText: 'Client Phone *', border: OutlineInputBorder()))),
-                  SizedBox(width: 205, child: TextField(controller: _clientEmailCtrl, decoration: const InputDecoration(labelText: 'Client Email', border: OutlineInputBorder()))),
+                  SizedBox(width: 205, child: TextField(controller: _clientNameCtrl, decoration: const InputDecoration(labelText: 'Client Name *', hintText: 'e.g. Rajesh Sharma', border: OutlineInputBorder()))),
+                  SizedBox(width: 205, child: TextField(controller: _clientPhoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Client Phone *', hintText: 'e.g. 9876543210', border: OutlineInputBorder()))),
+                  SizedBox(width: 205, child: TextField(controller: _clientEmailCtrl, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Client Email', hintText: 'e.g. client@example.com', border: OutlineInputBorder()))),
                   SizedBox(width: 295, child: TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'Event Title', border: OutlineInputBorder()))),
                   SizedBox(width: 100, child: TextField(controller: _guestsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Guests', border: OutlineInputBorder()))),
                   SizedBox(width: 100, child: TextField(controller: _startTimeCtrl, decoration: const InputDecoration(labelText: 'Start', border: OutlineInputBorder()))),

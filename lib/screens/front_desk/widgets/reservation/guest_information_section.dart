@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../../utils/form_validators.dart';
 import '../reservation_form_widgets.dart';
 
 class GuestInformationSection extends StatefulWidget {
@@ -139,11 +140,7 @@ class _GuestInformationSectionState extends State<GuestInformationSection>
             'Phone Number *',
             Icons.phone_outlined,
             keyboardType: TextInputType.phone,
-            validator: (v) {
-              if (v?.trim().isEmpty == true) return 'Phone number is required';
-              if (v!.replaceAll(' ', '').length < 10) return 'Enter valid 10-digit number';
-              return null;
-            },
+            validator: FormValidators.phone,
           ),
           const SizedBox(height: 10),
           _buildValidatedField(
@@ -151,10 +148,7 @@ class _GuestInformationSectionState extends State<GuestInformationSection>
             'Email Address',
             Icons.email_outlined,
             keyboardType: TextInputType.emailAddress,
-            validator: (v) {
-              if (v != null && v.isNotEmpty && !v.contains('@')) return 'Enter valid email';
-              return null;
-            },
+            validator: FormValidators.email,
           ),
           const SizedBox(height: 10),
           Row(

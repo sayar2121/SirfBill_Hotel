@@ -2,6 +2,7 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+import '../../../utils/form_validators.dart';
 import '../models/index.dart';
 import '../services/index.dart';
 import '../../../widgets/app_toast.dart';
@@ -102,12 +103,12 @@ class _NewGuestDialogState extends State<NewGuestDialog> {
                     Expanded(
                         child: _field('Phone *', _phoneCtrl,
                             keyboardType: TextInputType.phone,
-                            validator: (v) =>
-                                v?.isEmpty == true ? 'Required' : null)),
+                            validator: FormValidators.phone)),
                     const SizedBox(width: 12),
                     Expanded(
                         child: _field('Email', _emailCtrl,
-                            keyboardType: TextInputType.emailAddress)),
+                            keyboardType: TextInputType.emailAddress,
+                            validator: FormValidators.email)),
                   ],
                 ),
                 const SizedBox(height: 12),

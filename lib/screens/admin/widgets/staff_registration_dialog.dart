@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../utils/form_validators.dart';
 import '../models/staff_hr_models.dart';
 import '../services/staff_hr_service.dart';
 
@@ -110,8 +111,10 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
   }
 
   Future<void> _submit() async {
-    if (_nameCtrl.text.trim().isEmpty || _phoneCtrl.text.trim().isEmpty) {
-      setState(() => _error = 'Full Name and Phone are required.');
+    final phoneErr = FormValidators.phone(_phoneCtrl.text);
+    final emailErr = FormValidators.email(_emailCtrl.text);
+    if (_nameCtrl.text.trim().isEmpty || phoneErr != null || emailErr != null) {
+      setState(() => _error = _nameCtrl.text.trim().isEmpty ? 'Full Name is required.' : (phoneErr ?? emailErr));
       return;
     }
     setState(() { _saving = true; _error = null; });
@@ -181,15 +184,15 @@ class _StaffRegistrationDialogState extends State<StaffRegistrationDialog> {
               ),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full Name *', isDense: true, border: OutlineInputBorder()))),
+                Expanded(child: TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full Name *', hintText: 'e.g. Ramesh Kumar', isDense: true, border: OutlineInputBorder()))),
                 const SizedBox(width: 10),
-                Expanded(child: TextField(controller: _phoneCtrl, decoration: const InputDecoration(labelText: 'Phone *', isDense: true, border: OutlineInputBorder()))),
+                Expanded(child: TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone *', hintText: 'e.g. 9876543210', isDense: true, border: OutlineInputBorder()))),
               ]),
               const SizedBox(height: 10),
               Row(children: [
-                Expanded(child: TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email', isDense: true, border: OutlineInputBorder()))),
+                Expanded(child: TextField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', hintText: 'e.g. staff@hotel.com', isDense: true, border: OutlineInputBorder()))),
                 const SizedBox(width: 10),
-                Expanded(child: TextField(controller: _salaryCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Base Salary (₹)', isDense: true, border: OutlineInputBorder()))),
+                Expanded(child: TextField(controller: _salaryCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Base Salary (₹)', hintText: 'e.g. 18000', isDense: true, border: OutlineInputBorder()))),
               ]),
               const SizedBox(height: 10),
               Row(children: [
