@@ -19,14 +19,22 @@ class HousekeepingAssignResult {
 }
 
 class HousekeepingAssignDialog extends StatefulWidget {
-  final HousekeepingRoomRow room;
+  final HousekeepingRoomRow? room;
+  final String? titleOverride;
+  final String? subtitleOverride;
+  final List<String>? cleaningTypesOverride;
+  final String initialDepartmentFilter;
   final List<StaffMember> staffList;
   final String initialCleaningType;
   final String? initialStaffName;
 
   const HousekeepingAssignDialog({
     super.key,
-    required this.room,
+    this.room,
+    this.titleOverride,
+    this.subtitleOverride,
+    this.cleaningTypesOverride,
+    this.initialDepartmentFilter = 'Housekeeping',
     required this.staffList,
     this.initialCleaningType = 'Checkout Cleaning',
     this.initialStaffName,
@@ -37,12 +45,13 @@ class HousekeepingAssignDialog extends StatefulWidget {
 }
 
 class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
-  static const _cleaningTypes = ['Checkout Cleaning', 'Stayover Cleaning', 'Deep Cleaning'];
+  static const _defaultCleaningTypes = ['Checkout Cleaning', 'Stayover Cleaning', 'Deep Cleaning'];
   static const _priorities = ['Normal', 'High', 'Urgent'];
 
+  List<String> get _cleaningTypes => widget.cleaningTypesOverride ?? _defaultCleaningTypes;
   late String _cleaningType;
   String _priority = 'Normal';
-  String _deptFilter = 'Housekeeping';
+  late String _deptFilter;
   String _desigFilter = 'All';
   String _statusFilter = 'All';
   String _search = '';
@@ -53,9 +62,10 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
   @override
   void initState() {
     super.initState();
+    _deptFilter = widget.initialDepartmentFilter;
     _cleaningType = _cleaningTypes.contains(widget.initialCleaningType) ? widget.initialCleaningType : _cleaningTypes.first;
     _customStaffCtrl.text = widget.initialStaffName ?? '';
-    if (widget.room.isReserved) _priority = 'High';
+    if (widget.room?.isReserved == true) _priority = 'High';
   }
 
   @override
@@ -111,22 +121,22 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Schedule & Assign — Room ${widget.room.roomNumber}', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
-                        Text('${widget.room.categoryName} • Status: ${widget.room.status}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                        Text(widget.titleOverride ?? 'Schedule & Assign — Room ${widget.room?.roomNumber ?? ''}', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                        Text(widget.subtitleOverride ?? '${widget.room?.categoryName ?? ''} • Status: ${widget.room?.status ?? ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                       ],
                     ),
                   ),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
                 ],
               ),
-              if (widget.room.isReserved)
+              if (widget.room?.isReserved == true)
                 Container(
                   width: double.infinity,
                   margin: const EdgeInsets.only(top: 10),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(color: const Color(0xFFF3E8FF), borderRadius: BorderRadius.circular(10)),
                   child: Text(
-                    'Priority Room: Reserved for Check-In${widget.room.nextReservationDate != null ? ' on ${widget.room.nextReservationDate}' : ''}',
+                    'Priority Room: Reserved for Check-In${widget.room?.nextReservationDate != null ? ' on ${widget.room!.nextReservationDate}' : ''}',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED)),
                   ),
                 ),
