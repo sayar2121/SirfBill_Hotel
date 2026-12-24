@@ -4,6 +4,7 @@ import '../../front_desk/widgets/guest_identity_documents_section.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
 import '../widgets/banquet_hall_booking_preview_card.dart';
+import '../widgets/banquet_hall_picker_section.dart';
 import '../widgets/banquet_settlement_dialog.dart';
 
 /// Full-page Hall & Event Booking screen (replaces the modal dialog, showing live hall details alongside the form).
@@ -40,6 +41,7 @@ class _BanquetBookingPageState extends State<BanquetBookingPage> {
   String _paymentMode = 'UPI';
 
   bool _loadingHalls = false;
+  List<BanquetHall> _allHalls = const [];
   List<BanquetHall> _availableHalls = const [];
   BanquetHall? _selectedHall;
   final Set<String> _selectedPkgIds = {};
@@ -116,21 +118,27 @@ class _BanquetBookingPageState extends State<BanquetBookingPage> {
   Future<void> _loadAvailableHalls() async {
     setState(() { _loadingHalls = true; _error = null; });
     try {
-      final list = await BanquetService.fetchAvailableHalls(
-        propertyId: widget.propertyId,
-        eventDate: _fmt(_eventDate),
-        eventEndDate: _fmt(_eventEndDate),
-        eventType: _eventType,
-        buildingId: widget.buildingId,
-      );
+      final results = await Future.wait([
+        BanquetService.fetchHalls(propertyId: widget.propertyId, buildingId: widget.buildingId),
+        BanquetService.fetchAvailableHalls(
+          propertyId: widget.propertyId,
+          eventDate: _fmt(_eventDate),
+          eventEndDate: _fmt(_eventEndDate),
+          eventType: _eventType,
+          buildingId: widget.buildingId,
+        ),
+      ]);
+      final allList = results[0];
+      final availList = results[1];
       if (!mounted) return;
       setState(() {
-        _availableHalls = list;
-        final matched = _selectedHall != null ? list.where((h) => h.id == _selectedHall!.id).firstOrNull : null;
+        _allHalls = allList;
+        _availableHalls = availList;
+        final matched = _selectedHall != null ? availList.where((h) => h.id == _selectedHall!.id).firstOrNull : null;
         if (matched != null) {
           _selectHall(matched);
-        } else if (list.isNotEmpty) {
-          _selectHall(list.first);
+        } else if (availList.isNotEmpty) {
+          _selectHall(availList.first);
         } else {
           _selectedHall = null;
         }
@@ -297,42 +305,37 @@ class _BanquetBookingPageState extends State<BanquetBookingPage> {
                   label: Text('To: ${_fmt(_eventEndDate)} ($_daysCount ${_daysCount == 1 ? 'day' : 'days'})'),
                 ),
                 SizedBox(
-                  width: 155,
+                  width: 165,
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _eventType,
                     decoration: const InputDecoration(labelText: 'Event Type', isDense: true, border: OutlineInputBorder()),
-                    items: _eventTypes.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                    items: _eventTypes.map((e) => DropdownMenuItem(value: e, child: Text(e, overflow: TextOverflow.ellipsis))).toList(),
                     onChanged: (v) { if (v != null) { setState(() => _eventType = v); _loadAvailableHalls(); } },
                   ),
                 ),
                 SizedBox(
-                  width: 140,
+                  width: 150,
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _status,
                     decoration: const InputDecoration(labelText: 'Status', isDense: true, border: OutlineInputBorder()),
-                    items: _statuses.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                    items: _statuses.map((s) => DropdownMenuItem(value: s, child: Text(s, overflow: TextOverflow.ellipsis))).toList(),
                     onChanged: (v) { if (v != null) setState(() => _status = v); },
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            if (_loadingHalls)
-              const LinearProgressIndicator()
-            else
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                initialValue: _selectedHall?.id,
-                decoration: const InputDecoration(labelText: 'Available Hall *', border: OutlineInputBorder()),
-                items: _availableHalls.map((h) {
-                  final rent = (h.suggestedPricing?['hall_rent'] ?? h.pricingByEventType[_eventType]?['hall_rent'] ?? h.baseRent).toStringAsFixed(0);
-                  return DropdownMenuItem(value: h.id, child: Text('${h.name} (${h.capacity} guests • ₹$rent/day)'));
-                }).toList(),
-                onChanged: (id) {
-                  final h = _availableHalls.where((x) => x.id == id).firstOrNull;
-                  if (h != null) setState(() => _selectHall(h));
-                },
-              ),
+            const SizedBox(height: 14),
+            BanquetHallPickerSection(
+              allHalls: _allHalls,
+              availableHallIds: _availableHalls.map((h) => h.id).toSet(),
+              availableById: {for (final h in _availableHalls) h.id: h},
+              selectedHall: _selectedHall,
+              eventType: _eventType,
+              loading: _loadingHalls,
+              onSelectHall: (h) => setState(() => _selectHall(h)),
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 10,
@@ -377,11 +380,12 @@ class _BanquetBookingPageState extends State<BanquetBookingPage> {
                 SizedBox(width: 145, child: TextField(controller: _taxCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Tax (₹)', border: OutlineInputBorder()))),
                 SizedBox(width: 145, child: TextField(controller: _advanceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Advance Paid (₹)', border: OutlineInputBorder()))),
                 SizedBox(
-                  width: 150,
+                  width: 170,
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _paymentMode,
                     decoration: const InputDecoration(labelText: 'Payment Mode', border: OutlineInputBorder()),
-                    items: _modes.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+                    items: _modes.map((m) => DropdownMenuItem(value: m, child: Text(m, overflow: TextOverflow.ellipsis))).toList(),
                     onChanged: (v) { if (v != null) setState(() => _paymentMode = v); },
                   ),
                 ),
