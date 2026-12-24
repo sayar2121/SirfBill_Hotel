@@ -143,3 +143,4 @@ ESC/POS rasterizing: `lib/utils/esc_pos_raster_helper.dart` (1-bit dither, botto
    - Keep cross-screen state synchronized via shared providers (e.g. `banquetProvider`, `guestCrmProvider`, `pricingRulesProvider`, `hotelDashboardProvider`).
    - Wrap screens in `ProviderScope(...)` in widget tests.
 3. **Global Side Detail Panels:** Use `showResponsiveDetailPanel` (`lib/widgets/responsive_detail_panel.dart`) for detail drawers across modules.
+4. **Uniform Fixed-Height Responsive Grid Cards:** All grid cards (Halls, Packages, Rooms, Buildings, Staff, Reservations) must use a consistent fixed height per card type with `maxLines` + `TextOverflow.ellipsis` and responsive column widths via `LayoutBuilder` so cards in a row never have mismatched heights regardless of optional fields.

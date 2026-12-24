@@ -214,49 +214,69 @@ class _AdminBanquetHallsScreenState extends ConsumerState<AdminBanquetHallsScree
         child: const Center(child: Text('No packages or rentals configured yet.')),
       );
     }
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: items.map((p) => InkWell(
-            onTap: () => showBanquetPackageDetailPanel(
-              context: context,
-              package: p,
-              propertyId: propertyId,
-              canEdit: true,
-              onMutated: onMutated,
-            ),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              width: 310,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        onPressed: () => showDialog<void>(context: context, builder: (_) => BanquetPackageDialog(propertyId: propertyId, existing: p, onSaved: onMutated)),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
-                        onPressed: () => _deletePackage(p),
-                      ),
-                    ],
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        final cols = w >= 1120 ? 3 : (w >= 700 ? 2 : 1);
+        final cardW = (w - 14 * (cols - 1)) / cols;
+        return Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: items.map((p) => SizedBox(
+                width: cardW,
+                height: 152,
+                child: InkWell(
+                  onTap: () => showBanquetPackageDetailPanel(
+                    context: context,
+                    package: p,
+                    propertyId: propertyId,
+                    canEdit: true,
+                    onMutated: onMutated,
                   ),
-                  Text('${p.category}${p.eventType != null && p.eventType!.isNotEmpty ? ' • ${p.eventType}' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                  const SizedBox(height: 4),
-                  Text('₹${p.price.toStringAsFixed(0)} / ${p.unit}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
-                  if (p.description.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                  ],
-                ],
-              ),
-            ),
-          )).toList(),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5))),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              onPressed: () => showDialog<void>(context: context, builder: (_) => BanquetPackageDialog(propertyId: propertyId, existing: p, onSaved: onMutated)),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                              onPressed: () => _deletePackage(p),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          '${p.category}${p.eventType != null && p.eventType!.isNotEmpty ? ' • ${p.eventType}' : ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        ),
+                        const SizedBox(height: 4),
+                        Text('₹${p.price.toStringAsFixed(0)} / ${p.unit}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                        const Spacer(),
+                        Text(
+                          p.description.isNotEmpty ? p.description : 'No description provided',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: p.description.isNotEmpty ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )).toList(),
+        );
+      },
     );
   }
 }

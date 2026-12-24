@@ -48,6 +48,7 @@ class BanquetHallCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
+          height: 320,
           decoration: BoxDecoration(
             color: cardBg,
             borderRadius: BorderRadius.circular(16),
@@ -102,37 +103,52 @@ class BanquetHallCard extends StatelessWidget {
                     ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(hall.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${hall.buildingName.isNotEmpty ? hall.buildingName : 'Property-Wide'}${hall.floorNumber != null ? ' • Floor ${hall.floorNumber}' : ''}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(specs, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
-                    Text('Base Rent: ₹${hall.baseRent.toStringAsFixed(0)} / day', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
-                    if (hall.nextBookingDate != null && hall.nextBookingDate!.isNotEmpty) ...[
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(hall.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                       const SizedBox(height: 3),
-                      Text('Next booking: ${hall.nextBookingDate}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF7C3AED))),
-                    ],
-                    if (hall.pricingByEventType.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 5,
-                        runSpacing: 4,
-                        children: hall.pricingByEventType.entries
-                            .take(3)
-                            .map((e) => Chip(label: Text('${e.key}: ₹${(e.value['hall_rent'] ?? hall.baseRent).toStringAsFixed(0)}', style: const TextStyle(fontSize: 10.5))))
-                            .toList(),
+                      Text(
+                        '${hall.buildingName.isNotEmpty ? hall.buildingName : 'Property-Wide'}${hall.floorNumber != null ? ' • Floor ${hall.floorNumber}' : ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                       ),
+                      const SizedBox(height: 6),
+                      Text(specs, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      Text('Base Rent: ₹${hall.baseRent.toStringAsFixed(0)} / day', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
+                      if (hall.nextBookingDate != null && hall.nextBookingDate!.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text('Next booking: ${hall.nextBookingDate}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF7C3AED))),
+                      ],
+                      const Spacer(),
+                      if (hall.pricingByEventType.isNotEmpty)
+                        SizedBox(
+                          height: 28,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: hall.pricingByEventType.length.clamp(0, 3),
+                            separatorBuilder: (_, __) => const SizedBox(width: 6),
+                            itemBuilder: (_, idx) {
+                              final e = hall.pricingByEventType.entries.elementAt(idx);
+                              return Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: borderColor),
+                                ),
+                                child: Text('${e.key}: ₹${(e.value['hall_rent'] ?? hall.baseRent).toStringAsFixed(0)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                              );
+                            },
+                          ),
+                        ),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],
