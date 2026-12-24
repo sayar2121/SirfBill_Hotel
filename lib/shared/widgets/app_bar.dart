@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../screens/counter/widgets/about/about_us_dialog.dart';
+import '../../screens/home/widgets/hardware_store_dialog.dart';
 import '../../widgets/call_us_navbar_pill.dart';
 import 'app_button.dart';
 
@@ -20,6 +21,7 @@ class AppHeader extends StatelessWidget {
   final VoidCallback? onMenuPressed;
   final VoidCallback? onLogout;
   final VoidCallback? onRefresh;
+  final VoidCallback? onBuyHardware;
   final List<Widget>? shortcuts;
   final bool isDesktop;
 
@@ -41,6 +43,7 @@ class AppHeader extends StatelessWidget {
     this.onMenuPressed,
     this.onLogout,
     this.onRefresh,
+    this.onBuyHardware,
     this.shortcuts,
     this.isDesktop = false,
   });
@@ -58,7 +61,7 @@ class AppHeader extends StatelessWidget {
       if (actions != null) ...actions!,
       CallUsNavbarPill(compact: !isDesktop),
       if (currentTime != null) _DateTimePill(currentTime: currentTime!, isDesktop: isDesktop),
-      if (shopName != null) _ShopNamePill(shopName: shopName!, isDesktop: isDesktop),
+      if (shopName != null) _ShopNamePill(shopName: shopName!, isDesktop: isDesktop, onTap: onBuyHardware),
       if (onLogout != null) _ProfilePill(shopName: shopName, onLogout: onLogout!, isDesktop: isDesktop),
       if (onRefresh != null)
         AppIconButton(
@@ -326,15 +329,16 @@ class _DateTimePill extends StatelessWidget {
 class _ShopNamePill extends StatelessWidget {
   final String shopName;
   final bool isDesktop;
+  final VoidCallback? onTap;
 
-  const _ShopNamePill({required this.shopName, required this.isDesktop});
+  const _ShopNamePill({required this.shopName, required this.isDesktop, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
       message: 'Buy Certified POS Thermal Printers, Cash Drawers & KOT Displays',
       child: InkWell(
-        onTap: () {},
+        onTap: onTap ?? () => HardwareStoreDialog.show(context),
         borderRadius: BorderRadius.circular(10),
         child: Container(
           height: 38,

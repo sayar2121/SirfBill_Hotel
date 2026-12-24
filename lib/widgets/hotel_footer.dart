@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../screens/counter/widgets/about/about_policy_card.dart';
+import '../screens/counter/widgets/about/about_us_policies.dart';
 
 class HotelFooter extends StatelessWidget {
   const HotelFooter({super.key});
@@ -32,8 +34,36 @@ class HotelFooter extends StatelessWidget {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('Privacy Policy', style: TextStyle(fontSize: 11.5, color: textColor)),
-              Text('Terms & Conditions', style: TextStyle(fontSize: 11.5, color: textColor)),
+              InkWell(
+                borderRadius: BorderRadius.circular(4),
+                onTap: () => AboutLegalComplianceCard.showPolicyDialog(
+                  context,
+                  title: 'Privacy Policy',
+                  content: AboutUsPolicies.privacyPolicy,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text(
+                    'Privacy Policy',
+                    style: TextStyle(fontSize: 11.5, color: textColor, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(4),
+                onTap: () => AboutLegalComplianceCard.showPolicyDialog(
+                  context,
+                  title: 'Terms & Conditions',
+                  content: AboutUsPolicies.termsAndConditions,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text(
+                    'Terms & Conditions',
+                    style: TextStyle(fontSize: 11.5, color: textColor, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ),
               const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

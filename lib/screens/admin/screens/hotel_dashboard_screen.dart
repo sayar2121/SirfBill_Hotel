@@ -38,6 +38,7 @@ import 'admin_banquet_halls_screen.dart';
 import 'hotel_room_categories_screen.dart';
 import '../widgets/admin_hardware_store_tab.dart';
 import '../widgets/admin_attendance_tab.dart';
+import '../widgets/admin_subscription_tab.dart';
 import '../../front_desk/screens/hotel_reservation_dashboard_screen.dart';
 import '../../front_desk/screens/hotel_reservation_screen.dart';
 import '../../front_desk/screens/hotel_room_amenities_screen.dart';
@@ -233,6 +234,11 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
             currentTime: _currentTime,
             shopName: _hotelName,
             onRefresh: _globalRefresh,
+            onBuyHardware: () {
+              setState(() => _selectedModuleIndex = 22);
+              final base = GoRouterState.of(context).matchedLocation;
+              context.go('$base?tab=hardware-store');
+            },
             shortcutItems: [
               for (int i = 0; i < hotelAllowedModuleIndicesForRole(_activeRole).length && i < 8; i++)
                 HeaderShortcutItem(
@@ -324,6 +330,15 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                       ),
                     24 => const AdminBanquetHallsScreen(),
                     25 => const HotelHousekeepingStaffScreen(),
+                    26 => AdminSubscriptionTab(
+                        isDark: isDark,
+                        cardBg: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderColor:
+                            isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                        textColor:
+                            isDark ? Colors.white : const Color(0xFF0F172A),
+                        subtitleColor: const Color(0xFF64748B),
+                      ),
                     _ => const HotelDashboardOverview(),
                   },
                   ),

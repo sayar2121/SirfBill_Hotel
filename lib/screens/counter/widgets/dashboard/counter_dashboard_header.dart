@@ -20,6 +20,7 @@ class CounterDashboardHeader extends StatelessWidget {
   final VoidCallback onMenuPressed;
   final VoidCallback onLogout;
   final VoidCallback? onRefresh;
+  final VoidCallback? onBuyHardware;
   final bool showShortcuts;
   final List<HeaderShortcutItem> shortcutItems;
   final ValueChanged<int>? onShortcutModule;
@@ -32,6 +33,7 @@ class CounterDashboardHeader extends StatelessWidget {
     required this.onMenuPressed,
     required this.onLogout,
     this.onRefresh,
+    this.onBuyHardware,
     this.showShortcuts = true,
     this.shortcutItems = const [],
     this.onShortcutModule,
@@ -46,6 +48,7 @@ class CounterDashboardHeader extends StatelessWidget {
       onMenuPressed: onMenuPressed,
       onLogout: onLogout,
       onRefresh: onRefresh,
+      onBuyHardware: onBuyHardware,
       shortcuts: showShortcuts && isDesktop && shortcutItems.isNotEmpty
           ? shortcutItems.map((s) => _buildShortcutChip(context, s)).toList()
           : null,
