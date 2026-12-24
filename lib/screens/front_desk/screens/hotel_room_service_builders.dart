@@ -176,7 +176,9 @@ mixin _HotelRoomServiceBuildersMixin on State<HotelRoomServiceScreen> {
           SizedBox(
             width: 260,
             height: 38,
-            child: TextField(
+            child: Material(
+              type: MaterialType.transparency,
+              child: TextField(
               onChanged: (v) => setState(() => _search = v),
               decoration: InputDecoration(
                 hintText: 'Search requests...',
@@ -194,6 +196,7 @@ mixin _HotelRoomServiceBuildersMixin on State<HotelRoomServiceScreen> {
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide(color: borderColor)),
               ),
+            ),
             ),
           ),
         ],

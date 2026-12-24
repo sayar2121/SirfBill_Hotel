@@ -86,7 +86,15 @@ class _HotelRoomServiceScreenState extends State<HotelRoomServiceScreen>
 
     final selected = _requests[_selectedIdx.clamp(0, _requests.length - 1)];
 
-    return SingleChildScrollView(
+    return Localizations.override(
+      context: context,
+      delegates: const [
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+      ],
+      child: Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,6 +121,8 @@ class _HotelRoomServiceScreenState extends State<HotelRoomServiceScreen>
             _buildDetailsPanel(selected, cardBg, borderColor),
           ],
         ],
+      ),
+      ),
       ),
     );
   }
