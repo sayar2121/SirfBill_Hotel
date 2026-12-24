@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../widgets/room_service_menu_dialog.dart';
 import 'new_service_request_dialog.dart';
 
@@ -86,7 +86,15 @@ class _HotelRoomServiceScreenState extends State<HotelRoomServiceScreen>
 
     final selected = _requests[_selectedIdx.clamp(0, _requests.length - 1)];
 
-    return SingleChildScrollView(
+    return Localizations.override(
+      context: context,
+      delegates: const [
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+      ],
+      child: Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,11 +122,13 @@ class _HotelRoomServiceScreenState extends State<HotelRoomServiceScreen>
           ],
         ],
       ),
+      ),
+      ),
     );
   }
 
   @override
-  void _openNewRequestDialog() {
+    void _openNewRequestDialog() {
     showDialog(
       context: context,
       builder: (_) => NewServiceRequestDialog(

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../models/hardware_product_model.dart';
 import '../../../services/hardware/hardware_service.dart';
@@ -31,9 +31,9 @@ class _AdminHardwareTabState extends State<AdminHardwareTab>
     with _AdminHardwareTablesMixin {
   int _currentViewIndex = 0; // 0: Products Table, 1: Orders Table
   @override
-  List<HardwareProduct> _products = [];
+    List<HardwareProduct> _products = [];
   @override
-  List<HardwareOrderModel> _orders = [];
+    List<HardwareOrderModel> _orders = [];
   bool _isLoading = true;
   String? _error;
   String _selectedCategory = 'ALL';
@@ -85,7 +85,7 @@ class _AdminHardwareTabState extends State<AdminHardwareTab>
   }
 
   @override
-  Future<void> _handleSeedCatalog() async {
+    Future<void> _handleSeedCatalog() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -125,7 +125,7 @@ class _AdminHardwareTabState extends State<AdminHardwareTab>
   }
 
   @override
-  Future<void> _handleDeleteProduct(HardwareProduct product) async {
+    Future<void> _handleDeleteProduct(HardwareProduct product) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -158,7 +158,7 @@ class _AdminHardwareTabState extends State<AdminHardwareTab>
   }
 
   @override
-  void _showAddProductDialog([HardwareProduct? product]) {
+    void _showAddProductDialog([HardwareProduct? product]) {
     showDialog(
       context: context,
       builder: (ctx) => AddEditHardwareProductDialog(

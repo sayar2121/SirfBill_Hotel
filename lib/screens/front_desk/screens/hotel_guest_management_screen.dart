@@ -142,6 +142,7 @@ class _HotelGuestManagementScreenState
     } catch (e) {
       if (!mounted) return;
       AppToast.show(
+        // ignore: use_build_context_synchronously
         context,
         HotelBuildingService.extractErrorMessage(e),
         type: AppNotificationType.error,
