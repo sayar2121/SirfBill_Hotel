@@ -110,6 +110,8 @@ class BanquetHallBookingPreviewCard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         if (h.photos.isNotEmpty) ...[
+          Text('Photos (${h.photos.length})', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: textSecondary)),
+          const SizedBox(height: 6),
           SizedBox(
             height: 120,
             child: ListView.separated(
@@ -130,15 +132,34 @@ class BanquetHallBookingPreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
         ],
+        _specRow('Status', h.status, textSecondary, textPrimary),
+        if (h.nextBookingDate != null && h.nextBookingDate!.isNotEmpty)
+          _specRow('Next Event', h.nextBookingDate!, textSecondary, textPrimary),
         _specRow('Location', '${h.buildingName.isNotEmpty ? h.buildingName : 'Property-Wide'}${h.floorNumber != null ? ' • Floor ${h.floorNumber}' : ''}', textSecondary, textPrimary),
         _specRow('Capacity', '${h.capacity} Guests${h.theaterCapacity != null ? ' • Theater: ${h.theaterCapacity}' : ''}${h.banquetCapacity != null ? ' • Banquet: ${h.banquetCapacity}' : ''}', textSecondary, textPrimary),
         if (h.areaSqft != null || h.dimensions.isNotEmpty)
           _specRow('Dimensions', '${h.areaSqft != null ? '${h.areaSqft!.toStringAsFixed(0)} sq.ft' : ''}${h.dimensions.isNotEmpty ? ' (${h.dimensions})' : ''}', textSecondary, textPrimary),
         if (h.parkingSlots != null) _specRow('Parking', '${h.parkingSlots} slots', textSecondary, textPrimary),
+        _specRow('Catering Incl.', h.cateringIncluded ? 'Yes' : 'No', textSecondary, textPrimary),
+        _specRow('Outdoor / Lawn', h.isOutdoor ? 'Yes' : 'No', textSecondary, textPrimary),
         _specRow('Base Rent', '₹${h.baseRent.toStringAsFixed(0)} / day', textSecondary, textPrimary),
         if (h.description.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(h.description, style: TextStyle(fontSize: 11.5, color: textSecondary)),
+        ],
+        if (h.pricingByEventType.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text('Event Pricing', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: textSecondary)),
+          const SizedBox(height: 4),
+          ...h.pricingByEventType.entries.map((e) {
+            final rent = (e.value['hall_rent'] ?? h.baseRent).toStringAsFixed(0);
+            final plate = e.value['per_plate'] != null ? ' • ₹${e.value['per_plate']!.toStringAsFixed(0)}/plate' : '';
+            final decor = e.value['decoration_base'] != null ? ' • Decor ₹${e.value['decoration_base']!.toStringAsFixed(0)}' : '';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text('${e.key}: ₹$rent$plate$decor', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textPrimary)),
+            );
+          }),
         ],
         if (h.amenities.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -147,7 +168,7 @@ class BanquetHallBookingPreviewCard extends StatelessWidget {
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: h.amenities.take(10).map((a) => Container(
+            children: h.amenities.map((a) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8), border: Border.all(color: border)),
               child: Text(a, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),

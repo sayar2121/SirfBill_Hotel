@@ -103,7 +103,7 @@ class _BanquetHallPickerSectionState extends State<BanquetHallPickerSection> {
           )
         else
           SizedBox(
-            height: 186,
+            height: 235,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: filtered.length,
@@ -128,8 +128,7 @@ class _BanquetHallPickerSectionState extends State<BanquetHallPickerSection> {
                   },
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
-                    width: 235,
-                    padding: const EdgeInsets.all(12),
+                    width: 245,
                     decoration: BoxDecoration(
                       color: isSelected ? const Color(0xFF4F46E5).withValues(alpha: 0.08) : cardBg,
                       borderRadius: BorderRadius.circular(12),
@@ -141,40 +140,75 @@ class _BanquetHallPickerSectionState extends State<BanquetHallPickerSection> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Stack(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(color: stColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-                              child: Text(status, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: stColor)),
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                              child: h.photos.isNotEmpty
+                                  ? Image.network(
+                                      BanquetHall.fullPhotoUrl(h.photos.first),
+                                      width: double.infinity,
+                                      height: 82,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(height: 82, color: border, child: Center(child: Icon(Icons.villa_rounded, color: textSecondary))),
+                                    )
+                                  : Container(height: 82, color: border.withValues(alpha: 0.5), child: Center(child: Icon(Icons.villa_rounded, size: 28, color: textSecondary))),
                             ),
-                            const Spacer(),
+                            Positioned(
+                              top: 6,
+                              left: 6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(color: stColor, borderRadius: BorderRadius.circular(999)),
+                                child: Text(status, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
+                              ),
+                            ),
                             if (isSelected)
-                              const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF4F46E5)),
+                              const Positioned(
+                                top: 6,
+                                right: 6,
+                                child: CircleAvatar(radius: 10, backgroundColor: Colors.white, child: Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF4F46E5))),
+                              ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: textPrimary)),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${h.hallType} • ${h.buildingName.isNotEmpty ? h.buildingName : 'Property-Wide'}${h.floorNumber != null ? ' • Fl ${h.floorNumber}' : ''}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: textSecondary),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: textPrimary)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${h.hallType} • ${h.buildingName.isNotEmpty ? h.buildingName : 'Property-Wide'}${h.floorNumber != null ? ' • Fl ${h.floorNumber}' : ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 11, color: textSecondary),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${h.capacity} Guests${h.areaSqft != null ? ' • ${h.areaSqft!.toStringAsFixed(0)} sq.ft' : ''}${h.dimensions.isNotEmpty ? ' • ${h.dimensions}' : ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textPrimary),
+                                ),
+                                if (!isAvailable && h.nextBookingDate != null && h.nextBookingDate!.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text('Reserved: ${h.nextBookingDate}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: stColor)),
+                                ],
+                                const Spacer(),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('₹$rate / day', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
+                                    if (h.amenities.isNotEmpty)
+                                      Text('${h.amenities.length} amenities', style: TextStyle(fontSize: 10.5, color: textSecondary, fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${h.capacity} Guests${h.areaSqft != null ? ' • ${h.areaSqft!.toStringAsFixed(0)} sq.ft' : ''}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textPrimary),
-                        ),
-                        if (!isAvailable && h.nextBookingDate != null && h.nextBookingDate!.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text('Reserved: ${h.nextBookingDate}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: stColor)),
-                        ],
-                        const Spacer(),
-                        Text('₹$rate / day', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
                       ],
                     ),
                   ),
