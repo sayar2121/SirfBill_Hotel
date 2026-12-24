@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/hotel_property_context_provider.dart';
 import '../screens/admin/models/staff_hr_models.dart';
 import '../screens/admin/services/staff_hr_service.dart';
 
 class StaffHrState {
+  static const String customDesignationsPrefsKey = 'hotel_custom_designations_v1';
+
   final bool loading;
   final bool initialized;
   final String? error;
@@ -15,6 +19,7 @@ class StaffHrState {
   final List<SalaryAdvance> advances;
   final List<StaffPerformanceItem> performance;
   final List<EmployeeActivityLog> logs;
+  final Map<String, List<String>> customDesignationsByDept;
 
   const StaffHrState({
     this.loading = false,
@@ -28,7 +33,40 @@ class StaffHrState {
     this.advances = const [],
     this.performance = const [],
     this.logs = const [],
+    this.customDesignationsByDept = const {},
   });
+
+  List<String> get propertyDepartments {
+    final set = <String>{...staffDesignationsByDept.keys, ...customDesignationsByDept.keys};
+    for (final s in staff) {
+      if (s.department.trim().isNotEmpty) set.add(s.department.trim());
+    }
+    return set.toList();
+  }
+
+  List<String> designationsForDepartment(String department) {
+    final result = <String>{};
+    if (department == 'All') {
+      for (final list in staffDesignationsByDept.values) {
+        result.addAll(list);
+      }
+      for (final list in customDesignationsByDept.values) {
+        result.addAll(list);
+      }
+      for (final s in staff) {
+        if (s.designation.trim().isNotEmpty) result.add(s.designation.trim());
+      }
+    } else {
+      result.addAll(staffDesignationsByDept[department] ?? const []);
+      result.addAll(customDesignationsByDept[department] ?? const []);
+      for (final s in staff) {
+        if (s.department.toLowerCase() == department.toLowerCase() && s.designation.trim().isNotEmpty) {
+          result.add(s.designation.trim());
+        }
+      }
+    }
+    return result.toList();
+  }
 
   StaffHrState copyWith({
     bool? loading,
@@ -43,6 +81,7 @@ class StaffHrState {
     List<SalaryAdvance>? advances,
     List<StaffPerformanceItem>? performance,
     List<EmployeeActivityLog>? logs,
+    Map<String, List<String>>? customDesignationsByDept,
   }) =>
       StaffHrState(
         loading: loading ?? this.loading,
@@ -56,6 +95,7 @@ class StaffHrState {
         advances: advances ?? this.advances,
         performance: performance ?? this.performance,
         logs: logs ?? this.logs,
+        customDesignationsByDept: customDesignationsByDept ?? this.customDesignationsByDept,
       );
 }
 
@@ -70,12 +110,49 @@ class StaffHrNotifier extends Notifier<StaffHrState> {
     return _inFlight ??= loadAll();
   }
 
+  Future<Map<String, List<String>>> _loadCustomDesignations() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(StaffHrState.customDesignationsPrefsKey);
+      if (raw == null || raw.isEmpty) return const {};
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const {};
+      final map = <String, List<String>>{};
+      decoded.forEach((k, v) {
+        if (v is List) {
+          map[k.toString()] = v.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+        }
+      });
+      return map;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> addCustomDesignation(String department, String designation) async {
+    final trimmed = designation.trim();
+    if (trimmed.isEmpty) return;
+    final existing = state.designationsForDepartment(department);
+    if (existing.any((e) => e.toLowerCase() == trimmed.toLowerCase())) return;
+    final updated = Map<String, List<String>>.from(
+      state.customDesignationsByDept.map((k, v) => MapEntry(k, List<String>.from(v))),
+    );
+    final list = updated.putIfAbsent(department, () => []);
+    list.add(trimmed);
+    state = state.copyWith(customDesignationsByDept: updated);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(StaffHrState.customDesignationsPrefsKey, jsonEncode(updated));
+    } catch (_) {}
+  }
+
   Future<void> loadAll() async {
     state = state.copyWith(loading: true, clearError: true);
     try {
+      final customDesigs = await _loadCustomDesignations();
       final ctx = await ref.read(hotelPropertyContextProvider.notifier).ensureLoaded();
       if (ctx.propertyId.isEmpty) {
-        state = state.copyWith(loading: false, initialized: true);
+        state = state.copyWith(loading: false, initialized: true, customDesignationsByDept: customDesigs);
         return;
       }
       final pid = ctx.propertyId;
@@ -92,6 +169,7 @@ class StaffHrNotifier extends Notifier<StaffHrState> {
       state = state.copyWith(
         loading: false,
         initialized: true,
+        customDesignationsByDept: customDesigs,
         staff: results[0] as List<StaffMember>,
         shifts: results[1] as List<StaffShift>,
         attendance: results[2] as List<StaffAttendance>,

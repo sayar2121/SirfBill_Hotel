@@ -83,10 +83,8 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
-    const allDepts = ['All', 'Housekeeping', 'Front Desk', 'Accounts', 'Inventory', 'Banquet', 'Maintenance'];
-    final deptDesigs = _deptFilter == 'All'
-        ? staffDesignationsByDept.values.expand((e) => e).toList()
-        : (staffDesignationsByDept[_deptFilter] ?? const <String>[]);
+    final allDepts = ['All', ...hrState.propertyDepartments];
+    final deptDesigs = hrState.designationsForDepartment(_deptFilter);
     final desigs = <String>{'All', ...deptDesigs}.toList();
     if (!desigs.contains(_desigFilter)) _desigFilter = 'All';
 

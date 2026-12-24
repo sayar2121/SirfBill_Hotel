@@ -65,9 +65,7 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
     final hkCount = sState.staff.where((s) => s.department.toLowerCase().contains('housekeeping')).length;
     final freeCount = sState.staff.where((s) => s.workStatus.toLowerCase() == 'free').length;
     final pendingLeaves = sState.leaves.where((l) => l.status == 'Pending').length;
-    final deptDesigs = _deptFilter == 'All'
-        ? staffDesignationsByDept.values.expand((e) => e).toList()
-        : (staffDesignationsByDept[_deptFilter] ?? const <String>[]);
+    final deptDesigs = sState.designationsForDepartment(_deptFilter);
     final designations = <String>{'All', ...deptDesigs}.toList();
     if (!designations.contains(_desigFilter)) _desigFilter = 'All';
 
