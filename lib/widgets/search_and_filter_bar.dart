@@ -45,6 +45,8 @@ class SearchAndFilterBar extends StatelessWidget {
             prefixIcon: Icon(Icons.search_rounded, size: 18, color: textSecondary),
             filled: true,
             fillColor: cardBg,
+            isDense: true,
+            constraints: const BoxConstraints.tightFor(height: 40),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
@@ -56,18 +58,36 @@ class SearchAndFilterBar extends StatelessWidget {
           runSpacing: 8,
           children: filters.map((f) {
             final sel = selectedFilter == f;
-            return ChoiceChip(
-              label: Text(f),
-              selected: sel,
-              onSelected: (_) => onFilterChanged(f),
-              selectedColor: accentColor.withValues(alpha: 0.16),
-              labelStyle: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: sel ? accentColor : textSecondary,
+            return InkWell(
+              onTap: () => onFilterChanged(f),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: sel ? accentColor.withValues(alpha: 0.16) : cardBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: sel ? accentColor : borderColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (sel) ...[
+                      Icon(Icons.check_rounded, size: 15, color: accentColor),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(
+                      f,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: sel ? accentColor : textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              backgroundColor: cardBg,
-              side: BorderSide(color: sel ? accentColor : borderColor),
             );
           }).toList(),
         );
