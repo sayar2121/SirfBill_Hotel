@@ -98,7 +98,7 @@ mixin _HotelDashboardSidebarMixin on ConsumerState<HotelDashboardScreen> {
                               } else {
                                 _selectedModuleIndex = index;
                                 if (index == 1) {
-                                  _reservationSubIndex = 3;
+                                  _reservationSubIndex = 0;
                                   _reservationsExpanded = true;
                                 } else if (index == 3) {
                                   _roomsExpanded = true;
@@ -131,13 +131,6 @@ mixin _HotelDashboardSidebarMixin on ConsumerState<HotelDashboardScreen> {
                                 left: 24, top: 2, bottom: 4),
                             child: Column(
                               children: [
-                                _subMenuTile(
-                                  label: 'Dashboard',
-                                  active: _reservationSubIndex == 3,
-                                  onTap: () =>
-                                      setState(() => _reservationSubIndex = 3),
-                                  subTab: hotelSubTabForReservation(3),
-                                ),
                                 _subMenuTile(
                                   label: 'All Bookings',
                                   active: _reservationSubIndex == 0,

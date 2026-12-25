@@ -343,6 +343,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                       ),
                     27 => const HotelHousekeepingBanquetScreen(),
                     28 => const HotelHousekeepingHallManagementScreen(),
+                    29 => const HotelReservationDashboardScreen(),
                     _ => const HotelDashboardOverview(),
                   },
                   ),

@@ -145,6 +145,37 @@ class _HotelReservationDashboardScreenState extends State<HotelReservationDashbo
                   _kpi('Balance Due', '₹${balanceDue.toStringAsFixed(0)}', Icons.receipt_long_outlined, const Color(0xFFDC2626), cardBg, border, textPrimary, textSecondary),
                 ],
               ),
+              const SizedBox(height: 20),
+              Text('Bookings by Source', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textPrimary)),
+              const SizedBox(height: 10),
+              if (_sources.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)),
+                  child: const Center(child: Text('No source breakdown data yet.')),
+                )
+              else
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: _sources.map((s) {
+                    return Container(
+                      width: 210,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s.source, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: textPrimary)),
+                          const SizedBox(height: 6),
+                          Text('${s.count} booking(s)', style: TextStyle(fontSize: 12.5, color: textSecondary)),
+                          Text('₹${s.revenue.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F766E))),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
               if (_rooms.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Container(
@@ -194,37 +225,6 @@ class _HotelReservationDashboardScreenState extends State<HotelReservationDashbo
                 textPrimary,
                 textSecondary,
               ),
-              const SizedBox(height: 20),
-              Text('Bookings by Source', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textPrimary)),
-              const SizedBox(height: 10),
-              if (_sources.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)),
-                  child: const Center(child: Text('No source breakdown data yet.')),
-                )
-              else
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: _sources.map((s) {
-                    return Container(
-                      width: 210,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s.source, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: textPrimary)),
-                          const SizedBox(height: 6),
-                          Text('${s.count} booking(s)', style: TextStyle(fontSize: 12.5, color: textSecondary)),
-                          Text('₹${s.revenue.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F766E))),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
             ],
           ],
         ),
