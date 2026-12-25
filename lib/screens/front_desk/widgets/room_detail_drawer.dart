@@ -280,22 +280,11 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
         child: SafeArea(
           child: Column(
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 16, 10, 16),
-                decoration: BoxDecoration(color: accent.withValues(alpha: isDark ? 0.2 : 0.1), border: Border(bottom: BorderSide(color: border))),
-                child: Row(
-                  children: [
-                    Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.bed_rounded, color: Colors.white, size: 22)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Room ${_room.roomNumber}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textPrimary)),
-                        Text('${_room.categoryName} • ${_room.status}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: accent)),
-                      ]),
-                    ),
-                    IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.close_rounded, color: textSecondary)),
-                  ],
-                ),
+              DetailPanelHeader(
+                title: 'Room ${_room.roomNumber}',
+                subtitle: '${_room.categoryName} • ${_room.status}',
+                icon: Icons.bed_rounded,
+                accent: accent,
               ),
               Expanded(
                 child: SingleChildScrollView(

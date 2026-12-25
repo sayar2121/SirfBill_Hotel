@@ -110,9 +110,9 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
   @override
   Widget build(BuildContext context) {
     final h = _hall;
-    final hallBookings = ref
-        .watch(banquetProvider)
-        .bookings
+    final bState = ref.watch(banquetProvider);
+    final liveStatus = bState.effectiveHallStatus(h);
+    final hallBookings = bState.bookings
         .where((b) => b.hallId == h.id && b.status.toLowerCase() != 'cancelled')
         .toList()
       ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
@@ -121,7 +121,7 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
     final border = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    const accent = Color(0xFF7C3AED);
+    final accent = hallStatusColor(liveStatus);
 
     return Material(
       color: bg,
@@ -129,52 +129,32 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
       child: SafeArea(
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 10, 16),
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: isDark ? 0.2 : 0.09),
-                border: Border(bottom: BorderSide(color: border)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.villa_rounded, color: Colors.white, size: 22),
+            DetailPanelHeader(
+              title: h.name,
+              subtitle: '${h.hallType} • $liveStatus',
+              icon: Icons.villa_rounded,
+              accent: accent,
+              trailingActions: [
+                if (widget.canEdit)
+                  IconButton(
+                    tooltip: 'Edit Hall',
+                    onPressed: () async {
+                      await showDialog<void>(
+                        context: context,
+                        builder: (_) => BanquetHallDialog(
+                          propertyId: widget.propertyId,
+                          buildings: widget.buildings,
+                          existing: h,
+                          onSaved: () {
+                            Navigator.pop(context);
+                            widget.onMutated();
+                          },
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.edit_outlined, color: Color(0xFF1D4ED8)),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(h.name, style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: textPrimary)),
-                        Text('${h.hallType} • ${h.status}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent)),
-                      ],
-                    ),
-                  ),
-                  if (widget.canEdit)
-                    IconButton(
-                      tooltip: 'Edit Hall',
-                      onPressed: () async {
-                        await showDialog<void>(
-                          context: context,
-                          builder: (_) => BanquetHallDialog(
-                            propertyId: widget.propertyId,
-                            buildings: widget.buildings,
-                            existing: h,
-                            onSaved: () {
-                              Navigator.pop(context);
-                              widget.onMutated();
-                            },
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.edit_outlined, color: Color(0xFF1D4ED8)),
-                    ),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.close_rounded, color: textSecondary)),
-                ],
-              ),
+              ],
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -209,7 +189,7 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
                       ),
                       const SizedBox(height: 14),
                     ],
-                    _row('Status', h.status, textPrimary, textSecondary),
+                    _row('Status', liveStatus, textPrimary, textSecondary),
                     if (h.nextBookingDate != null && h.nextBookingDate!.isNotEmpty)
                       _row('Next Booking', h.nextBookingDate!, textPrimary, textSecondary),
                     _row('Building', h.buildingName.isNotEmpty ? h.buildingName : 'Property-Wide', textPrimary, textSecondary),
@@ -273,7 +253,7 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-                                      child: Text(b.status, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent)),
+                                      child: Text(b.status, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent)),
                                     ),
                                   ],
                                 ),
