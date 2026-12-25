@@ -51,7 +51,7 @@ class _HotelInventoryScreenState extends ConsumerState<HotelInventoryScreen> {
     final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
     final fieldFill = isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC);
 
-    final catNames = ['All', ...invState.categories.map((c) => c.name)];
+    final catNames = <String>{'All', ...invState.categories.map((c) => c.name.trim()).where((n) => n.isNotEmpty)}.toList();
     final selectedCat = catNames.contains(invState.selectedCategory) ? invState.selectedCategory : 'All';
 
     return SingleChildScrollView(

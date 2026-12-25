@@ -107,6 +107,16 @@ class HotelInventoryNotifier extends Notifier<HotelInventoryState> {
     return _inFlight ??= loadAll();
   }
 
+  List<T> _dedupeBy<T>(List<T> items, String Function(T) keyOf) {
+    final seen = <String>{};
+    final out = <T>[];
+    for (final item in items) {
+      final k = keyOf(item).trim().toLowerCase();
+      if (k.isNotEmpty && seen.add(k)) out.add(item);
+    }
+    return out;
+  }
+
   Future<void> loadAll() async {
     state = state.copyWith(loading: true, clearError: true);
     try {
@@ -137,9 +147,9 @@ class HotelInventoryNotifier extends Notifier<HotelInventoryState> {
         loading: false,
         initialized: true,
         stats: results[0] as InventoryStats,
-        stores: results[1] as List<InventoryStore>,
-        units: results[2] as List<InventoryUnit>,
-        categories: results[3] as List<InventoryCategory>,
+        stores: _dedupeBy(results[1] as List<InventoryStore>, (s) => s.name),
+        units: _dedupeBy(results[2] as List<InventoryUnit>, (u) => u.shortCode),
+        categories: _dedupeBy(results[3] as List<InventoryCategory>, (c) => c.name),
         items: results[4] as List<InventoryItem>,
         lowStockAlerts: results[5] as List<InventoryItem>,
         movements: results[6] as List<Map<String, dynamic>>,
