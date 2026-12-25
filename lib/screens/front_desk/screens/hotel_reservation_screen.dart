@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
@@ -268,7 +269,7 @@ class _HotelReservationScreenState extends ConsumerState<HotelReservationScreen>
           ),
           const SizedBox(height: 16),
           if (_loading)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+            const AppCardGridSkeleton(count: 6, cardHeight: 200, hasImage: false)
           else if (_error != null)
             Center(child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))))
           else if (items.isEmpty)

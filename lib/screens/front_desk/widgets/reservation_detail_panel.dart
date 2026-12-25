@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
@@ -199,7 +200,7 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const AppDetailPanelSkeleton()
                   : _error != null
                       ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626)))))
                       : d == null

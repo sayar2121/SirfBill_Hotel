@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../models/hardware_product_model.dart';
 import '../../../services/hardware/hardware_service.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../home/widgets/hardware_order_inquiry_dialog.dart';
 import '../../home/widgets/hardware_store_product_card.dart';
 import 'admin_hardware_category_filter_bar.dart';
@@ -95,10 +96,7 @@ class _AdminHardwareStoreTabState extends State<AdminHardwareStoreTab> {
 
           // 3. Grid View or States
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator(color: Color(0xFF10B981))),
-            )
+            const AppCardGridSkeleton(count: 6, cardHeight: 260, hasImage: true)
           else if (products.isEmpty)
             _buildEmptyState()
           else

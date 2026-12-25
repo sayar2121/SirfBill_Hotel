@@ -132,24 +132,22 @@ class AppCardGridSkeleton extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (hasImage) const AppSkeletonBox(width: double.infinity, height: 120, radius: 13),
+                  if (hasImage) AppSkeletonBox(width: double.infinity, height: cardHeight < 260 ? 84 : 120, radius: 13),
                   const Expanded(
                     child: Padding(
-                      padding: EdgeInsets.all(14),
+                      padding: EdgeInsets.all(12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          AppSkeletonBox(width: 150, height: 16),
-                          SizedBox(height: 8),
-                          AppSkeletonBox(width: 200, height: 12),
-                          SizedBox(height: 8),
-                          AppSkeletonBox(width: 120, height: 12),
+                          AppSkeletonBox(width: 140, height: 15),
+                          SizedBox(height: 6),
+                          AppSkeletonBox(width: 190, height: 11),
                           Spacer(),
                           Row(
                             children: [
-                              AppSkeletonBox(width: 72, height: 24, radius: 12),
+                              AppSkeletonBox(width: 68, height: 22, radius: 11),
                               SizedBox(width: 8),
-                              AppSkeletonBox(width: 72, height: 24, radius: 12),
+                              AppSkeletonBox(width: 68, height: 22, radius: 11),
                             ],
                           ),
                         ],

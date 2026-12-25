@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/front_desk_booking_models.dart';
 
 class AvailableRoomPickerCard extends StatefulWidget {
@@ -221,7 +222,7 @@ class _AvailableRoomPickerCardState extends State<AvailableRoomPickerCard> {
           ),
           const SizedBox(height: 12),
           if (widget.loadingRooms)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: CircularProgressIndicator()))
+            const AppHorizontalCardsSkeleton(height: 170, cardWidth: 220)
           else if (widget.roomsError != null)
             Text(widget.roomsError!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5))
           else if (filtered.isEmpty)

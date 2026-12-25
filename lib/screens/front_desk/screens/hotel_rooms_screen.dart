@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../admin/models/hotel_building_model.dart';
 import '../models/hotel_floor_model.dart';
 import '../models/hotel_room_model.dart';
@@ -229,7 +230,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
           _buildFilters(cardBg, borderColor, textPrimary, textSecondary),
           const SizedBox(height: 16),
           if (_isLoading)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+            const AppCardGridSkeleton(count: 6, cardHeight: 220, hasImage: true)
           else if (_errorMessage != null && _rooms.isEmpty)
             _statusBox(Icons.cloud_off_rounded, const Color(0xFFDC2626), 'Could not load rooms', _errorMessage!, cardBg, borderColor, textPrimary, textSecondary, showRetry: true)
           else if (filtered.isEmpty)

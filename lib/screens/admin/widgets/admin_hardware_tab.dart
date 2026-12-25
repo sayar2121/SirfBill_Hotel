@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../models/hardware_product_model.dart';
 import '../../../services/hardware/hardware_service.dart';
+import '../../../widgets/app_skeletons.dart';
 import 'admin_hardware_dialogs.dart';
 import '../../../../widgets/app_toast.dart';
 
@@ -324,8 +325,7 @@ class _AdminHardwareTabState extends State<AdminHardwareTab>
         // Main Content Area
         Expanded(
           child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xFF10B981)))
+              ? const SingleChildScrollView(child: AppTableSkeleton(rows: 6, columns: 5))
               : _error != null
                   ? _buildErrorView()
                   : _currentViewIndex == 0

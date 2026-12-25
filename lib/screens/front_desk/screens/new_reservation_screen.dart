@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/pricing_rules_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/front_desk_booking_models.dart';
 import '../models/hotel_pricing_models.dart';
 import '../services/front_desk_booking_service.dart';
@@ -304,7 +305,12 @@ class _NewReservationScreenState extends ConsumerState<NewReservationScreen> {
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
-    if (_loadingInit) return const Center(child: CircularProgressIndicator());
+    if (_loadingInit) {
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(20),
+        child: AppDashboardSectionsSkeleton(),
+      );
+    }
 
     final nights = _checkOut.difference(_checkIn).inDays;
     final rate = double.tryParse(_nightlyRateCtrl.text.trim()) ?? 0.0;

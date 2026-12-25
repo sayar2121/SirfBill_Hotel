@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../../../widgets/search_and_filter_bar.dart';
 import '../../admin/models/hotel_building_model.dart';
@@ -317,7 +318,7 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
           ),
           const SizedBox(height: 16),
           if (_isLoading || _isLoadingFloors)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+            const AppCardGridSkeleton(count: 6, cardHeight: 230, hasImage: false)
           else if (_errorMessage != null && _floors.isEmpty)
             _buildStatusBox(Icons.cloud_off_rounded, const Color(0xFFDC2626), 'Could not load floors', _errorMessage!, cardBg, const Color(0xFFDC2626).withValues(alpha: 0.4), textPrimary, textSecondary, showRetry: true)
           else if (_buildings.isEmpty)

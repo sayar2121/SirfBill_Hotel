@@ -7,19 +7,14 @@ class _LoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.all(40),
-        decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor)),
-        child: const Column(mainAxisSize: MainAxisSize.min, children: [
-          CircularProgressIndicator(),
+    return const SingleChildScrollView(
+      padding: EdgeInsets.all(20),
+      child: Column(
+        children: [
+          AppKpiStripSkeleton(count: 4),
           SizedBox(height: 16),
-          Text('Loading properties…',
-              style: TextStyle(color: Color(0xFF64748B))),
-        ]),
+          AppDashboardSectionsSkeleton(),
+        ],
       ),
     );
   }
@@ -32,20 +27,9 @@ class _LoadingDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.all(40),
-        decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor)),
-        child: const Column(mainAxisSize: MainAxisSize.min, children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text('Loading property details…',
-              style: TextStyle(color: Color(0xFF64748B))),
-        ]),
-      ),
+    return const SingleChildScrollView(
+      padding: EdgeInsets.all(20),
+      child: AppDashboardSectionsSkeleton(),
     );
   }
 }

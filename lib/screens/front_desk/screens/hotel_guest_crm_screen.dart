@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/guest_crm_notifier.dart';
 import '../../../providers/guest_crm_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/guest_crm_models.dart';
 import '../services/guest_crm_service.dart';
 import '../widgets/guest_crm_form_dialog.dart';
@@ -107,7 +108,7 @@ class _HotelGuestCrmScreenState extends ConsumerState<HotelGuestCrmScreen> {
 
   Widget _buildDetailArea(String propertyId, GuestCrmState gState, GuestCrmNotifier notifier, Color cardBg, Color borderColor, bool isDark) {
     if (gState.loading && gState.selectedDetail == null) {
-      return const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()));
+      return const AppDetailPanelSkeleton();
     }
     if (gState.selectedDetail == null) {
       return Container(
@@ -234,7 +235,7 @@ class _HotelGuestCrmScreenState extends ConsumerState<HotelGuestCrmScreen> {
           ),
           const SizedBox(height: 12),
           if (gState.loading && gState.guests.isEmpty)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: CircularProgressIndicator()))
+            const AppTableSkeleton(rows: 6, columns: 3)
           else if (gState.guests.isEmpty)
             const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: Text('No guests found.')))
           else

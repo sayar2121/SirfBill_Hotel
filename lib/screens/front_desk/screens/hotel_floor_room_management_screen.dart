@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_floor_model.dart';
 import '../models/hotel_room_model.dart';
@@ -55,9 +56,7 @@ class HotelFloorRoomManagementScreen extends ConsumerWidget {
               state, notifier, cardBg, borderColor, textPrimary, textSecondary),
           const SizedBox(height: 16),
           if (state.isLoading || state.isLoadingFloors)
-            const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(child: CircularProgressIndicator()))
+            const AppCardGridSkeleton(count: 6, cardHeight: 220, hasImage: false)
           else if (state.errorMessage != null && state.floors.isEmpty)
             _buildStatusBox(
                 Icons.cloud_off_rounded,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/subscription_plan_models.dart';
 import '../services/subscription_api_service.dart';
 import 'subscription_branch_selector.dart';
@@ -141,7 +142,16 @@ class _AdminSubscriptionTabState extends State<AdminSubscriptionTab> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading && _status == null) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFF10B981)));
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(20),
+        child: Column(
+          children: [
+            AppKpiStripSkeleton(count: 3),
+            SizedBox(height: 16),
+            AppCardGridSkeleton(count: 3, cardHeight: 260, hasImage: false),
+          ],
+        ),
+      );
     }
 
     final screenWidth = MediaQuery.of(context).size.width;

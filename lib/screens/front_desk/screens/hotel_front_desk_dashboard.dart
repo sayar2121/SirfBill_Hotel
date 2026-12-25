@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/index.dart';
 import '../services/index.dart';
 import '../widgets/index.dart';
@@ -391,14 +392,13 @@ class _LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return const SingleChildScrollView(
+      padding: EdgeInsets.all(20),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 16),
-          Text('Loading Front Desk Dashboard...',
-              style: TextStyle(color: textSecondary)),
+          AppKpiStripSkeleton(count: 4),
+          SizedBox(height: 18),
+          AppDashboardSectionsSkeleton(),
         ],
       ),
     );

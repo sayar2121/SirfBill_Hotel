@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
@@ -127,7 +128,13 @@ class _HotelReservationDashboardScreenState extends State<HotelReservationDashbo
             ),
             const SizedBox(height: 16),
             if (_loading)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+              const Column(
+                children: [
+                  AppKpiStripSkeleton(count: 8),
+                  SizedBox(height: 18),
+                  AppDashboardSectionsSkeleton(),
+                ],
+              )
             else if (_error != null)
               Text(_error!, style: const TextStyle(color: Color(0xFFDC2626)))
             else ...[
