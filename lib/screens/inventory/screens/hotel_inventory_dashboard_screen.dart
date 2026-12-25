@@ -162,11 +162,14 @@ class _HotelInventoryDashboardScreenState
                     inv.movements.isEmpty
                         ? [Text('No stock movements recorded yet.', style: TextStyle(fontSize: 12.5, color: textSecondary))]
                         : inv.movements.take(6).map((m) {
-                            final isIn = (m['movement_type'] ?? '').toString().toUpperCase() == 'IN';
+                            final mType = (m['movement_type'] ?? m['type'] ?? (((m['quantity'] as num?) ?? 0) >= 0 ? 'IN' : 'OUT')).toString();
+                            final isIn = mType.toUpperCase() == 'IN' || ((m['quantity'] as num?) ?? 0) >= 0;
+                            final itemName = (m['item_name'] ?? inv.items.where((i) => i.id == m['item_id']?.toString()).firstOrNull?.name ?? 'Item').toString();
+                            final storeName = (m['store_name'] ?? inv.stores.where((s) => s.id == m['store_id']?.toString()).firstOrNull?.name ?? '').toString();
                             return _listRow(
-                              '${m['item_name'] ?? 'Item'} (${m['quantity'] ?? 0})',
-                              '${m['department'] ?? m['store_name'] ?? ''} • ${(m['created_at'] ?? '').toString().split('T').first}',
-                              (m['movement_type'] ?? 'IN').toString(),
+                              '$itemName (${m['quantity'] ?? 0})',
+                              '${m['department'] ?? storeName} • ${(m['created_at'] ?? '').toString().split('T').first}',
+                              mType,
                               isIn ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
                               textPrimary,
                               textSecondary,

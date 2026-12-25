@@ -145,16 +145,19 @@ class HotelPurchaseTabViews extends StatelessWidget {
           label: const Text('Create PO'),
         ),
         columns: const [DataColumn(label: Text('PO NUMBER')), DataColumn(label: Text('VENDOR')), DataColumn(label: Text('DATE')), DataColumn(label: Text('TOTAL')), DataColumn(label: Text('STATUS')), DataColumn(label: Text('ACTION'))],
-        rows: state.orders.map((po) => DataRow(cells: [
+        rows: state.orders.map((po) {
+              final vName = po.vendorName.isNotEmpty ? po.vendorName : (state.vendors.where((v) => v.id == po.vendorId).firstOrNull?.name ?? '-');
+              return DataRow(cells: [
               DataCell(Text(po.poNumber, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-              DataCell(Text(po.vendorName)),
+              DataCell(Text(vName)),
               DataCell(Text(po.orderDate)),
               DataCell(Text('₹${po.totalAmount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700))),
               DataCell(_badge(po.status, _statusColor(po.status))),
               DataCell(po.status.toLowerCase() != 'received' && po.status.toLowerCase() != 'cancelled'
                   ? ElevatedButton(onPressed: () => HotelPurchaseDialogs.showGrnDialog(context, propertyId: propertyId, state: state, inv: invState, fromPo: po, onSaved: onRefresh), child: const Text('Receive GRN', style: TextStyle(fontSize: 11)))
                   : const Text('Completed', style: TextStyle(fontSize: 11.5, color: Color(0xFF16A34A)))),
-            ])).toList(),
+            ]);
+            }).toList(),
       );
 
   Widget _buildGrns(BuildContext context) => _buildMapTab(
@@ -201,9 +204,11 @@ class HotelPurchaseTabViews extends StatelessWidget {
                 label: const Text('Add Invoice'),
               ),
         columns: const [DataColumn(label: Text('INVOICE #')), DataColumn(label: Text('VENDOR')), DataColumn(label: Text('DATE')), DataColumn(label: Text('TOTAL')), DataColumn(label: Text('BALANCE')), DataColumn(label: Text('STATUS')), DataColumn(label: Text('ACTION'))],
-        rows: state.invoices.map((inv) => DataRow(cells: [
+        rows: state.invoices.map((inv) {
+              final vName = inv.vendorName.isNotEmpty ? inv.vendorName : (state.vendors.where((v) => v.id == inv.vendorId).firstOrNull?.name ?? '-');
+              return DataRow(cells: [
               DataCell(Text(inv.invoiceNumber, style: const TextStyle(fontWeight: FontWeight.w700))),
-              DataCell(Text(inv.vendorName)),
+              DataCell(Text(vName)),
               DataCell(Text(inv.invoiceDate)),
               DataCell(Text('₹${inv.totalAmount.toStringAsFixed(0)}')),
               DataCell(Text('₹${inv.balanceDue.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -234,7 +239,8 @@ class HotelPurchaseTabViews extends StatelessWidget {
                       child: const Text('Pay', style: TextStyle(fontSize: 11)),
                     )
                   : const Text('Paid', style: TextStyle(color: Color(0xFF16A34A), fontWeight: FontWeight.w600))),
-            ])).toList(),
+            ]);
+            }).toList(),
       );
 
   Widget _buildReturns(BuildContext context) => _buildMapTab(
@@ -289,10 +295,27 @@ class HotelPurchaseTabViews extends StatelessWidget {
         ],
       );
 
+  String _resolveMapValue(Map<String, dynamic> m, String key) {
+    final raw = m[key];
+    if (raw != null && raw.toString().trim().isNotEmpty) {
+      return raw.toString().split('T').first;
+    }
+    if (key == 'vendor_name') {
+      final id = m['vendor_id']?.toString();
+      final match = state.vendors.where((v) => v.id == id).firstOrNull;
+      if (match != null) return match.name;
+    } else if (key == 'store_name') {
+      final id = m['store_id']?.toString();
+      final match = invState.stores.where((s) => s.id == id).firstOrNull;
+      if (match != null) return match.name;
+    }
+    return '-';
+  }
+
   Widget _buildMapTab(String title, List<Map<String, dynamic>> items, List<String> keys, {Widget? trailing}) => _shell(
         title: title,
         trailing: trailing,
         columns: keys.map((k) => DataColumn(label: Text(k.replaceAll('_', ' ').toUpperCase()))).toList(),
-        rows: items.map((m) => DataRow(cells: keys.map((k) => DataCell(Text((m[k] ?? '-').toString().split('T').first, style: const TextStyle(fontSize: 12)))).toList())).toList(),
+        rows: items.map((m) => DataRow(cells: keys.map((k) => DataCell(Text(_resolveMapValue(m, k), style: const TextStyle(fontSize: 12)))).toList())).toList(),
       );
 }

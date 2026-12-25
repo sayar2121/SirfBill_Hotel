@@ -110,7 +110,41 @@ class HotelInventoryTabViews extends StatelessWidget {
             label: const Text('Adjust Stock'),
           ),
         ),
-      6 => _buildMapTable(context, 'Batch & Expiry Tracking (${state.batches.length})', state.batches, ['item_name', 'batch_number', 'quantity', 'expiry_date', 'received_date']),
+      6 => _buildMapTable(
+          context,
+          'Batch & Expiry Tracking (${state.batches.length})',
+          state.batches,
+          ['item_name', 'batch_number', 'quantity', 'expiry_date', 'received_date'],
+          trailing: state.items.isEmpty
+              ? null
+              : OutlinedButton.icon(
+                  onPressed: () => HotelInventoryDialogs.showSimpleFormDialog(
+                    context,
+                    title: 'Add Batch (${state.items.first.name})',
+                    fields: [
+                      (key: 'batch', label: 'Batch Number *', initial: 'B-${DateTime.now().millisecondsSinceEpoch % 1000}'),
+                      (key: 'qty', label: 'Quantity', initial: '25'),
+                      (key: 'cost', label: 'Unit Cost (₹)', initial: '${state.items.first.unitCost}'),
+                      (key: 'exp', label: 'Expiry (YYYY-MM-DD)', initial: DateTime.now().add(const Duration(days: 365)).toIso8601String().split('T').first),
+                    ],
+                    onSubmit: (v) async {
+                      await HotelInventoryService.createBatch({
+                        'property_id': propertyId,
+                        'item_id': state.items.first.id,
+                        'store_id': state.items.first.storeId,
+                        'batch_number': v['batch'],
+                        'quantity': double.tryParse(v['qty'] ?? '1') ?? 1,
+                        'unit_cost': double.tryParse(v['cost'] ?? '0') ?? 0,
+                        'expiry_date': v['exp'],
+                        'received_date': DateTime.now().toIso8601String().split('T').first,
+                      });
+                      onRefresh();
+                    },
+                  ),
+                  icon: const Icon(Icons.qr_code_2_rounded, size: 15),
+                  label: const Text('Add Batch'),
+                ),
+        ),
       8 => _buildMapTable(
           context,
           'Wastage Tracking (${state.wastage.length})',
@@ -143,7 +177,40 @@ class HotelInventoryTabViews extends StatelessWidget {
             label: const Text('Log Wastage'),
           ),
         ),
-      9 => _buildMapTable(context, 'Physical Stock Audits (${state.audits.length})', state.audits, ['audit_date', 'store_name', 'total_items', 'variance_count', 'created_at']),
+      9 => _buildMapTable(
+          context,
+          'Physical Stock Audits (${state.audits.length})',
+          state.audits,
+          ['audit_date', 'store_name', 'total_items', 'variance_count', 'created_at'],
+          trailing: state.items.isEmpty
+              ? null
+              : OutlinedButton.icon(
+                  onPressed: () => HotelInventoryDialogs.showSimpleFormDialog(
+                    context,
+                    title: 'New Physical Audit (${state.items.first.name})',
+                    fields: [
+                      (key: 'phys', label: 'Physical Qty (System: ${state.items.first.currentStock})', initial: '${state.items.first.currentStock}'),
+                      (key: 'notes', label: 'Notes', initial: 'Routine audit'),
+                    ],
+                    onSubmit: (v) async {
+                      final it = state.items.first;
+                      final phys = double.tryParse(v['phys'] ?? '${it.currentStock}') ?? it.currentStock;
+                      await HotelInventoryService.createAudit({
+                        'property_id': propertyId,
+                        'store_id': it.storeId,
+                        'audit_date': DateTime.now().toIso8601String().split('T').first,
+                        'items': [
+                          {'item_id': it.id, 'system_qty': it.currentStock, 'physical_qty': phys, 'variance': phys - it.currentStock, 'notes': v['notes'] ?? ''}
+                        ],
+                        'auto_adjust': true,
+                      });
+                      onRefresh();
+                    },
+                  ),
+                  icon: const Icon(Icons.fact_check_outlined, size: 15),
+                  label: const Text('New Audit'),
+                ),
+        ),
       10 => _buildValuationView(context),
       11 => _buildMapTable(
           context,
@@ -327,12 +394,49 @@ class HotelInventoryTabViews extends StatelessWidget {
         ],
       );
 
+  String _resolveMapValue(Map<String, dynamic> m, String key) {
+    final raw = m[key];
+    if (raw != null && raw.toString().trim().isNotEmpty) {
+      return raw.toString().split('T').first;
+    }
+    if (key == 'item_name') {
+      final id = m['item_id']?.toString();
+      final match = state.items.where((i) => i.id == id).firstOrNull;
+      if (match != null) return match.name;
+    } else if (key == 'store_name') {
+      final id = m['store_id']?.toString();
+      final match = state.stores.where((s) => s.id == id).firstOrNull;
+      if (match != null) return match.name;
+    } else if (key == 'from_store_name') {
+      final id = m['from_store_id']?.toString();
+      final match = state.stores.where((s) => s.id == id).firstOrNull;
+      if (match != null) return match.name;
+    } else if (key == 'to_store_name') {
+      final id = m['to_store_id']?.toString();
+      final match = state.stores.where((s) => s.id == id).firstOrNull;
+      if (match != null) return match.name;
+    } else if (key == 'movement_type') {
+      final t = m['type']?.toString();
+      if (t != null && t.isNotEmpty) return t;
+      final q = (m['quantity'] as num?) ?? 0;
+      return q >= 0 ? 'IN' : 'OUT';
+    } else if (key == 'category') {
+      return 'Uncategorized';
+    } else if (key == 'total_items' && m['items'] is List) {
+      return '${(m['items'] as List).length}';
+    } else if (key == 'variance_count' && m['items'] is List) {
+      final vCount = (m['items'] as List).whereType<Map>().where((x) => ((x['variance'] as num?) ?? 0) != 0).length;
+      return '$vCount';
+    }
+    return '-';
+  }
+
   Widget _buildMapTable(BuildContext context, String title, List<Map<String, dynamic>> items, List<String> keys, {Widget? trailing}) => _tableShell(
         context,
         title: title,
         trailing: trailing,
         columns: keys.map((k) => DataColumn(label: Text(k.replaceAll('_', ' ').toUpperCase()))).toList(),
-        rows: items.map((m) => DataRow(cells: keys.map((k) => DataCell(Text((m[k] ?? '-').toString().split('T').first, style: const TextStyle(fontSize: 12)))).toList())).toList(),
+        rows: items.map((m) => DataRow(cells: keys.map((k) => DataCell(Text(_resolveMapValue(m, k), style: const TextStyle(fontSize: 12)))).toList())).toList(),
       );
 
   Widget _buildValuationView(BuildContext context) => Column(
