@@ -1,0 +1,175 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/hotel_property_context_provider.dart';
+import '../screens/inventory/models/hotel_inventory_models.dart';
+import '../screens/inventory/services/hotel_inventory_service.dart';
+
+class HotelInventoryState {
+  final bool loading;
+  final bool initialized;
+  final String? error;
+  final String? selectedStoreId;
+  final String selectedCategory;
+  final String searchQuery;
+  final InventoryStats stats;
+  final List<InventoryStore> stores;
+  final List<InventoryUnit> units;
+  final List<InventoryCategory> categories;
+  final List<InventoryItem> items;
+  final List<InventoryItem> lowStockAlerts;
+  final List<Map<String, dynamic>> movements;
+  final List<Map<String, dynamic>> transfers;
+  final List<Map<String, dynamic>> adjustments;
+  final List<Map<String, dynamic>> batches;
+  final List<Map<String, dynamic>> wastage;
+  final List<Map<String, dynamic>> audits;
+  final InventoryValuationSummary valuation;
+  final List<Map<String, dynamic>> consumption;
+
+  const HotelInventoryState({
+    this.loading = false,
+    this.initialized = false,
+    this.error,
+    this.selectedStoreId,
+    this.selectedCategory = 'All',
+    this.searchQuery = '',
+    this.stats = const InventoryStats(),
+    this.stores = const [],
+    this.units = const [],
+    this.categories = const [],
+    this.items = const [],
+    this.lowStockAlerts = const [],
+    this.movements = const [],
+    this.transfers = const [],
+    this.adjustments = const [],
+    this.batches = const [],
+    this.wastage = const [],
+    this.audits = const [],
+    this.valuation = const InventoryValuationSummary(),
+    this.consumption = const [],
+  });
+
+  HotelInventoryState copyWith({
+    bool? loading,
+    bool? initialized,
+    String? error,
+    bool clearError = false,
+    String? selectedStoreId,
+    bool clearStore = false,
+    String? selectedCategory,
+    String? searchQuery,
+    InventoryStats? stats,
+    List<InventoryStore>? stores,
+    List<InventoryUnit>? units,
+    List<InventoryCategory>? categories,
+    List<InventoryItem>? items,
+    List<InventoryItem>? lowStockAlerts,
+    List<Map<String, dynamic>>? movements,
+    List<Map<String, dynamic>>? transfers,
+    List<Map<String, dynamic>>? adjustments,
+    List<Map<String, dynamic>>? batches,
+    List<Map<String, dynamic>>? wastage,
+    List<Map<String, dynamic>>? audits,
+    InventoryValuationSummary? valuation,
+    List<Map<String, dynamic>>? consumption,
+  }) =>
+      HotelInventoryState(
+        loading: loading ?? this.loading,
+        initialized: initialized ?? this.initialized,
+        error: clearError ? null : (error ?? this.error),
+        selectedStoreId: clearStore ? null : (selectedStoreId ?? this.selectedStoreId),
+        selectedCategory: selectedCategory ?? this.selectedCategory,
+        searchQuery: searchQuery ?? this.searchQuery,
+        stats: stats ?? this.stats,
+        stores: stores ?? this.stores,
+        units: units ?? this.units,
+        categories: categories ?? this.categories,
+        items: items ?? this.items,
+        lowStockAlerts: lowStockAlerts ?? this.lowStockAlerts,
+        movements: movements ?? this.movements,
+        transfers: transfers ?? this.transfers,
+        adjustments: adjustments ?? this.adjustments,
+        batches: batches ?? this.batches,
+        wastage: wastage ?? this.wastage,
+        audits: audits ?? this.audits,
+        valuation: valuation ?? this.valuation,
+        consumption: consumption ?? this.consumption,
+      );
+}
+
+class HotelInventoryNotifier extends Notifier<HotelInventoryState> {
+  Future<void>? _inFlight;
+
+  @override
+  HotelInventoryState build() => const HotelInventoryState();
+
+  Future<void> ensureLoaded() {
+    if (state.initialized && !state.loading) return Future.value();
+    return _inFlight ??= loadAll();
+  }
+
+  Future<void> loadAll() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final ctx = await ref.read(hotelPropertyContextProvider.notifier).ensureLoaded();
+      if (ctx.propertyId.isEmpty) {
+        state = state.copyWith(loading: false, initialized: true);
+        return;
+      }
+      final pid = ctx.propertyId;
+      final sid = state.selectedStoreId;
+      final results = await Future.wait([
+        HotelInventoryService.fetchStats(pid, storeId: sid),
+        HotelInventoryService.fetchStores(pid),
+        HotelInventoryService.fetchUnits(pid),
+        HotelInventoryService.fetchCategories(pid),
+        HotelInventoryService.fetchItems(pid, storeId: sid, category: state.selectedCategory, q: state.searchQuery),
+        HotelInventoryService.fetchLowStockAlerts(pid, storeId: sid),
+        HotelInventoryService.fetchMovements(pid, storeId: sid),
+        HotelInventoryService.fetchTransfers(pid),
+        HotelInventoryService.fetchAdjustments(pid),
+        HotelInventoryService.fetchBatches(pid, storeId: sid),
+        HotelInventoryService.fetchWastage(pid),
+        HotelInventoryService.fetchAudits(pid),
+        HotelInventoryService.fetchValuation(pid, storeId: sid),
+        HotelInventoryService.fetchConsumption(pid, storeId: sid),
+      ]);
+      state = state.copyWith(
+        loading: false,
+        initialized: true,
+        stats: results[0] as InventoryStats,
+        stores: results[1] as List<InventoryStore>,
+        units: results[2] as List<InventoryUnit>,
+        categories: results[3] as List<InventoryCategory>,
+        items: results[4] as List<InventoryItem>,
+        lowStockAlerts: results[5] as List<InventoryItem>,
+        movements: results[6] as List<Map<String, dynamic>>,
+        transfers: results[7] as List<Map<String, dynamic>>,
+        adjustments: results[8] as List<Map<String, dynamic>>,
+        batches: results[9] as List<Map<String, dynamic>>,
+        wastage: results[10] as List<Map<String, dynamic>>,
+        audits: results[11] as List<Map<String, dynamic>>,
+        valuation: results[12] as InventoryValuationSummary,
+        consumption: results[13] as List<Map<String, dynamic>>,
+      );
+    } catch (e) {
+      state = state.copyWith(loading: false, initialized: true, error: HotelInventoryService.extractError(e));
+    } finally {
+      _inFlight = null;
+    }
+  }
+
+  void setStore(String? storeId) {
+    state = state.copyWith(selectedStoreId: storeId, clearStore: storeId == null || storeId.isEmpty);
+    loadAll();
+  }
+
+  void setCategory(String category) {
+    state = state.copyWith(selectedCategory: category);
+    loadAll();
+  }
+
+  void setSearch(String q) {
+    state = state.copyWith(searchQuery: q);
+    loadAll();
+  }
+}

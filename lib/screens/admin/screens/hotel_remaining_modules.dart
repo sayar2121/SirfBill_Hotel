@@ -279,32 +279,6 @@ class _ModuleTablePageState extends State<_ModuleTablePage> {
 }
 
 
-class HotelPurchaseScreen extends StatelessWidget {
-  const HotelPurchaseScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const _ModuleTablePage(
-      title: 'Purchase & Vendor Management',
-      subtitle: 'Requisition → Approval → Purchase Order → GRN → Invoice → Payment',
-      actionLabel: 'Create Purchase Order',
-      kpis: [
-        _KpiItem('Active Vendors', '32', Icons.local_shipping_outlined, Color(0xFF1E3A8A)),
-        _KpiItem('Open POs', '6', Icons.receipt_long_outlined, Color(0xFFD97706)),
-        _KpiItem('This Month Spend', '₹2,14,000', Icons.payments_outlined, Color(0xFF0F766E)),
-        _KpiItem('Vendor Payable', '₹52,000', Icons.pending_actions_outlined, Color(0xFFDC2626)),
-      ],
-      columns: ['PO Number', 'Vendor', 'Department', 'Amount', 'Stage'],
-      rows: [
-        ['PO-401', 'Metro Cash & Carry', 'Kitchen & F&B', '₹34,500', 'GRN Completed'],
-        ['PO-402', 'LinenCraft India', 'Housekeeping', '₹52,000', 'PO Approved'],
-        ['PO-403', 'Sparkle Chemicals', 'Housekeeping', '₹12,800', 'Invoice Paid'],
-      ],
-    );
-  }
-}
-
-
 class HotelStaffHrScreen extends StatelessWidget {
   const HotelStaffHrScreen({super.key});
 

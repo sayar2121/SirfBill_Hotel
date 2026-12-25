@@ -1,23 +1,31 @@
 import 'package:material_ui/material_ui.dart';
+import '../models/hotel_inventory_models.dart';
 
 class InventoryKpiStrip extends StatelessWidget {
+  final InventoryStats stats;
   final Color cardBg;
   final bool isDark;
 
-  const InventoryKpiStrip({super.key, required this.cardBg, required this.isDark});
+  const InventoryKpiStrip({
+    super.key,
+    required this.stats,
+    required this.cardBg,
+    required this.isDark,
+  });
 
   @override
   Widget build(BuildContext context) {
-    const kpis = [
-      ('Total Items', '248', Icons.inventory_2_rounded, Color(0xFF1D4ED8)),
-      ('Low Stock Alerts', '12', Icons.warning_amber_rounded, Color(0xFFD97706)),
-      ('Active Stores', '4', Icons.store_rounded, Color(0xFF0F766E)),
-      ('Stock Valuation', '₹4,85,200', Icons.currency_rupee_rounded, Color(0xFF7C3AED)),
+    final kpis = [
+      ('Total Items', '${stats.totalItems}', Icons.inventory_2_rounded, const Color(0xFF1D4ED8)),
+      ('Low Stock Alerts', '${stats.lowStockAlerts}', Icons.warning_amber_rounded, const Color(0xFFD97706)),
+      ('Active Stores', '${stats.activeStores}', Icons.store_rounded, const Color(0xFF0F766E)),
+      ('Stock Valuation', '₹${stats.totalValuation.toStringAsFixed(0)}', Icons.currency_rupee_rounded, const Color(0xFF7C3AED)),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w = ((constraints.maxWidth - 36) / 4).clamp(180.0, 320.0);
+        final cols = constraints.maxWidth >= 900 ? 4 : (constraints.maxWidth >= 460 ? 2 : 1);
+        final w = (constraints.maxWidth - 12 * (cols - 1)) / cols;
         return Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -39,13 +47,7 @@ class InventoryKpiStrip extends StatelessWidget {
                         ),
                   boxShadow: isDark
                       ? null
-                      : [
-                          BoxShadow(
-                            color: k.$4.withValues(alpha: 0.08),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                      : [BoxShadow(color: k.$4.withValues(alpha: 0.08), blurRadius: 14, offset: const Offset(0, 4))],
                 ),
                 child: Row(
                   children: [
@@ -60,7 +62,7 @@ class InventoryKpiStrip extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(k.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                          Text(k.$2, style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF0F172A))),
+                          Text(k.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF0F172A))),
                         ],
                       ),
                     ),
