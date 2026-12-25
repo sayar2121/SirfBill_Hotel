@@ -41,11 +41,13 @@ class AuthRoleHelper {
           r == 'BUILDING_MANAGER' ||
           r == 'MANAGER' ||
           r == 'STAFF';
-    } else if (m.contains('account')) {
+    } else if (m.contains('account') || m.contains('finance')) {
       return r == 'ACCOUNTS' ||
           r == 'ACCOUNTANT' ||
+          r == 'FINANCE' ||
           r == 'BUILDING_MANAGER' ||
-          r == 'MANAGER';
+          r == 'MANAGER' ||
+          r == 'STAFF';
     } else if (m.contains('pos') || m.contains('billing')) {
       if (isInventoryUser || isKitchenUser || isWaiterUser || isCrmUser) return false;
       return r == 'CASHIER' || r == 'POS' || (r == 'MANAGER' && !isInventoryUser && !isCrmUser);

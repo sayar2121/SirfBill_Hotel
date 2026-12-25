@@ -59,7 +59,9 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
     final isBackendRole = nameLower.contains('admin') ||
         nameLower.contains('front') ||
         nameLower.contains('reception') ||
-        nameLower.contains('housekeeping');
+        nameLower.contains('housekeeping') ||
+        nameLower.contains('account') ||
+        nameLower.contains('finance');
     if (!isBackendRole &&
         (widget.nextRoute == '/hotel-dashboard' ||
             widget.nextRoute == '/inventory')) {
@@ -98,7 +100,7 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
             ? HotelRole.reception
             : nameLower.contains('housekeeping')
                 ? HotelRole.housekeeping
-                : nameLower.contains('account')
+                : (nameLower.contains('account') || nameLower.contains('finance'))
                     ? HotelRole.accounts
                     : nameLower.contains('inventory')
                         ? HotelRole.inventory
