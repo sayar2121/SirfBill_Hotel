@@ -54,9 +54,14 @@ class AuthRoleHelper {
     } else if (m.contains('kitchen') || m.contains('chef') || m.contains('kds')) {
       if (isInventoryUser || isPosUser || isWaiterUser || isCrmUser) return false;
       return r == 'CHEF' || r == 'KITCHEN' || r == 'KDS';
-    } else if (m.contains('inventory') || m.contains('stock') || m.contains('purchase')) {
+    } else if (m.contains('inventory') || m.contains('stock') || m.contains('purchase') || m.contains('store')) {
       if (isPosUser || isKitchenUser || isWaiterUser || isCrmUser) return false;
-      return r == 'INVENTORY' || r == 'STOCK' || (r == 'MANAGER' && isInventoryUser);
+      return r == 'INVENTORY' ||
+          r == 'STOCK' ||
+          r == 'STOREKEEPER' ||
+          r == 'BUILDING_MANAGER' ||
+          r == 'MANAGER' ||
+          r == 'STAFF';
     } else if (m.contains('waiter') || m.contains('captain') || m.contains('server')) {
       if (isInventoryUser || isPosUser || isKitchenUser || isCrmUser) return false;
       return r == 'WAITER' || r == 'CAPTAIN' || r == 'SERVER';

@@ -41,7 +41,9 @@ class AuthService {
           lowerMod.contains('housekeeping') ||
           lowerMod.contains('account') ||
           lowerMod.contains('finance') ||
-          lowerMod.contains('inventory');
+          lowerMod.contains('inventory') ||
+          lowerMod.contains('store') ||
+          lowerMod.contains('purchase');
       final response = await ApiClient().dio.post(
         isHotelStaffLogin ? '/api/auth/hotel/login' : '/api/auth/admin-login',
         data: isHotelStaffLogin
