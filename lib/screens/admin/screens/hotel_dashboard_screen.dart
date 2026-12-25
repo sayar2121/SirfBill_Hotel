@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../../inventory/screens/hotel_inventory_dashboard_screen.dart';
 import '../../inventory/screens/hotel_inventory_screen.dart';
 import '../../inventory/screens/hotel_purchase_screen.dart';
 import '../../counter/widgets/about/about_us_dialog.dart';
@@ -345,6 +346,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                     27 => const HotelHousekeepingBanquetScreen(),
                     28 => const HotelHousekeepingHallManagementScreen(),
                     29 => const HotelReservationDashboardScreen(),
+                    30 => const HotelInventoryDashboardScreen(),
                     _ => const HotelDashboardOverview(),
                   },
                   ),
