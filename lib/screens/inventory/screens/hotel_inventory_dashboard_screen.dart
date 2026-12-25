@@ -129,7 +129,7 @@ class _HotelInventoryDashboardScreenState
                     'Low Stock Alerts (${inv.lowStockAlerts.length})',
                     inv.lowStockAlerts.isEmpty
                         ? [Text('All items are above minimum stock levels.', style: TextStyle(fontSize: 12.5, color: textSecondary))]
-                        : inv.lowStockAlerts.take(6).map((e) => _listRow(e.name, '${e.storeName} • ${e.currentStock.toStringAsFixed(0)} / ${e.minStock.toStringAsFixed(0)} ${e.unit}', e.status, const Color(0xFFD97706), textPrimary, textSecondary, border)).toList(),
+                        : inv.lowStockAlerts.map((e) => _listRow(e.name, '${e.storeName} • ${e.currentStock.toStringAsFixed(0)} / ${e.minStock.toStringAsFixed(0)} ${e.unit}', e.status, const Color(0xFFD97706), textPrimary, textSecondary, border)).toList(),
                     cardBg,
                     border,
                     textPrimary,
@@ -139,8 +139,11 @@ class _HotelInventoryDashboardScreenState
                     pur.orders.isEmpty && pendingReqs.isEmpty
                         ? [Text('No open requisitions or purchase orders.', style: TextStyle(fontSize: 12.5, color: textSecondary))]
                         : [
-                            ...pendingReqs.take(3).map((r) => _listRow('${r.reqCode.isNotEmpty ? r.reqCode : 'REQ'} • ${r.department}', '${r.items.length} item(s) • Priority: ${r.priority}', r.status, const Color(0xFFD97706), textPrimary, textSecondary, border)),
-                            ...pur.orders.take(4).map((o) => _listRow('${o.poNumber} • ${o.vendorName}', '₹${o.totalAmount.toStringAsFixed(0)} • ${o.orderDate}', o.status, const Color(0xFF2563EB), textPrimary, textSecondary, border)),
+                            ...pendingReqs.map((r) => _listRow('${r.reqCode.isNotEmpty ? r.reqCode : 'REQ'} • ${r.department}', '${r.items.length} item(s) • Priority: ${r.priority}', r.status, const Color(0xFFD97706), textPrimary, textSecondary, border)),
+                            ...pur.orders.map((o) {
+                              final vName = o.vendorName.isNotEmpty ? o.vendorName : (pur.vendors.where((v) => v.id == o.vendorId).firstOrNull?.name ?? 'Vendor');
+                              return _listRow('${o.poNumber} • $vName', '₹${o.totalAmount.toStringAsFixed(0)} • ${o.orderDate}', o.status, const Color(0xFF2563EB), textPrimary, textSecondary, border);
+                            }),
                           ],
                     cardBg,
                     border,
@@ -161,7 +164,7 @@ class _HotelInventoryDashboardScreenState
                     'Recent Stock Movements (${inv.movements.length})',
                     inv.movements.isEmpty
                         ? [Text('No stock movements recorded yet.', style: TextStyle(fontSize: 12.5, color: textSecondary))]
-                        : inv.movements.take(6).map((m) {
+                        : inv.movements.map((m) {
                             final mType = (m['movement_type'] ?? m['type'] ?? (((m['quantity'] as num?) ?? 0) >= 0 ? 'IN' : 'OUT')).toString();
                             final isIn = mType.toUpperCase() == 'IN' || ((m['quantity'] as num?) ?? 0) >= 0;
                             final itemName = (m['item_name'] ?? inv.items.where((i) => i.id == m['item_id']?.toString()).firstOrNull?.name ?? 'Item').toString();
@@ -184,7 +187,7 @@ class _HotelInventoryDashboardScreenState
                     'Vendor Outstanding (${pur.outstanding.length})',
                     pur.outstanding.isEmpty
                         ? [Text('No vendor balances yet.', style: TextStyle(fontSize: 12.5, color: textSecondary))]
-                        : pur.outstanding.take(6).map((v) => _listRow(
+                        : pur.outstanding.map((v) => _listRow(
                               '${v['name'] ?? 'Vendor'} (${v['vendor_code'] ?? ''})',
                               'Phone: ${v['phone'] ?? '-'}',
                               '₹${((v['outstanding_balance'] as num?) ?? 0).toStringAsFixed(0)}',
@@ -240,6 +243,7 @@ class _HotelInventoryDashboardScreenState
 
   Widget _sectionCard(String title, List<Widget> rows, Color cardBg, Color border, Color textPrimary) => Container(
         width: double.infinity,
+        height: 500,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)),
         child: Column(
@@ -247,7 +251,12 @@ class _HotelInventoryDashboardScreenState
           children: [
             Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textPrimary)),
             const SizedBox(height: 10),
-            ...rows,
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: rows,
+              ),
+            ),
           ],
         ),
       );
