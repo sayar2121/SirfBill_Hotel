@@ -235,6 +235,7 @@ class HotelInventoryDialogs {
               onPressed: saving
                   ? null
                   : () async {
+                      if (fromId == toId) { setS(() => err = 'Source and destination stores must be different.'); return; }
                       setS(() { saving = true; err = null; });
                       try {
                         final item = state.items.firstWhere((i) => i.id == itemId);
@@ -304,17 +305,39 @@ class HotelInventoryDialogs {
                       initialValue: fromId,
                       decoration: const InputDecoration(labelText: 'From Store', border: OutlineInputBorder(), isDense: true),
                       items: state.stores.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(),
-                      onChanged: (v) { if (v != null) setS(() => fromId = v); },
+                      onChanged: (v) {
+                        if (v != null) {
+                          setS(() {
+                            fromId = v;
+                            if (toId == fromId) {
+                              toId = state.stores.firstWhere((s) => s.id != fromId, orElse: () => state.stores.first).id;
+                            }
+                          });
+                        }
+                      },
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
-                      initialValue: toId,
+                      key: ValueKey('to_store_$fromId'),
+                      initialValue: toId == fromId
+                          ? state.stores.firstWhere((s) => s.id != fromId, orElse: () => state.stores.first).id
+                          : toId,
                       decoration: const InputDecoration(labelText: 'To Store', border: OutlineInputBorder(), isDense: true),
-                      items: state.stores.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(),
-                      onChanged: (v) { if (v != null) setS(() => toId = v); },
+                      items: state.stores.map((s) {
+                        final isSource = s.id == fromId;
+                        return DropdownMenuItem(
+                          value: s.id,
+                          enabled: !isSource,
+                          child: Text(
+                            isSource ? '${s.name} (Source)' : s.name,
+                            style: isSource ? const TextStyle(color: Color(0xFF94A3B8)) : null,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (v) { if (v != null && v != fromId) setS(() => toId = v); },
                     ),
                   ),
                 ]),
@@ -331,6 +354,7 @@ class HotelInventoryDialogs {
               onPressed: saving
                   ? null
                   : () async {
+                      if (fromId == toId) { setS(() => err = 'Source and destination stores must be different.'); return; }
                       setS(() { saving = true; err = null; });
                       try {
                         await HotelInventoryService.createTransfer({
@@ -390,6 +414,7 @@ class HotelInventoryDialogs {
               onPressed: saving
                   ? null
                   : () async {
+                      if (fromId == toId) { setS(() => err = 'Source and destination stores must be different.'); return; }
                       setS(() { saving = true; err = null; });
                       try {
                         await onSubmit({for (final e in ctrls.entries) e.key: e.value.text.trim()});
