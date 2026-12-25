@@ -4,6 +4,7 @@ import '../../../notifiers/hotel_purchase_notifier.dart';
 import '../../../utils/form_validators.dart';
 import '../models/hotel_purchase_models.dart';
 import '../services/hotel_purchase_service.dart';
+import 'hotel_inventory_dialogs.dart';
 
 class HotelPurchaseDialogs {
   static Future<void> showVendorDialog(
@@ -388,7 +389,7 @@ class HotelPurchaseDialogs {
                 Row(children: [
                   Expanded(child: TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch # (opt)', border: OutlineInputBorder(), isDense: true))),
                   const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: expCtrl, decoration: const InputDecoration(labelText: 'Expiry (YYYY-MM-DD)', border: OutlineInputBorder(), isDense: true))),
+                  Expanded(child: ExpiryDateField(controller: expCtrl, onChanged: () => setS(() {}))),
                 ]),
               ],
             ),

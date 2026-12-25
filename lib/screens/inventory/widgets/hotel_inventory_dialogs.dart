@@ -3,6 +3,44 @@ import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../models/hotel_inventory_models.dart';
 import '../services/hotel_inventory_service.dart';
 
+/// Shared read-only date picker field for optional expiry dates (YYYY-MM-DD).
+class ExpiryDateField extends StatelessWidget {
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  const ExpiryDateField({super.key, required this.controller, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      readOnly: true,
+      onTap: () async {
+        final initial = DateTime.tryParse(controller.text.trim()) ?? DateTime.now().add(const Duration(days: 180));
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: initial,
+          firstDate: DateTime.now().subtract(const Duration(days: 30)),
+          lastDate: DateTime(2040),
+        );
+        if (picked != null) {
+          controller.text = picked.toIso8601String().split('T').first;
+          onChanged();
+        }
+      },
+      decoration: InputDecoration(
+        labelText: 'Expiry Date (opt)',
+        hintText: 'Select date',
+        border: const OutlineInputBorder(),
+        isDense: true,
+        suffixIcon: controller.text.isNotEmpty
+            ? IconButton(icon: const Icon(Icons.close_rounded, size: 16), onPressed: () { controller.clear(); onChanged(); })
+            : const Icon(Icons.calendar_today_rounded, size: 16),
+      ),
+    );
+  }
+}
+
 class HotelInventoryDialogs {
   static Future<void> showItemDialog(
     BuildContext context, {
@@ -85,7 +123,7 @@ class HotelInventoryDialogs {
                     const SizedBox(width: 8),
                     Expanded(child: TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch # (opt)', border: OutlineInputBorder(), isDense: true))),
                     const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: expCtrl, decoration: const InputDecoration(labelText: 'Expiry (YYYY-MM-DD)', border: OutlineInputBorder(), isDense: true))),
+                    Expanded(child: ExpiryDateField(controller: expCtrl, onChanged: () => setS(() {}))),
                   ]),
                 ],
               ),
