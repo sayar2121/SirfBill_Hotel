@@ -235,7 +235,6 @@ class HotelInventoryDialogs {
               onPressed: saving
                   ? null
                   : () async {
-                      if (fromId == toId) { setS(() => err = 'Source and destination stores must be different.'); return; }
                       setS(() { saving = true; err = null; });
                       try {
                         final item = state.items.firstWhere((i) => i.id == itemId);
@@ -414,7 +413,6 @@ class HotelInventoryDialogs {
               onPressed: saving
                   ? null
                   : () async {
-                      if (fromId == toId) { setS(() => err = 'Source and destination stores must be different.'); return; }
                       setS(() { saving = true; err = null; });
                       try {
                         await onSubmit({for (final e in ctrls.entries) e.key: e.value.text.trim()});
