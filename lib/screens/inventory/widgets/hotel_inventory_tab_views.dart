@@ -370,9 +370,7 @@ class HotelInventoryTabViews extends StatelessWidget {
             ),
             columns: const [DataColumn(label: Text('SHORT CODE')), DataColumn(label: Text('UNIT NAME')), DataColumn(label: Text('ACTION'))],
             rows: state.units
-                .map((u) => DataRow(
-                      onSelectChanged: (_) => showInventoryUnitDetailPanel(context, unit: u, propertyId: propertyId, onMutated: onRefresh),
-                      cells: [
+                .map((u) => DataRow(cells: [
                       DataCell(Text(u.shortCode, style: const TextStyle(fontWeight: FontWeight.w700))),
                       DataCell(Text(u.name)),
                       DataCell(Row(
