@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../services/hotel_inventory_service.dart';
+import 'hotel_inventory_detail_panels.dart';
 import 'hotel_inventory_dialogs.dart';
 
 class HotelInventoryTabViews extends StatelessWidget {
@@ -47,6 +48,7 @@ class HotelInventoryTabViews extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minWidth: c.maxWidth),
                   child: DataTable(
+                    showCheckboxColumn: false,
                     headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
                     columns: columns,
                     rows: rows,
@@ -271,7 +273,15 @@ class HotelInventoryTabViews extends StatelessWidget {
       ],
       rows: list.map((e) {
         final c = _stockColor(e.status);
-        return DataRow(cells: [
+        return DataRow(
+          onSelectChanged: (_) => showInventoryItemDetailPanel(
+            context,
+            item: e,
+            propertyId: propertyId,
+            state: state,
+            onMutated: onRefresh,
+          ),
+          cells: [
           DataCell(Text(e.itemCode, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
           DataCell(Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5))),
           DataCell(Text(e.category, style: const TextStyle(fontSize: 12))),
@@ -328,7 +338,9 @@ class HotelInventoryTabViews extends StatelessWidget {
         ),
         columns: const [DataColumn(label: Text('CODE')), DataColumn(label: Text('STORE NAME')), DataColumn(label: Text('DEPARTMENT')), DataColumn(label: Text('MANAGER')), DataColumn(label: Text('STATUS'))],
         rows: state.stores
-            .map((s) => DataRow(cells: [
+            .map((s) => DataRow(
+                  onSelectChanged: (_) => showInventoryStoreDetailPanel(context, store: s, onMutated: onRefresh),
+                  cells: [
                   DataCell(Text(s.code, style: const TextStyle(fontWeight: FontWeight.w700))),
                   DataCell(Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600))),
                   DataCell(Text(s.department)),
@@ -358,10 +370,18 @@ class HotelInventoryTabViews extends StatelessWidget {
             ),
             columns: const [DataColumn(label: Text('SHORT CODE')), DataColumn(label: Text('UNIT NAME')), DataColumn(label: Text('ACTION'))],
             rows: state.units
-                .map((u) => DataRow(cells: [
+                .map((u) => DataRow(
+                      onSelectChanged: (_) => showInventoryUnitDetailPanel(context, unit: u, propertyId: propertyId, onMutated: onRefresh),
+                      cells: [
                       DataCell(Text(u.shortCode, style: const TextStyle(fontWeight: FontWeight.w700))),
                       DataCell(Text(u.name)),
-                      DataCell(IconButton(icon: const Icon(Icons.delete_outline, size: 17, color: Color(0xFFDC2626)), onPressed: () async { await HotelInventoryService.deleteUnit(u.id); onRefresh(); })),
+                      DataCell(Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit_outlined, size: 17), onPressed: () => showInventoryUnitDetailPanel(context, unit: u, propertyId: propertyId, onMutated: onRefresh)),
+                          IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline, size: 17, color: Color(0xFFDC2626)), onPressed: () async { await HotelInventoryService.deleteUnit(u.id); onRefresh(); }),
+                        ],
+                      )),
                     ]))
                 .toList(),
           ),

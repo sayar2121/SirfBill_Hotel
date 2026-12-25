@@ -33,6 +33,7 @@ class HotelInventoryService {
   }
 
   static Future<void> createStore(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/stores', data: payload);
+  static Future<void> updateStore(String id, Map<String, dynamic> payload) => _dio.patch('/api/hotel/inventory/stores/$id', data: payload);
   static Future<void> deleteStore(String id) => _dio.delete('/api/hotel/inventory/stores/$id');
 
   static Future<List<InventoryUnit>> fetchUnits(String propertyId) async {
