@@ -57,14 +57,11 @@ class CounterDashboardHeader extends StatelessWidget {
 
   Widget _buildShortcutChip(BuildContext context, HeaderShortcutItem item) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: () => onShortcutModule?.call(item.moduleIndex),
-      borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
@@ -91,7 +88,6 @@ class CounterDashboardHeader extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
