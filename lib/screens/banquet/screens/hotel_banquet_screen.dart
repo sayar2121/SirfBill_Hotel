@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/banquet_notifier.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/banquet_models.dart';
 import '../widgets/banquet_booking_calendar.dart';
 import '../widgets/banquet_hall_card.dart';
@@ -99,7 +100,13 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
             _buildTabs(bState, borderColor, isDark),
             const SizedBox(height: 16),
             if (bState.loading && !bState.initialized)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+              const Column(
+                children: [
+                  AppTableSkeleton(rows: 5, columns: 5),
+                  SizedBox(height: 16),
+                  AppCardGridSkeleton(count: 3, cardHeight: 280),
+                ],
+              )
             else if (bState.error != null)
               Text(bState.error!, style: const TextStyle(color: Color(0xFFDC2626)))
             else if (_tab == 0)

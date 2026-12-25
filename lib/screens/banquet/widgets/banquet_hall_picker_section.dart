@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/banquet_models.dart';
 
 /// Horizontal hall & banquet selector showing ALL halls with live availability/status badges (matching Room Booking UX).
@@ -93,7 +94,7 @@ class _BanquetHallPickerSectionState extends State<BanquetHallPickerSection> {
         ),
         const SizedBox(height: 10),
         if (widget.loading)
-          const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: LinearProgressIndicator())
+          const AppHorizontalCardsSkeleton(height: 235, cardWidth: 245)
         else if (filtered.isEmpty)
           Container(
             width: double.infinity,

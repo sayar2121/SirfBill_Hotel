@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../config/api_constants.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../../front_desk/widgets/guest_identity_documents_section.dart';
 import '../models/banquet_models.dart';
@@ -258,7 +259,7 @@ class _BanquetSettlementDialogState extends State<BanquetSettlementDialog> {
     );
 
     final bodyContent = _loading
-        ? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+        ? const AppDetailPanelSkeleton()
         : SingleChildScrollView(
             padding: widget.asSidePanel ? const EdgeInsets.all(20) : EdgeInsets.zero,
             child: Column(

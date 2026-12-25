@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../providers/hotel_inventory_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../widgets/hotel_inventory_dialogs.dart';
 import '../widgets/hotel_inventory_tab_views.dart';
 import '../widgets/inventory_kpi_strip.dart';
@@ -148,7 +149,7 @@ class _HotelInventoryScreenState extends ConsumerState<HotelInventoryScreen> {
           ],
           const SizedBox(height: 16),
           if (invState.loading && !invState.initialized)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            const AppTableSkeleton(rows: 6, columns: 7)
           else
             HotelInventoryTabViews(
               activeTab: _activeFeature,

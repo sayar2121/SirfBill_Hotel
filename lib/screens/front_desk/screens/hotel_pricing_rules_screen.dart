@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/pricing_rules_notifier.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/pricing_rules_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../widgets/pricing_rule_dialogs.dart';
 
 class HotelPricingRulesScreen extends ConsumerStatefulWidget {
@@ -130,7 +131,7 @@ class _HotelPricingRulesScreenState extends ConsumerState<HotelPricingRulesScree
               ),
               const Divider(height: 24),
               if (pState.loading && !pState.initialized)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+                const AppTableSkeleton(rows: 5, columns: 5)
               else if (pState.error != null)
                 Text(pState.error!, style: const TextStyle(color: Color(0xFFDC2626)))
               else if (_activeTab == 0)

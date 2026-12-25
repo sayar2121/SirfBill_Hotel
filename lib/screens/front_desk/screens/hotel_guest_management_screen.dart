@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import '../models/index.dart';
 import '../services/index.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/app_toast.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../admin/services/hotel_building_service.dart'
@@ -289,18 +290,7 @@ class _HotelGuestManagementScreenState
   Widget _buildGuestList(
       Color cardBg, Color borderColor, Color textPrimary, Color textSecondary) {
     if (_isLoading && _guests.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(40),
-          child: Column(
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text('Loading guests...', style: TextStyle(color: textSecondary)),
-            ],
-          ),
-        ),
-      );
+      return const AppTableSkeleton(rows: 6, columns: 5);
     }
 
     if (_error != null && _guests.isEmpty) {

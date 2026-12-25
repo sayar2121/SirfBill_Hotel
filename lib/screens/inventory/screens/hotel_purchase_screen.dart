@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_inventory_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/hotel_purchase_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../widgets/hotel_purchase_dialogs.dart';
 import '../widgets/hotel_purchase_tab_views.dart';
 
@@ -184,7 +185,7 @@ class _HotelPurchaseScreenState extends ConsumerState<HotelPurchaseScreen> {
           ],
           const SizedBox(height: 14),
           if (pState.loading && !pState.initialized)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            const AppTableSkeleton(rows: 6, columns: 6)
           else
             HotelPurchaseTabViews(
               activeTab: _activeTab,

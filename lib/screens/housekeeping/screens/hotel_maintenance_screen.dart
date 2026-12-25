@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/maintenance_models.dart';
 import '../services/maintenance_service.dart';
@@ -331,7 +332,7 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
                 const Text('Electrical, plumbing, AC servicing & automatic out-of-order room blocking', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                 const SizedBox(height: 12),
                 if (_loading)
-                  const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+                  const AppTableSkeleton(rows: 6, columns: 5)
                 else if (_error != null)
                   Text(_error!, style: const TextStyle(color: Color(0xFFDC2626)))
                 else if (filtered.isEmpty)

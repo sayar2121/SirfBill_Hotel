@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../config/api_client.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../front_desk/services/hotel_floor_room_service.dart';
 import '../models/housekeeping_models.dart';
 import '../services/housekeeping_service.dart';
@@ -318,7 +319,7 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
           ),
           const SizedBox(height: 14),
           if (_loading)
-            const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+            const AppTableSkeleton(rows: 6, columns: 6)
           else if (_error != null)
             Padding(padding: const EdgeInsets.all(16), child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))))
           else if (items.isEmpty)

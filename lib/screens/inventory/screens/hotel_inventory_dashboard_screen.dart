@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_inventory_provider.dart';
 import '../../../providers/hotel_purchase_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 
 class HotelInventoryDashboardScreen extends ConsumerStatefulWidget {
   const HotelInventoryDashboardScreen({super.key});
@@ -68,7 +69,13 @@ class _HotelInventoryDashboardScreenState
             ),
             const SizedBox(height: 16),
             if (loading)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+              const Column(
+                children: [
+                  AppKpiStripSkeleton(count: 8),
+                  SizedBox(height: 18),
+                  AppDashboardSectionsSkeleton(),
+                ],
+              )
             else ...[
               LayoutBuilder(
                 builder: (_, c) {

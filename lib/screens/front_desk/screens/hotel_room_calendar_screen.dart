@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/pms_reservation_service.dart';
@@ -125,7 +126,7 @@ class _HotelRoomCalendarScreenState extends State<HotelRoomCalendarScreen> {
             _buildControlsBar(types, cardBg, borderColor, isDark),
             const SizedBox(height: 16),
             if (_loading)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+              const AppTableSkeleton(rows: 7, columns: 7)
             else if (_error != null)
               Center(child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))))
             else if (_viewMode == 'Month')

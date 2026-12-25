@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_building_model.dart';
 import '../models/room_category_model.dart';
@@ -294,7 +295,7 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
           ),
           const SizedBox(height: 16),
           if (_isLoading || _isLoadingCategories)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+            const AppCardGridSkeleton(count: 6, cardHeight: 240, hasImage: true)
           else if (_errorMessage != null && _categories.isEmpty)
             RoomCategoryStatusBox(icon: Icons.cloud_off_rounded, iconColor: const Color(0xFFDC2626), title: 'Could not load room categories', subtitle: _errorMessage!, cardBg: cardBg, borderColor: const Color(0xFFDC2626).withValues(alpha: 0.4), textPrimary: textPrimary, textSecondary: textSecondary, onRetry: _loadInitial)
           else if (filtered.isEmpty)

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/banquet_notifier.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/search_and_filter_bar.dart';
 import '../../banquet/models/banquet_models.dart';
 import '../../banquet/widgets/banquet_booking_calendar.dart';
@@ -180,7 +181,7 @@ class _HotelHousekeepingHallManagementScreenState
             Text('Banquet Halls & Conference Rooms (${filteredHalls.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: textPrimary)),
             const SizedBox(height: 12),
             if (bState.loading && bState.halls.isEmpty)
-              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+              const AppCardGridSkeleton(count: 6, cardHeight: 320, hasImage: true)
             else if (filteredHalls.isEmpty)
               Container(
                 padding: const EdgeInsets.all(28),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/search_and_filter_bar.dart';
 import '../../banquet/models/banquet_models.dart';
 import '../../banquet/services/banquet_service.dart';
@@ -153,7 +154,7 @@ class _AdminBanquetHallsScreenState extends ConsumerState<AdminBanquetHallsScree
             ),
             const SizedBox(height: 16),
             if (bState.loading && bState.halls.isEmpty && bState.packages.isEmpty)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+              const AppCardGridSkeleton(count: 6, cardHeight: 320, hasImage: true)
             else if (bState.error != null)
               Text(bState.error!, style: const TextStyle(color: Color(0xFFDC2626)))
             else if (_tab == 0)

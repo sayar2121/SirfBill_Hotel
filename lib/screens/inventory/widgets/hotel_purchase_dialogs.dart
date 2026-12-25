@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../notifiers/hotel_purchase_notifier.dart';
 import '../../../utils/form_validators.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/hotel_purchase_models.dart';
 import '../services/hotel_purchase_service.dart';
 import 'hotel_inventory_dialogs.dart';
@@ -440,7 +441,7 @@ class HotelPurchaseDialogs {
         future: HotelPurchaseService.fetchVendorLedger(vendorId, propertyId),
         builder: (ctx, snap) {
           if (!snap.hasData) {
-            return AlertDialog(title: const Text('Supplier Ledger'), content: SizedBox(width: 520, height: 180, child: snap.hasError ? Text('${snap.error}') : const Center(child: CircularProgressIndicator())));
+            return AlertDialog(title: const Text('Supplier Ledger'), content: SizedBox(width: 560, height: 220, child: snap.hasError ? Text('${snap.error}') : const AppTableSkeleton(rows: 4, columns: 5)));
           }
           final data = snap.data!;
           final entries = (data['entries'] is List) ? (data['entries'] as List).whereType<Map>().toList() : const <Map>[];

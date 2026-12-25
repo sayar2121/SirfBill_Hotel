@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../../../widgets/search_and_filter_bar.dart';
 import '../models/hotel_building_model.dart';
@@ -280,7 +281,7 @@ class _HotelBuildingsScreenState extends State<HotelBuildingsScreen> {
           ),
           const SizedBox(height: 16),
           if (_isLoading)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator()))
+            const AppCardGridSkeleton(count: 6, cardHeight: 220, hasImage: false)
           else if (_errorMessage != null && _buildings.isEmpty)
             BuildingErrorState(errorMessage: _errorMessage!, cardBg: cardBg, textPrimary: textPrimary, textSecondary: textSecondary, onRetry: _loadInitial, onCreate: _openCreateBuilding)
           else if (filtered.isEmpty)

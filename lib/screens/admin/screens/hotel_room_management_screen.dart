@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../front_desk/models/hotel_floor_model.dart';
 import '../../front_desk/services/hotel_floor_service.dart';
 import '../../front_desk/widgets/add_room_to_floor_dialog.dart';
@@ -283,7 +284,7 @@ class _HotelRoomManagementScreenState extends State<HotelRoomManagementScreen> {
             ),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const SingleChildScrollView(child: AppCardGridSkeleton(count: 6, cardHeight: 220, hasImage: true))
                 : filtered.isEmpty
                     ? Center(
                         child: Text(

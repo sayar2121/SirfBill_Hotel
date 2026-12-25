@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../admin/models/staff_hr_models.dart';
 import '../../admin/services/staff_hr_service.dart';
 import '../../admin/widgets/employee_card.dart';
@@ -223,7 +224,7 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
           ),
           const SizedBox(height: 16),
           if (_loading)
-            const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+            const AppCardGridSkeleton(count: 6, cardHeight: 220, hasImage: false)
           else if (_staff.isEmpty)
             Container(
               width: double.infinity,

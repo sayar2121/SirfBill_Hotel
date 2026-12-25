@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../models/index.dart';
 import '../services/index.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/app_toast.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../admin/services/hotel_building_service.dart'
@@ -338,21 +339,7 @@ class _HotelReservationsScreenState extends State<HotelReservationsScreen> {
     final hasMore = _offset < _total;
 
     if (_isLoading && _reservations.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(40),
-          child: Column(
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(
-                'Loading reservations...',
-                style: TextStyle(color: textSecondary),
-              ),
-            ],
-          ),
-        ),
-      );
+      return const AppCardGridSkeleton(count: 6, cardHeight: 200, hasImage: false);
     }
 
     if (_error != null && _reservations.isEmpty) {

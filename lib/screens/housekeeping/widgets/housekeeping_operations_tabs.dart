@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/housekeeping_models.dart';
 import '../services/housekeeping_service.dart';
 
@@ -127,7 +128,7 @@ class _HousekeepingLinenMinibarTabState extends State<HousekeepingLinenMinibarTa
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    if (_loading) return const AppTableSkeleton(rows: 5, columns: 4);
 
     final linenPanel = _panel(
       title: 'Linen Management',
@@ -334,7 +335,7 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    if (_loading) return const AppTableSkeleton(rows: 5, columns: 4);
     return Column(
       children: [
         Container(

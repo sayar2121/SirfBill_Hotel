@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/banquet_notifier.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../../banquet/models/banquet_models.dart';
 import '../widgets/housekeeping_assign_dialog.dart';
 import '../widgets/housekeeping_kpi_strip.dart';
@@ -236,7 +237,7 @@ class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepi
           ),
           const SizedBox(height: 14),
           if (bState.loading && items.isEmpty)
-            const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+            const AppTableSkeleton(rows: 5, columns: 6)
           else if (bState.error != null && items.isEmpty)
             Padding(padding: const EdgeInsets.all(16), child: Text(bState.error!, style: const TextStyle(color: Color(0xFFDC2626))))
           else if (items.isEmpty)

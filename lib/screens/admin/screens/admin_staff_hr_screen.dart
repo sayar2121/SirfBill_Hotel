@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/staff_hr_models.dart';
 import '../widgets/employee_card.dart';
 import '../widgets/staff_detail_panel.dart';
@@ -261,7 +262,7 @@ class _AdminStaffHrScreenState extends ConsumerState<AdminStaffHrScreen> {
             ),
             const SizedBox(height: 14),
             if (sState.loading)
-              const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+              const AppCardGridSkeleton(count: 6, cardHeight: 220, hasImage: false)
             else if (filtered.isEmpty)
               Container(
                 width: double.infinity,
