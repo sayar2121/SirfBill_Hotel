@@ -259,29 +259,11 @@ class HotelPurchaseTabViews extends StatelessWidget {
         trailing: state.vendors.isEmpty
             ? null
             : ElevatedButton.icon(
-                onPressed: () => HotelInventoryDialogs.showSimpleFormDialog(
+                onPressed: () => HotelPurchaseDialogs.showInvoiceDialog(
                   context,
-                  title: 'Add Purchase Invoice (${state.vendors.first.name})',
-                  fields: [
-                    (key: 'no', label: 'Invoice Number *', initial: 'INV-${DateTime.now().millisecondsSinceEpoch % 10000}'),
-                    (key: 'sub', label: 'Subtotal (₹)', initial: '1000'),
-                    (key: 'tax', label: 'Tax (₹)', initial: '180'),
-                  ],
-                  onSubmit: (v) async {
-                    final sub = double.tryParse(v['sub'] ?? '0') ?? 0;
-                    final tax = double.tryParse(v['tax'] ?? '0') ?? 0;
-                    await HotelPurchaseService.createInvoice({
-                      'property_id': propertyId,
-                      'vendor_id': state.vendors.first.id,
-                      'invoice_number': v['no'],
-                      'invoice_date': DateTime.now().toIso8601String().split('T').first,
-                      'subtotal': sub,
-                      'tax_amount': tax,
-                      'total_amount': sub + tax,
-                      'paid_amount': 0,
-                    });
-                    onRefresh();
-                  },
+                  propertyId: propertyId,
+                  state: state,
+                  onSaved: onRefresh,
                 ),
                 icon: const Icon(Icons.add_rounded, size: 16),
                 label: const Text('Add Invoice'),

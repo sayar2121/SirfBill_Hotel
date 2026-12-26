@@ -8,6 +8,7 @@ import '../../../widgets/app_skeletons.dart';
 import '../models/hotel_purchase_models.dart';
 import '../services/hotel_purchase_service.dart';
 import 'hotel_inventory_dialogs.dart';
+import 'hotel_purchase_invoice_dialog.dart';
 import 'hotel_purchase_order_grn_dialogs.dart';
 
 class HotelPurchaseDialogs {
@@ -317,6 +318,14 @@ class HotelPurchaseDialogs {
     required VoidCallback onSaved,
   }) =>
       showPurchaseGrnDialog(context, propertyId: propertyId, state: state, inv: inv, fromPo: fromPo, onSaved: onSaved);
+
+  static Future<void> showInvoiceDialog(
+    BuildContext context, {
+    required String propertyId,
+    required HotelPurchaseState state,
+    required VoidCallback onSaved,
+  }) =>
+      showPurchaseInvoiceDialog(context, propertyId: propertyId, state: state, onSaved: onSaved);
 
   static Future<void> showVendorLedgerDialog(BuildContext context, {required String vendorId, required String propertyId}) async {
     await showDialog<void>(
