@@ -139,9 +139,24 @@ class _HotelHousekeepingHallManagementScreenState
               Text(bState.error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13)),
             ],
             const SizedBox(height: 16),
+            Text('Banquet Halls & Conference Rooms (${filteredHalls.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: textPrimary)),
+            const SizedBox(height: 12),
+            if (bState.loading && bState.halls.isEmpty)
+              const AppHorizontalCardsSkeleton(height: 320, cardWidth: 320)
+            else if (filteredHalls.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+                child: const Center(child: Text('No banquet halls match your filter.')),
+              )
+            else
+              _buildHorizontalHallsList(filteredHalls, bState, ctx.propertyId, ctx.buildings, notifier.loadAll, cardBg, borderColor, subBg),
+            const SizedBox(height: 20),
             LayoutBuilder(
               builder: (context, c) {
-                final bookingsCard = _buildBookingsSection(visibleBookings, cardBg, borderColor, isDark, textPrimary, textSecondary);
+                final isWide = c.maxWidth >= 1020;
+                final bookingsCard = _buildBookingsSection(visibleBookings, cardBg, borderColor, isDark, textPrimary, textSecondary, scrollableVertical: isWide);
                 final calendarCard = BanquetBookingCalendar(
                   bookings: bState.bookings,
                   selectedDate: _selectedCalendarDate,
@@ -164,32 +179,22 @@ class _HotelHousekeepingHallManagementScreenState
                   borderColor: borderColor,
                   isDark: isDark,
                 );
-                if (c.maxWidth < 1020) {
+                if (!isWide) {
                   return Column(children: [calendarCard, const SizedBox(height: 16), bookingsCard]);
                 }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 7, child: bookingsCard),
-                    const SizedBox(width: 16),
-                    Expanded(flex: 4, child: calendarCard),
-                  ],
+                return SizedBox(
+                  height: 430,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 7, child: bookingsCard),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 4, child: SingleChildScrollView(child: calendarCard)),
+                    ],
+                  ),
                 );
               },
             ),
-            const SizedBox(height: 22),
-            Text('Banquet Halls & Conference Rooms (${filteredHalls.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: textPrimary)),
-            const SizedBox(height: 12),
-            if (bState.loading && bState.halls.isEmpty)
-              const AppCardGridSkeleton(count: 6, cardHeight: 320, hasImage: true)
-            else if (filteredHalls.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(28),
-                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
-                child: const Center(child: Text('No banquet halls match your filter.')),
-              )
-            else
-              _buildHallsGrid(filteredHalls, bState, ctx.propertyId, ctx.buildings, notifier.loadAll, cardBg, borderColor, subBg, textPrimary, textSecondary),
           ],
         ),
       ),
@@ -199,13 +204,14 @@ class _HotelHousekeepingHallManagementScreenState
   Color _statusColor(String s) => switch (s.toLowerCase()) {
         'dirty' || 'maintenance' => const Color(0xFFDC2626),
         'assigned' => const Color(0xFF2563EB),
+        'reserved' => const Color(0xFF2563EB),
         'cleaning' => const Color(0xFFD97706),
         'inspection' || 'booked' || 'quoted' => const Color(0xFF7C3AED),
         'clean' || 'available' => const Color(0xFF16A34A),
         _ => const Color(0xFF64748B),
       };
 
-  Widget _buildHallsGrid(
+  Widget _buildHorizontalHallsList(
     List<BanquetHall> halls,
     BanquetState bState,
     String propertyId,
@@ -214,43 +220,38 @@ class _HotelHousekeepingHallManagementScreenState
     Color cardBg,
     Color borderColor,
     Color subBg,
-    Color textPrimary,
-    Color textSecondary,
   ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cols = constraints.maxWidth >= 960 ? 3 : (constraints.maxWidth >= 600 ? 2 : 1);
-        final cardW = (constraints.maxWidth - (cols - 1) * 14) / cols;
-        return Wrap(
-          spacing: 14,
-          runSpacing: 14,
-          children: halls
-              .map((h) {
-                final liveStatus = bState.effectiveHallStatus(h);
-                return SizedBox(
-                  width: cardW,
-                  child: BanquetHallCard(
-                    hall: h,
-                    statusLabel: liveStatus,
-                    statusColor: _statusColor(liveStatus),
-                    cardBg: cardBg,
-                    borderColor: borderColor,
-                    subBg: subBg,
-                    onTap: () => showBanquetHallDetailPanel(
-                      context: context,
-                      hall: h,
-                      propertyId: propertyId,
-                      buildings: buildings,
-                      canEdit: false,
-                      allowStatusOverride: true,
-                      onMutated: onMutated,
-                    ),
-                  ),
-                );
-              })
-              .toList(),
-        );
-      },
+    return SizedBox(
+      height: 320,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: halls.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 14),
+        itemBuilder: (context, i) {
+          final h = halls[i];
+          final liveStatus = bState.effectiveHallStatus(h);
+          return SizedBox(
+            width: 320,
+            child: BanquetHallCard(
+              hall: h,
+              statusLabel: liveStatus,
+              statusColor: _statusColor(liveStatus),
+              cardBg: cardBg,
+              borderColor: borderColor,
+              subBg: subBg,
+              onTap: () => showBanquetHallDetailPanel(
+                context: context,
+                hall: h,
+                propertyId: propertyId,
+                buildings: buildings,
+                canEdit: false,
+                allowStatusOverride: true,
+                onMutated: onMutated,
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -260,8 +261,38 @@ class _HotelHousekeepingHallManagementScreenState
     Color borderColor,
     bool isDark,
     Color textPrimary,
-    Color textSecondary,
-  ) {
+    Color textSecondary, {
+    bool scrollableVertical = false,
+  }) {
+    final table = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DataTable(
+        headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
+        columns: const [
+          DataColumn(label: Text('HALL')),
+          DataColumn(label: Text('EVENT')),
+          DataColumn(label: Text('DATES & TIME')),
+          DataColumn(label: Text('CLIENT')),
+          DataColumn(label: Text('GUESTS')),
+          DataColumn(label: Text('STATUS')),
+        ],
+        rows: bookings.map((b) {
+          return DataRow(cells: [
+            DataCell(Text(b.hallName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
+            DataCell(Text(b.eventTitle.isNotEmpty ? '${b.eventTitle} (${b.eventType})' : b.eventType, style: const TextStyle(fontSize: 12))),
+            DataCell(Text('${b.eventEndDate.isNotEmpty && b.eventEndDate != b.eventDate ? '${b.eventDate} → ${b.eventEndDate} (${b.daysCount}d)' : b.eventDate}${b.startTime.isNotEmpty ? ' • ${b.startTime}-${b.endTime}' : ''}', style: const TextStyle(fontSize: 12))),
+            DataCell(Text('${b.clientName} • ${b.clientPhone}', style: const TextStyle(fontSize: 12))),
+            DataCell(Text('${b.expectedGuests}', style: const TextStyle(fontSize: 12))),
+            DataCell(Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+              child: Text(b.status, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED))),
+            )),
+          ]);
+        }).toList(),
+      ),
+    );
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -291,40 +322,10 @@ class _HotelHousekeepingHallManagementScreenState
           const SizedBox(height: 12),
           if (bookings.isEmpty)
             const Padding(padding: EdgeInsets.all(16), child: Center(child: Text('No active hall bookings found.')))
+          else if (scrollableVertical)
+            Expanded(child: SingleChildScrollView(child: table))
           else
-            LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                  child: DataTable(
-                    headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-                    columns: const [
-                      DataColumn(label: Text('HALL')),
-                      DataColumn(label: Text('EVENT')),
-                      DataColumn(label: Text('DATES & TIME')),
-                      DataColumn(label: Text('CLIENT')),
-                      DataColumn(label: Text('GUESTS')),
-                      DataColumn(label: Text('STATUS')),
-                    ],
-                    rows: bookings.map((b) {
-                      return DataRow(cells: [
-                        DataCell(Text(b.hallName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
-                        DataCell(Text(b.eventTitle.isNotEmpty ? '${b.eventTitle} (${b.eventType})' : b.eventType, style: const TextStyle(fontSize: 12))),
-                        DataCell(Text('${b.eventEndDate.isNotEmpty && b.eventEndDate != b.eventDate ? '${b.eventDate} → ${b.eventEndDate} (${b.daysCount}d)' : b.eventDate}${b.startTime.isNotEmpty ? ' • ${b.startTime}-${b.endTime}' : ''}', style: const TextStyle(fontSize: 12))),
-                        DataCell(Text('${b.clientName} • ${b.clientPhone}', style: const TextStyle(fontSize: 12))),
-                        DataCell(Text('${b.expectedGuests}', style: const TextStyle(fontSize: 12))),
-                        DataCell(Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                          decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-                          child: Text(b.status, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED))),
-                        )),
-                      ]);
-                    }).toList(),
-                  ),
-                ),
-              ),
-            ),
+            table,
         ],
       ),
     );
