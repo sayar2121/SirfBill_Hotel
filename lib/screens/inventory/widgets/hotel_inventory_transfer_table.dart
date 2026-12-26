@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../services/hotel_inventory_service.dart';
 import 'hotel_inventory_dialogs.dart';
 
-/// Displays Inter-Department & Inter-Building Stock Transfers and Stock Requests with clickable detail panel and status updates.
-class InventoryTransfersTable extends StatelessWidget {
+/// Displays Inter-Department & Inter-Building Stock Transfers and Stock Requests with clickable detail panel and building-scoped status updates.
+class InventoryTransfersTable extends StatefulWidget {
   final String propertyId;
   final HotelInventoryState state;
   final bool isDark;
@@ -22,6 +23,39 @@ class InventoryTransfersTable extends StatelessWidget {
     required this.borderColor,
     required this.onRefresh,
   });
+
+  @override
+  State<InventoryTransfersTable> createState() => _InventoryTransfersTableState();
+}
+
+class _InventoryTransfersTableState extends State<InventoryTransfersTable> {
+  String _myBuildingId = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMyBuilding();
+  }
+
+  Future<void> _loadMyBuilding() async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = (prefs.getString('assigned_outlet_id') ?? '').trim();
+    if (mounted && id != _myBuildingId) setState(() => _myBuildingId = id);
+  }
+
+  bool _canApproveOrDispatch(Map<String, dynamic> r) {
+    final isInterBld = (r['transfer_type'] ?? '').toString().toLowerCase() == 'interbuilding';
+    if (!isInterBld || _myBuildingId.isEmpty) return true;
+    final fromBldId = (r['from_building_id'] ?? '').toString().trim();
+    return fromBldId.isEmpty || _myBuildingId == fromBldId;
+  }
+
+  bool _canReceiveOrAccept(Map<String, dynamic> r) {
+    final isInterBld = (r['transfer_type'] ?? '').toString().toLowerCase() == 'interbuilding';
+    if (!isInterBld || _myBuildingId.isEmpty) return true;
+    final toBldId = (r['to_building_id'] ?? '').toString().trim();
+    return toBldId.isNotEmpty && _myBuildingId == toBldId;
+  }
 
   Color _statusColor(String st) => switch (st.toLowerCase()) {
         'received' || 'approved' => const Color(0xFF16A34A),
@@ -40,7 +74,7 @@ class InventoryTransfersTable extends StatelessWidget {
   Future<void> _updateStatus(BuildContext context, String id, String nextStatus) async {
     try {
       await HotelInventoryService.updateTransferStatus(id, {'status': nextStatus});
-      onRefresh();
+      widget.onRefresh();
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(HotelInventoryService.extractError(e))));
@@ -115,7 +149,7 @@ class InventoryTransfersTable extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    if (stLower == 'requested') ...[
+                    if (stLower == 'requested' && _canApproveOrDispatch(r)) ...[
                       ElevatedButton(
                         onPressed: () async { Navigator.pop(context); await _updateStatus(context, id, 'Approved'); },
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
@@ -126,17 +160,19 @@ class InventoryTransfersTable extends StatelessWidget {
                         style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
                         child: const Text('Reject'),
                       ),
-                    ] else if (stLower == 'approved')
+                    ] else if (stLower == 'approved' && _canApproveOrDispatch(r))
                       ElevatedButton(
                         onPressed: () async { Navigator.pop(context); await _updateStatus(context, id, 'Dispatched'); },
                         child: const Text('Mark Dispatched'),
                       )
-                    else if (stLower == 'initiated' || stLower == 'dispatched')
+                    else if ((stLower == 'initiated' || stLower == 'dispatched') && _canReceiveOrAccept(r))
                       ElevatedButton(
                         onPressed: () async { Navigator.pop(context); await _updateStatus(context, id, 'Received'); },
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
                         child: const Text('Mark Received'),
-                      ),
+                      )
+                    else if (stLower != 'received' && stLower != 'rejected')
+                      Text('Awaiting other building officer', style: TextStyle(fontSize: 12, color: textSecondary, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -149,11 +185,11 @@ class InventoryTransfersTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = state.transfers;
+    final rows = widget.state.transfers;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor)),
+      decoration: BoxDecoration(color: widget.cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: widget.borderColor)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -161,7 +197,7 @@ class InventoryTransfersTable extends StatelessWidget {
             children: [
               Expanded(child: Text('Stock Transfers & Requests (${rows.length})', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
               ElevatedButton.icon(
-                onPressed: () => HotelInventoryDialogs.showTransferDialog(context, propertyId: propertyId, state: state, onSaved: onRefresh),
+                onPressed: () => HotelInventoryDialogs.showTransferDialog(context, propertyId: widget.propertyId, state: widget.state, onSaved: widget.onRefresh),
                 icon: const Icon(Icons.swap_horiz_rounded, size: 16),
                 label: const Text('New Transfer / Request'),
               ),
@@ -178,7 +214,7 @@ class InventoryTransfersTable extends StatelessWidget {
                   constraints: BoxConstraints(minWidth: c.maxWidth),
                   child: DataTable(
                     showCheckboxColumn: false,
-                    headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
+                    headingRowColor: WidgetStateProperty.all(widget.isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
                     columns: const [
                       DataColumn(label: Text('ITEM & QTY')),
                       DataColumn(label: Text('TYPE')),
@@ -212,17 +248,19 @@ class InventoryTransfersTable extends StatelessWidget {
                           DataCell(Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (stLower == 'requested') ...[
+                              if (stLower == 'requested' && _canApproveOrDispatch(r)) ...[
                                 TextButton(onPressed: () => _updateStatus(context, id, 'Approved'), child: const Text('Approve', style: TextStyle(fontSize: 11.5))),
                                 TextButton(onPressed: () => _updateStatus(context, id, 'Rejected'), style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)), child: const Text('Reject', style: TextStyle(fontSize: 11.5))),
-                              ] else if (stLower == 'approved')
+                              ] else if (stLower == 'approved' && _canApproveOrDispatch(r))
                                 TextButton(onPressed: () => _updateStatus(context, id, 'Dispatched'), child: const Text('Dispatch', style: TextStyle(fontSize: 11.5)))
-                              else if (stLower == 'initiated' || stLower == 'dispatched')
+                              else if ((stLower == 'initiated' || stLower == 'dispatched') && _canReceiveOrAccept(r))
                                 ElevatedButton(
                                   onPressed: () => _updateStatus(context, id, 'Received'),
                                   style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
                                   child: const Text('Mark Received', style: TextStyle(fontSize: 11)),
                                 )
+                              else if (stLower != 'received' && stLower != 'rejected')
+                                const Text('Awaiting Dest.', style: TextStyle(fontSize: 11, color: Color(0xFF64748B)))
                               else
                                 const Text('—', style: TextStyle(color: Color(0xFF94A3B8))),
                             ],
