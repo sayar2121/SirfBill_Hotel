@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/module_screen_header.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/pms_reservation_service.dart';
@@ -121,6 +122,19 @@ class _HotelRoomCalendarScreenState extends State<HotelRoomCalendarScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ModuleScreenHeader(
+              icon: Icons.date_range_rounded,
+              title: 'Room Calendar',
+              subtitle: 'Visual room occupancy, check-ins, check-outs & availability timeline',
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : _loadCalendar,
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('Refresh'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             _buildTopKpis(cardBg, borderColor, isDark),
             const SizedBox(height: 16),
             _buildControlsBar(types, cardBg, borderColor, isDark),

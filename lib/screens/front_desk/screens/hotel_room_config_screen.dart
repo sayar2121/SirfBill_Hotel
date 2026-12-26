@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/module_screen_header.dart';
 
 class HotelRoomConfigScreen extends StatefulWidget {
   const HotelRoomConfigScreen({super.key});
@@ -63,57 +64,34 @@ class _HotelRoomConfigScreenState extends State<HotelRoomConfigScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1D4ED8).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.tune_rounded, size: 22, color: Color(0xFF1D4ED8)),
-                  ),
-                  const SizedBox(width: 12),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Room Configuration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                      Text('Manage room categories, types and details', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                    ],
-                  ),
-                ],
+          ModuleScreenHeader(
+            icon: Icons.tune_rounded,
+            title: 'Room Configuration',
+            subtitle: 'Manage room categories, types and details',
+            actions: [
+              OutlinedButton.icon(
+                onPressed: () {},
+                icon: const Icon(Icons.upload_file_outlined, size: 17),
+                label: const Text('Import', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
               ),
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.upload_file_outlined, size: 17),
-                    label: const Text('Import', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton.icon(
-                    onPressed: () => setState(() {
-                      _roomNoCtrl.clear();
-                      _notesCtrl.clear();
-                    }),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F172A),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Add Room', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                  ),
-                ],
+              ElevatedButton.icon(
+                onPressed: () => setState(() {
+                  _roomNoCtrl.clear();
+                  _notesCtrl.clear();
+                }),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F172A),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add Room', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
               ),
             ],
           ),

@@ -20,7 +20,7 @@ class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepi
   String _filter = 'All';
 
   static const _workflow = ['Event End', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available'];
-  static const _filters = ['All', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available', 'Booked', 'Quoted', 'Maintenance'];
+  static const _filters = ['All', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available', 'Reserved', 'Booked', 'Quoted', 'Maintenance'];
   static const _cleaningTypes = ['Post-Event Cleaning', 'Pre-Event Setup', 'Deep Cleaning'];
 
   @override

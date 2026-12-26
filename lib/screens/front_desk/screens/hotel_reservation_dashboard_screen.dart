@@ -1,19 +1,23 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/banquet_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/module_screen_header.dart';
 import '../../admin/services/hotel_building_service.dart';
+import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
 import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/pms_reservation_service.dart';
 import '../widgets/reservation_detail_panel.dart';
 
-class HotelReservationDashboardScreen extends StatefulWidget {
+class HotelReservationDashboardScreen extends ConsumerStatefulWidget {
   const HotelReservationDashboardScreen({super.key});
 
   @override
-  State<HotelReservationDashboardScreen> createState() => _HotelReservationDashboardScreenState();
+  ConsumerState<HotelReservationDashboardScreen> createState() => _HotelReservationDashboardScreenState();
 }
 
-class _HotelReservationDashboardScreenState extends State<HotelReservationDashboardScreen> {
+class _HotelReservationDashboardScreenState extends ConsumerState<HotelReservationDashboardScreen> {
   bool _loading = true;
   String? _error;
   List<PmsSourceAnalyticsItem> _sources = const [];
@@ -112,18 +116,21 @@ class _HotelReservationDashboardScreenState extends State<HotelReservationDashbo
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Front Desk Operations & Reservation Dashboard', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textPrimary)),
-                      Text('Arrivals, departures, room readiness, revenue & source analytics', style: TextStyle(fontSize: 12, color: textSecondary)),
-                    ],
-                  ),
+            ModuleScreenHeader(
+              icon: Icons.dashboard_rounded,
+              title: 'Front Desk & Reservation Dashboard',
+              subtitle: 'Arrivals, departures, room readiness, revenue & source analytics',
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: _loading
+                      ? null
+                      : () {
+                          _load();
+                          ref.read(banquetProvider.notifier).loadAll();
+                        },
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('Refresh'),
                 ),
-                OutlinedButton.icon(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
               ],
             ),
             const SizedBox(height: 16),
@@ -203,6 +210,8 @@ class _HotelReservationDashboardScreenState extends State<HotelReservationDashbo
                   ),
                 ),
               ],
+              const SizedBox(height: 20),
+              const BanquetDashboardKpiSection(),
               const SizedBox(height: 20),
               LayoutBuilder(
                 builder: (context, constraints) {

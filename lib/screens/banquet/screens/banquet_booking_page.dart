@@ -130,15 +130,18 @@ class _BanquetBookingPageState extends State<BanquetBookingPage> {
       ]);
       final allList = results[0];
       final availList = results[1];
+      final isToday = !_eventDate.isAfter(DateUtils.dateOnly(DateTime.now()));
+      const blocked = {'dirty', 'assigned', 'cleaning', 'inspection', 'maintenance', 'inactive'};
+      final bookableList = isToday ? availList.where((h) => !blocked.contains(h.status.toLowerCase())).toList() : availList;
       if (!mounted) return;
       setState(() {
         _allHalls = allList;
         _availableHalls = availList;
-        final matched = _selectedHall != null ? availList.where((h) => h.id == _selectedHall!.id).firstOrNull : null;
+        final matched = _selectedHall != null ? bookableList.where((h) => h.id == _selectedHall!.id).firstOrNull : null;
         if (matched != null) {
           _selectHall(matched);
-        } else if (availList.isNotEmpty) {
-          _selectHall(availList.first);
+        } else if (bookableList.isNotEmpty) {
+          _selectHall(bookableList.first);
         } else {
           _selectedHall = null;
         }
@@ -282,7 +285,13 @@ class _BanquetBookingPageState extends State<BanquetBookingPage> {
               children: [
                 OutlinedButton.icon(
                   onPressed: () async {
-                    final d = await showDatePicker(context: context, initialDate: _eventDate, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 730)));
+                    final today = DateUtils.dateOnly(DateTime.now());
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: _eventDate.isBefore(today) ? today : _eventDate,
+                      firstDate: today,
+                      lastDate: today.add(const Duration(days: 730)),
+                    );
                     if (d != null) {
                       setState(() { _eventDate = d; if (_eventEndDate.isBefore(d)) _eventEndDate = d; });
                       _recalcFromPackages();
@@ -333,6 +342,7 @@ class _BanquetBookingPageState extends State<BanquetBookingPage> {
               availableById: {for (final h in _availableHalls) h.id: h},
               selectedHall: _selectedHall,
               eventType: _eventType,
+              isTodayBooking: !_eventDate.isAfter(DateUtils.dateOnly(DateTime.now())),
               loading: _loadingHalls,
               onSelectHall: (h) => setState(() => _selectHall(h)),
             ),

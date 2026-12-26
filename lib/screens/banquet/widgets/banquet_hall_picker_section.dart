@@ -9,6 +9,7 @@ class BanquetHallPickerSection extends StatefulWidget {
   final Map<String, BanquetHall> availableById;
   final BanquetHall? selectedHall;
   final String eventType;
+  final bool isTodayBooking;
   final bool loading;
   final ValueChanged<BanquetHall> onSelectHall;
 
@@ -19,6 +20,7 @@ class BanquetHallPickerSection extends StatefulWidget {
     required this.availableById,
     required this.selectedHall,
     required this.eventType,
+    this.isTodayBooking = true,
     required this.loading,
     required this.onSelectHall,
   });
@@ -31,16 +33,23 @@ class _BanquetHallPickerSectionState extends State<BanquetHallPickerSection> {
   String _filter = 'All';
   static const _filters = ['All', 'Available', 'Banquet Hall', 'Conference Room', 'Lawn & Hall', 'Boardroom'];
 
+  static const _hkBlockedStatuses = {'dirty', 'assigned', 'cleaning', 'inspection'};
+
   String _statusFor(BanquetHall h) {
     final st = h.status.toLowerCase();
     if (st == 'maintenance' || st == 'inactive') return h.status;
+    if (widget.isTodayBooking && _hkBlockedStatuses.contains(st)) return h.status;
     if (widget.availableHallIds.contains(h.id)) return 'Available';
-    return h.status.toLowerCase() == 'quoted' ? 'Quoted' : 'Booked';
+    return st == 'quoted' ? 'Quoted' : 'Booked';
   }
 
   Color _statusColor(String status) => switch (status.toLowerCase()) {
-        'available' => const Color(0xFF16A34A),
+        'available' || 'clean' => const Color(0xFF16A34A),
         'booked' => const Color(0xFFDC2626),
+        'dirty' => const Color(0xFFEF4444),
+        'assigned' || 'cleaning' => const Color(0xFFD97706),
+        'inspection' => const Color(0xFF6366F1),
+        'reserved' => const Color(0xFF2563EB),
         'quoted' => const Color(0xFF7C3AED),
         'maintenance' => const Color(0xFFD97706),
         _ => const Color(0xFF64748B),
@@ -120,8 +129,15 @@ class _BanquetHallPickerSectionState extends State<BanquetHallPickerSection> {
                 return InkWell(
                   onTap: () {
                     if (!isAvailable) {
+                      final isHk = _hkBlockedStatuses.contains(status.toLowerCase());
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('${h.name} is currently $status for the selected dates.')),
+                        SnackBar(
+                          content: Text(
+                            isHk
+                                ? '${h.name} is currently $status. Housekeeping must mark it Clean/Available before booking for today.'
+                                : '${h.name} is currently $status for the selected dates.',
+                          ),
+                        ),
                       );
                       return;
                     }
@@ -193,9 +209,14 @@ class _BanquetHallPickerSectionState extends State<BanquetHallPickerSection> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textPrimary),
                                 ),
-                                if (!isAvailable && h.nextBookingDate != null && h.nextBookingDate!.isNotEmpty) ...[
+                                if (h.nextBookingDate != null && h.nextBookingDate!.isNotEmpty) ...[
                                   const SizedBox(height: 2),
-                                  Text('Reserved: ${h.nextBookingDate}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: stColor)),
+                                  Text(
+                                    'Reserved: ${h.nextBookingDate}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: isAvailable ? const Color(0xFF2563EB) : stColor),
+                                  ),
                                 ],
                                 const Spacer(),
                                 Row(

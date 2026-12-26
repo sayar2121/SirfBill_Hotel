@@ -22,8 +22,12 @@ class BanquetHallCard extends StatelessWidget {
   });
 
   Color _hallStatusColor(String st) => switch (st.toLowerCase()) {
-        'available' => const Color(0xFF16A34A),
+        'available' || 'clean' => const Color(0xFF16A34A),
         'booked' => const Color(0xFFDC2626),
+        'dirty' => const Color(0xFFEF4444),
+        'assigned' || 'cleaning' => const Color(0xFFD97706),
+        'inspection' => const Color(0xFF6366F1),
+        'reserved' => const Color(0xFF2563EB),
         'quoted' => const Color(0xFF7C3AED),
         'maintenance' => const Color(0xFFD97706),
         'inactive' => const Color(0xFF64748B),
@@ -33,8 +37,13 @@ class BanquetHallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final thumb = hall.photos.isNotEmpty ? BanquetHall.fullPhotoUrl(hall.photos.first) : '';
-    final effectiveStatus = statusLabel ?? hall.status;
-    final effectiveColor = statusColor ?? _hallStatusColor(hall.status);
+    final defaultStatus = ((hall.status.toLowerCase() == 'available' || hall.status.toLowerCase() == 'clean') &&
+            hall.nextBookingDate != null &&
+            hall.nextBookingDate!.isNotEmpty)
+        ? 'Reserved'
+        : hall.status;
+    final effectiveStatus = statusLabel ?? defaultStatus;
+    final effectiveColor = statusColor ?? _hallStatusColor(effectiveStatus);
     final specs = [
       '${hall.capacity} Guests',
       if (hall.areaSqft != null) '${hall.areaSqft!.toStringAsFixed(0)} sq.ft',

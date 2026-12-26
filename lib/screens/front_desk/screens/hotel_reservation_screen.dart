@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/module_screen_header.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
@@ -148,66 +149,44 @@ class _HotelReservationScreenState extends ConsumerState<HotelReservationScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.calendar_month_rounded, color: Color(0xFF1E3A8A), size: 24),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Reservations', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textPrimary)),
-                        Text('$_total total booking(s) • Click any booking for details & actions', style: TextStyle(fontSize: 12, color: textSecondary)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _propertyId.isEmpty
-                        ? null
-                        : () => showDialog(context: context, builder: (_) => PartnerMasterDialog(propertyId: _propertyId)),
-                    icon: const Icon(Icons.handshake_outlined, size: 16),
-                    label: const Text('Partners & Groups'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _loading ? null : _loadPage,
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('Refresh'),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () async {
-                      await showDialog<void>(
-                        context: context,
-                        builder: (ctx) => Dialog(
-                          child: SizedBox(
-                            width: 980,
-                            height: 700,
-                            child: NewReservationScreen(onBack: () => Navigator.pop(ctx)),
-                          ),
+            ModuleScreenHeader(
+              icon: Icons.calendar_month_rounded,
+              iconColor: const Color(0xFF1E3A8A),
+              title: 'Reservations',
+              subtitle: '$_total total booking(s) • Click any booking for details & actions',
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: _propertyId.isEmpty
+                      ? null
+                      : () => showDialog(context: context, builder: (_) => PartnerMasterDialog(propertyId: _propertyId)),
+                  icon: const Icon(Icons.handshake_outlined, size: 16),
+                  label: const Text('Partners & Groups'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : _loadPage,
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('Refresh'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    await showDialog<void>(
+                      context: context,
+                      builder: (ctx) => Dialog(
+                        child: SizedBox(
+                          width: 980,
+                          height: 700,
+                          child: NewReservationScreen(onBack: () => Navigator.pop(ctx)),
                         ),
-                      );
-                      _loadPage();
-                    },
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text('New Booking'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                      ),
+                    );
+                    _loadPage();
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
+                  icon: const Icon(Icons.add_rounded, size: 17),
+                  label: const Text('New Booking'),
+                ),
+              ],
+            ),
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
