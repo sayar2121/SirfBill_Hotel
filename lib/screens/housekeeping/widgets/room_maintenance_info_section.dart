@@ -11,6 +11,7 @@ import '../services/maintenance_service.dart';
 class RoomMaintenanceInfoSection extends StatefulWidget {
   final String? roomId;
   final String? roomNumber;
+  final String? roomStatus;
   final String? hallName;
   final String propertyId;
 
@@ -18,6 +19,7 @@ class RoomMaintenanceInfoSection extends StatefulWidget {
     super.key,
     this.roomId,
     this.roomNumber,
+    this.roomStatus,
     this.hallName,
     required this.propertyId,
   });
@@ -56,9 +58,11 @@ class _RoomMaintenanceInfoSectionState extends State<RoomMaintenanceInfoSection>
     }
 
     try {
+      final stLower = (widget.roomStatus ?? '').trim().toLowerCase();
+      final isRoomInHk = const {'dirty', 'assigned', 'cleaning', 'inspection'}.contains(stLower);
       final results = await Future.wait([
         MaintenanceService.fetchTickets(propId),
-        if ((widget.roomId ?? '').isNotEmpty || (widget.roomNumber ?? '').isNotEmpty)
+        if (((widget.roomId ?? '').isNotEmpty || (widget.roomNumber ?? '').isNotEmpty) && (widget.roomStatus == null || isRoomInHk))
           HousekeepingService.fetchTasks(propId)
         else
           Future.value(const <Map<String, dynamic>>[]),
@@ -79,7 +83,7 @@ class _RoomMaintenanceInfoSectionState extends State<RoomMaintenanceInfoSection>
           return false;
         }).toList();
 
-        _hkTasks = allTasks.where((tk) {
+        final matchingTasks = allTasks.where((tk) {
           final st = (tk['status'] ?? '').toString().toLowerCase();
           if (st == 'available' || st == 'clean' || st == 'completed') return false;
           final tRoomId = (tk['room_id'] ?? '').toString();
@@ -87,6 +91,7 @@ class _RoomMaintenanceInfoSectionState extends State<RoomMaintenanceInfoSection>
           return ((widget.roomId ?? '').isNotEmpty && tRoomId == widget.roomId) ||
               (roomNum.isNotEmpty && tRoomNum == roomNum);
         }).toList();
+        _hkTasks = matchingTasks.isNotEmpty ? [matchingTasks.first] : const [];
 
         _loading = false;
       });

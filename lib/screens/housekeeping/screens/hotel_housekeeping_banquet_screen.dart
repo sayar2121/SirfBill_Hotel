@@ -70,6 +70,25 @@ class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepi
     }
   }
 
+  Future<void> _assignInspector(BanquetHall h) async {
+    final bState = ref.read(banquetProvider);
+    final res = await showDialog<HousekeepingAssignResult>(
+      context: context,
+      builder: (_) => HousekeepingAssignDialog(
+        titleOverride: 'Assign Inspector / Staff — ${h.name}',
+        subtitleOverride: '${h.hallType}${h.floorNumber != null ? ' • Floor ${h.floorNumber}' : ''} • Status: ${bState.effectiveHallStatus(h)}',
+        cleaningTypesOverride: const ['Supervisor Inspection', 'Quality Check', 'Final Inspection'],
+        initialDepartmentFilter: 'All',
+        staffList: ref.read(staffHrProvider).staff,
+        initialCleaningType: 'Supervisor Inspection',
+        initialStaffName: bState.hallAssignedStaff[h.id],
+      ),
+    );
+    if (res != null) {
+      await _setHallStage(h, 'Inspection', staff: res.staffName, cleaningType: res.cleaningType);
+    }
+  }
+
   void _openChecklist(BanquetHall h) {
     final checks = {
       'Stage & Floor Swept / Mopped': true,
@@ -306,7 +325,7 @@ class _HotelHousekeepingBanquetScreenState extends ConsumerState<HotelHousekeepi
       return ElevatedButton(onPressed: () => _setHallStage(h, 'Cleaning'), child: const Text('Start Cleaning', style: TextStyle(fontSize: 11.5)));
     }
     if (st == 'cleaning') {
-      return ElevatedButton(onPressed: () => _setHallStage(h, 'Inspection'), child: const Text('Send to Inspection', style: TextStyle(fontSize: 11.5)));
+      return ElevatedButton(onPressed: () => _assignInspector(h), child: const Text('Send to Inspection', style: TextStyle(fontSize: 11.5)));
     }
     if (st == 'inspection') {
       return Row(
