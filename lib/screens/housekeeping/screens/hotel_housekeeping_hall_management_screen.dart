@@ -126,7 +126,7 @@ class _HotelHousekeepingHallManagementScreenState
             SearchAndFilterBar(
               searchHint: 'Search halls or bookings by name, event, client...',
               onSearchChanged: (v) => setState(() => _search = v),
-              filters: const ['All', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available', 'Booked', 'Quoted', 'Maintenance'],
+              filters: const ['All', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Available', 'Reserved', 'Booked', 'Quoted', 'Maintenance'],
               selectedFilter: _statusFilter,
               onFilterChanged: (v) => setState(() => _statusFilter = v),
               cardBg: cardBg,

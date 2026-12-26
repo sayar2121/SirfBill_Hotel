@@ -39,6 +39,10 @@ class BanquetState {
   String effectiveHallStatus(BanquetHall h) {
     final stage = hallCleaningStages[h.id];
     if (stage != null && stage.isNotEmpty) return stage;
+    final st = h.status.toLowerCase();
+    if ((st == 'available' || st == 'clean') && h.nextBookingDate != null && h.nextBookingDate!.isNotEmpty) {
+      return 'Reserved';
+    }
     return h.status;
   }
 

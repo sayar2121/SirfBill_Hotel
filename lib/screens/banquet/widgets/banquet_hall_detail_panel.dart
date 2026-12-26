@@ -55,6 +55,8 @@ class BanquetHallDetailPanel extends ConsumerStatefulWidget {
 
 class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel> {
   late BanquetHall _hall;
+  List<BanquetBooking>? _hallBookings;
+  bool _loadingBookings = false;
   bool _deleting = false;
   bool _updatingStatus = false;
   String? _error;
@@ -63,6 +65,26 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
   void initState() {
     super.initState();
     _hall = widget.hall;
+    _loadHallBookings();
+  }
+
+  Future<void> _loadHallBookings() async {
+    if (widget.propertyId.isEmpty) return;
+    setState(() => _loadingBookings = true);
+    try {
+      final res = await BanquetService.fetchBookings(
+        propertyId: widget.propertyId,
+        hallId: _hall.id,
+        limit: 50,
+      );
+      if (!mounted) return;
+      setState(() {
+        _hallBookings = res.bookings;
+        _loadingBookings = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingBookings = false);
+    }
   }
 
   Future<void> _setStatus(String status) async {
@@ -112,8 +134,9 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
     final h = _hall;
     final bState = ref.watch(banquetProvider);
     final liveStatus = bState.effectiveHallStatus(h);
-    final hallBookings = bState.bookings
-        .where((b) => b.hallId == h.id && b.status.toLowerCase() != 'cancelled')
+    final sourceBookings = _hallBookings ?? bState.bookings.where((b) => b.hallId == h.id).toList();
+    final hallBookings = sourceBookings
+        .where((b) => b.status.toLowerCase() != 'cancelled')
         .toList()
       ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -225,50 +248,91 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
                       Wrap(spacing: 6, runSpacing: 6, children: h.amenities.map((a) => Chip(label: Text(a, style: const TextStyle(fontSize: 11.5)))).toList()),
                     ],
                     const Divider(height: 22),
-                    Text('Booking Details (${hallBookings.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
+                    Text('Reservation Details (${hallBookings.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
                     const SizedBox(height: 8),
-                    if (hallBookings.isEmpty)
-                      Text('No active or upcoming bookings for this hall.', style: TextStyle(fontSize: 12, color: textSecondary))
+                    if (_loadingBookings && hallBookings.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text('Loading reservations...', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      )
+                    else if (hallBookings.isEmpty)
+                      Text('No active or upcoming reservations for this hall.', style: TextStyle(fontSize: 12, color: textSecondary))
                     else
-                      ...hallBookings.map((b) => Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: border),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        b.eventTitle.isNotEmpty ? b.eventTitle : '${b.clientName} • ${b.eventType}',
-                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: textPrimary),
-                                      ),
+                      ...hallBookings.map((b) {
+                        final bColor = switch (b.status.toLowerCase()) {
+                          'confirmed' => const Color(0xFF16A34A),
+                          'quoted' => const Color(0xFF7C3AED),
+                          'enquiry' => const Color(0xFF2563EB),
+                          'completed' => const Color(0xFF475569),
+                          _ => accent,
+                        };
+                        final payColor = b.paymentStatus.toLowerCase() == 'paid'
+                            ? const Color(0xFF16A34A)
+                            : (b.paymentStatus.toLowerCase() == 'partial' ? const Color(0xFFD97706) : const Color(0xFFDC2626));
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      b.eventTitle.isNotEmpty ? b.eventTitle : '${b.clientName} • ${b.eventType}',
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary),
                                     ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                      decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-                                      child: Text(b.status, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent)),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(color: bColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+                                    child: Text(b.status, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: bColor)),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                '${b.bookingCode.isNotEmpty ? '${b.bookingCode} • ' : ''}${b.eventType} • ${b.eventEndDate.isNotEmpty && b.eventEndDate != b.eventDate ? '${b.eventDate} → ${b.eventEndDate} (${b.daysCount}d)' : b.eventDate}${b.startTime.isNotEmpty ? ' • ${b.startTime}-${b.endTime}' : ''}',
+                                style: TextStyle(fontSize: 11.5, color: textSecondary, fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Client: ${b.clientName}${b.clientPhone.isNotEmpty ? ' (${b.clientPhone})' : ''}${b.clientEmail.isNotEmpty ? ' • ${b.clientEmail}' : ''}',
+                                style: TextStyle(fontSize: 11.5, color: textPrimary, fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(
+                                    '${b.expectedGuests} Guests • Total: ₹${b.totalQuotation.toStringAsFixed(0)} • Paid: ₹${b.advancePaid.toStringAsFixed(0)} • Bal: ₹${b.balanceDue.toStringAsFixed(0)}',
+                                    style: TextStyle(fontSize: 11.5, color: textSecondary),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(color: payColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+                                    child: Text('Payment: ${b.paymentStatus}', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: payColor)),
+                                  ),
+                                ],
+                              ),
+                              if (b.notes.isNotEmpty) ...[
                                 const SizedBox(height: 4),
-                                Text(
-                                  '${b.eventEndDate.isNotEmpty && b.eventEndDate != b.eventDate ? '${b.eventDate} → ${b.eventEndDate} (${b.daysCount}d)' : b.eventDate}${b.startTime.isNotEmpty ? ' • ${b.startTime}-${b.endTime}' : ''}',
-                                  style: TextStyle(fontSize: 11.5, color: textSecondary, fontWeight: FontWeight.w600),
-                                ),
-                                Text(
-                                  'Client: ${b.clientName} (${b.clientPhone}) • ${b.expectedGuests} Guests • Payment: ${b.paymentStatus}',
-                                  style: TextStyle(fontSize: 11.5, color: textSecondary),
-                                ),
+                                Text('Notes: ${b.notes}', style: TextStyle(fontSize: 11, color: textSecondary, fontStyle: FontStyle.italic)),
                               ],
-                            ),
-                          )),
+                            ],
+                          ),
+                        );
+                      }),
                     if (widget.canEdit || widget.allowStatusOverride) ...[
                       const Divider(height: 22),
                       Text('Manual Status Override', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
