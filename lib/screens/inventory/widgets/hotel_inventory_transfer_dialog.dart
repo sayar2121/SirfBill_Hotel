@@ -45,6 +45,22 @@ Future<void> showInventoryTransferDialog(
         final fromBld = buildings.where((b) => b['id']?.toString() == fromBuildingId).firstOrNull;
         final toBld = buildings.where((b) => b['id']?.toString() == toBuildingId).firstOrNull;
         final selectedStaff = staffList.where((s) => s.id == transportStaffId).firstOrNull;
+        final isDiffBuilding = transferType == 'InterBuilding' && fromBuildingId != null && toBuildingId != null && fromBuildingId != toBuildingId;
+
+        List<dynamic> storesFor(String? bId) {
+          if (transferType != 'InterBuilding' || bId == null) return state.stores;
+          final matched = state.stores.where((s) => s.buildingId == null || s.buildingId == bId).toList();
+          return matched.isNotEmpty ? matched : state.stores;
+        }
+
+        final fromStores = storesFor(fromBuildingId);
+        final toStores = storesFor(toBuildingId);
+        if (!fromStores.any((s) => s.id == fromStoreId) && fromStores.isNotEmpty) {
+          fromStoreId = fromStores.first.id;
+        }
+        if (!toStores.any((s) => s.id == toStoreId) && toStores.isNotEmpty) {
+          toStoreId = toStores.first.id;
+        }
 
         return AlertDialog(
           title: Text(requestType == 'Request' ? 'Request Stock from Another Building' : 'Stock Transfer'),
@@ -136,14 +152,14 @@ Future<void> showInventoryTransferDialog(
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: fromStoreId,
-                        decoration: const InputDecoration(labelText: 'From Store *', border: OutlineInputBorder(), isDense: true),
-                        items: state.stores.map((s) => DropdownMenuItem(value: s.id, child: Text('${s.name} (${s.department})', overflow: TextOverflow.ellipsis))).toList(),
+                        decoration: const InputDecoration(labelText: 'From Store / Dept *', border: OutlineInputBorder(), isDense: true),
+                        items: fromStores.map((s) => DropdownMenuItem<String>(value: s.id, child: Text('${s.name} (${s.department})', overflow: TextOverflow.ellipsis))).toList(),
                         onChanged: (v) {
                           if (v == null) return;
                           setS(() {
                             fromStoreId = v;
-                            if (toStoreId == fromStoreId) {
-                              final alt = state.stores.where((s) => s.id != fromStoreId).firstOrNull;
+                            if (!isDiffBuilding && toStoreId == fromStoreId) {
+                              final alt = toStores.where((s) => s.id != fromStoreId).firstOrNull;
                               if (alt != null) toStoreId = alt.id;
                             }
                           });
@@ -154,11 +170,11 @@ Future<void> showInventoryTransferDialog(
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
-                        initialValue: toStoreId == fromStoreId ? null : toStoreId,
-                        decoration: const InputDecoration(labelText: 'To Store *', border: OutlineInputBorder(), isDense: true),
-                        items: state.stores.map((s) {
-                          final disabled = s.id == fromStoreId;
-                          return DropdownMenuItem(
+                        initialValue: (!isDiffBuilding && toStoreId == fromStoreId) ? null : toStoreId,
+                        decoration: const InputDecoration(labelText: 'To Store / Dept *', border: OutlineInputBorder(), isDense: true),
+                        items: toStores.map((s) {
+                          final disabled = !isDiffBuilding && s.id == fromStoreId;
+                          return DropdownMenuItem<String>(
                             value: s.id,
                             enabled: !disabled,
                             child: Text(
@@ -168,7 +184,7 @@ Future<void> showInventoryTransferDialog(
                             ),
                           );
                         }).toList(),
-                        onChanged: (v) { if (v != null && v != fromStoreId) setS(() => toStoreId = v); },
+                        onChanged: (v) { if (v != null && (isDiffBuilding || v != fromStoreId)) setS(() => toStoreId = v); },
                       ),
                     ),
                   ]),
@@ -224,8 +240,8 @@ Future<void> showInventoryTransferDialog(
                   ? null
                   : () async {
                       final qty = double.tryParse(qtyCtrl.text.trim()) ?? 0;
-                      if (qty <= 0 || fromStoreId == toStoreId) {
-                        setS(() => err = 'Valid quantity and two different stores required.');
+                      if (qty <= 0 || (!isDiffBuilding && fromStoreId == toStoreId)) {
+                        setS(() => err = isDiffBuilding ? 'Valid quantity required.' : 'Valid quantity and two different stores required.');
                         return;
                       }
                       setS(() { saving = true; err = null; });
