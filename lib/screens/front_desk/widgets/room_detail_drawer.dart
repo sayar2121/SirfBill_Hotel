@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../widgets/responsive_detail_panel.dart';
+import '../../housekeeping/widgets/room_maintenance_info_section.dart';
 import '../models/hotel_room_model.dart';
 import '../services/hotel_floor_room_service.dart';
 import '../services/hotel_rooms_service.dart';
@@ -368,6 +369,7 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
                           ] else
                             Text('No active stay found.', style: TextStyle(fontSize: 12, color: textSecondary)),
                         ],
+                        RoomMaintenanceInfoSection(roomId: _room.id, propertyId: _room.propertyId),
                       ] else ...[
                         TextFormField(
                           controller: _roomNumberCtrl,

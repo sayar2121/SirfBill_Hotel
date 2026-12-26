@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/banquet_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
+import '../../admin/services/staff_hr_service.dart';
+import '../../banquet/services/banquet_service.dart';
 import '../models/maintenance_models.dart';
 import '../services/maintenance_service.dart';
 import '../widgets/maintenance_create_dialog.dart';
@@ -29,6 +32,7 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(staffHrProvider.notifier).ensureLoaded();
+        ref.read(banquetProvider.notifier).ensureLoaded();
         _load();
       }
     });
@@ -52,17 +56,30 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
   }
 
   Future<void> _openCreateDialog() async {
-    final payload = await showMaintenanceCreateDialog(
+    final res = await showMaintenanceCreateDialog(
       context: context,
       propertyId: _propertyId,
       rooms: ref.read(hotelPropertyContextProvider).rooms,
+      halls: ref.read(banquetProvider).halls,
       hrState: ref.read(staffHrProvider),
     );
-    if (payload == null) return;
+    if (res == null) return;
     try {
-      await MaintenanceService.createTicket(payload);
-      if (payload['block_room'] == true && payload['room_id'] != null) {
+      await MaintenanceService.createTicket(res.payload);
+      if (res.payload['block_room'] == true && res.payload['room_id'] != null) {
         ref.read(hotelPropertyContextProvider.notifier).refresh();
+      }
+      if (res.blockHallId != null) {
+        await BanquetService.updateHallStatus(res.blockHallId!, 'Maintenance');
+        ref.read(banquetProvider.notifier).loadAll();
+      }
+      if (res.assignedStaffId != null) {
+        await StaffHrService.updateStaff(res.assignedStaffId!, {
+          'work_status': 'Assigned',
+          'current_assignment_type': res.assignmentType,
+          'current_assignment_label': res.assignmentLabel,
+        });
+        ref.read(staffHrProvider.notifier).loadAll();
       }
       _load();
     } catch (e) {
@@ -75,6 +92,18 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
       await MaintenanceService.updateTicket(t.id, {'status': nextStatus});
       if (nextStatus == 'Completed' && t.blockRoom && (t.roomId ?? '').isNotEmpty) {
         ref.read(hotelPropertyContextProvider.notifier).refresh();
+      }
+      if ((t.assignedStaffId ?? '').isNotEmpty) {
+        if (nextStatus == 'InProgress') {
+          await StaffHrService.updateStaff(t.assignedStaffId!, {'work_status': 'Working'});
+        } else if (nextStatus == 'Completed' || nextStatus == 'Cancelled') {
+          await StaffHrService.updateStaff(t.assignedStaffId!, {
+            'work_status': 'Free',
+            'current_assignment_type': null,
+            'current_assignment_label': null,
+          });
+        }
+        ref.read(staffHrProvider.notifier).loadAll();
       }
       _load();
     } catch (e) {

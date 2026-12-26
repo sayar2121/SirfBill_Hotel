@@ -240,6 +240,38 @@ class _StaffDetailPanelBodyState extends ConsumerState<_StaffDetailPanelBody> {
                     _kv('Employee Code', s.employeeCode.isNotEmpty ? s.employeeCode : '—'),
                     _kv('Gender', s.gender),
                     _kv('Work Status', '${s.workStatus}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' (${s.currentAssignmentLabel})' : ''}'),
+                    if ((s.currentAssignmentLabel ?? '').isNotEmpty || ['assigned', 'working'].contains(s.workStatus.toLowerCase()))
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1D4ED8).withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF1D4ED8).withValues(alpha: 0.25)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.assignment_ind_rounded, size: 18, color: Color(0xFF1D4ED8)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Current Assignment • ${s.currentAssignmentType?.isNotEmpty == true ? s.currentAssignmentType! : 'Task'}',
+                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8)),
+                                  ),
+                                  Text(
+                                    (s.currentAssignmentLabel ?? '').isNotEmpty ? s.currentAssignmentLabel! : 'Assigned (${s.workStatus})',
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (widget.canManage) ...[
                       const SizedBox(height: 4),
                       Wrap(
