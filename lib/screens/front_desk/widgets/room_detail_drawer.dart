@@ -369,7 +369,7 @@ class _RoomDetailDrawerState extends State<RoomDetailDrawer> {
                           ] else
                             Text('No active stay found.', style: TextStyle(fontSize: 12, color: textSecondary)),
                         ],
-                        RoomMaintenanceInfoSection(roomId: _room.id, propertyId: _room.propertyId),
+                        RoomMaintenanceInfoSection(roomId: _room.id, roomNumber: _room.roomNumber, propertyId: _room.propertyId),
                       ] else ...[
                         TextFormField(
                           controller: _roomNumberCtrl,

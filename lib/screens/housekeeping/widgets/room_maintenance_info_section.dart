@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../models/maintenance_models.dart';
 import '../services/maintenance_service.dart';
@@ -7,12 +8,14 @@ import '../services/maintenance_service.dart';
 /// Displays active maintenance tickets, assigned staff, issue details, and reporter inside Room & Hall detail panels.
 class RoomMaintenanceInfoSection extends StatefulWidget {
   final String? roomId;
+  final String? roomNumber;
   final String? hallName;
   final String propertyId;
 
   const RoomMaintenanceInfoSection({
     super.key,
     this.roomId,
+    this.roomNumber,
     this.hallName,
     required this.propertyId,
   });
@@ -38,18 +41,27 @@ class _RoomMaintenanceInfoSectionState extends State<RoomMaintenanceInfoSection>
   }
 
   Future<void> _load() async {
-    if (widget.propertyId.isEmpty) {
+    var propId = widget.propertyId;
+    if (propId.isEmpty) {
+      try {
+        propId = ProviderScope.containerOf(context, listen: false).read(hotelPropertyContextProvider).propertyId;
+      } catch (_) {}
+    }
+    if (propId.isEmpty) {
       if (mounted) setState(() => _loading = false);
       return;
     }
     try {
-      final all = await MaintenanceService.fetchTickets(widget.propertyId);
+      final all = await MaintenanceService.fetchTickets(propId);
       if (!mounted) return;
       final hallQuery = (widget.hallName ?? '').trim().toLowerCase();
+      final roomNum = (widget.roomNumber ?? '').trim().toLowerCase();
       setState(() {
         _tickets = all.where((t) {
           if (t.status != 'Pending' && t.status != 'InProgress') return false;
-          if ((widget.roomId ?? '').isNotEmpty) return t.roomId == widget.roomId;
+          if ((widget.roomId ?? '').isNotEmpty) {
+            return t.roomId == widget.roomId || (roomNum.isNotEmpty && (t.roomNumber ?? '').trim().toLowerCase() == roomNum);
+          }
           if (hallQuery.isNotEmpty) return t.areaLabel.toLowerCase().contains(hallQuery);
           return false;
         }).toList();
