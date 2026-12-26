@@ -233,6 +233,70 @@ class _HotelInventoryDashboardScreenState
                   );
                 },
               ),
+              const SizedBox(height: 18),
+              LayoutBuilder(
+                builder: (_, c) {
+                  final wide = c.maxWidth >= 820;
+                  final transferCard = _sectionCard(
+                    'Stock Transfers & Requests (${inv.transfers.length})',
+                    inv.transfers.isEmpty
+                        ? [Text('No stock transfers or requests yet.', style: TextStyle(fontSize: 12.5, color: textSecondary))]
+                        : inv.transfers.map((t) {
+                            final st = (t['status'] ?? 'Initiated').toString();
+                            final stColor = st.toLowerCase() == 'received'
+                                ? const Color(0xFF16A34A)
+                                : (st.toLowerCase() == 'rejected' ? const Color(0xFFDC2626) : const Color(0xFFD97706));
+                            final from = (t['from_building_name'] ?? t['from_store_name'] ?? '-').toString();
+                            final to = (t['to_building_name'] ?? t['to_store_name'] ?? '-').toString();
+                            return _listRow(
+                              '${t['item_name'] ?? 'Item'} × ${t['quantity'] ?? 0}',
+                              '$from → $to • ${(t['created_at'] ?? '').toString().split('T').first}',
+                              st,
+                              stColor,
+                              textPrimary,
+                              textSecondary,
+                              border,
+                            );
+                          }).toList(),
+                    cardBg,
+                    border,
+                    textPrimary,
+                  );
+                  final consCard = _sectionCard(
+                    'Dept Consumption & Batches (${inv.consumption.length} / ${inv.batches.length})',
+                    inv.consumption.isEmpty && inv.batches.isEmpty
+                        ? [Text('No consumption or batch records yet.', style: TextStyle(fontSize: 12.5, color: textSecondary))]
+                        : [
+                            ...inv.consumption.map((x) => _listRow(
+                                  '${x['item_name'] ?? 'Item'} × ${x['quantity'] ?? 0}',
+                                  'Dept: ${x['department'] ?? '-'} • ${(x['created_at'] ?? '').toString().split('T').first}',
+                                  'Consumed',
+                                  const Color(0xFF0284C7),
+                                  textPrimary,
+                                  textSecondary,
+                                  border,
+                                )),
+                            ...inv.batches.map((b) => _listRow(
+                                  '${b['item_name'] ?? 'Item'} • Batch ${b['batch_number'] ?? '-'}',
+                                  'Qty: ${b['quantity'] ?? 0} • Exp: ${b['expiry_date'] ?? 'N/A'}',
+                                  'Batch',
+                                  const Color(0xFF7C3AED),
+                                  textPrimary,
+                                  textSecondary,
+                                  border,
+                                )),
+                          ],
+                    cardBg,
+                    border,
+                    textPrimary,
+                  );
+                  if (!wide) return Column(children: [transferCard, const SizedBox(height: 14), consCard]);
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Expanded(child: transferCard), const SizedBox(width: 14), Expanded(child: consCard)],
+                  );
+                },
+              ),
             ],
           ],
         ),

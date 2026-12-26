@@ -2,6 +2,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/hotel_dashboard_provider.dart';
+import '../../../providers/hotel_inventory_provider.dart';
+import '../../../providers/hotel_purchase_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
 
@@ -22,6 +24,8 @@ class _HotelDashboardOverviewState extends ConsumerState<HotelDashboardOverview>
       if (mounted) {
         ref.read(hotelDashboardProvider.notifier).loadOverview();
         ref.read(staffHrProvider.notifier).ensureLoaded();
+        ref.read(hotelInventoryProvider.notifier).ensureLoaded();
+        ref.read(hotelPurchaseProvider.notifier).ensureLoaded();
       }
     });
   }
@@ -86,6 +90,26 @@ class _HotelDashboardOverviewState extends ConsumerState<HotelDashboardOverview>
                   _KpiData('Housekeeping Team', '$hkStaff', Icons.cleaning_services_outlined, const Color(0xFF0F766E)),
                   _KpiData('Present Today', '$present', Icons.how_to_reg_outlined, const Color(0xFF16A34A)),
                   _KpiData('Pending Leaves', '$pendingLeaves', Icons.event_busy_outlined, const Color(0xFFD97706)),
+                ], isDark),
+              ],
+            );
+          }),
+          const SizedBox(height: 24),
+          Builder(builder: (_) {
+            final inv = ref.watch(hotelInventoryProvider);
+            final pur = ref.watch(hotelPurchaseProvider);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionTitle('Inventory & Purchase Overview', isDark),
+                const SizedBox(height: 12),
+                _buildKpiWrap([
+                  _KpiData('Inventory Items', '${inv.stats.totalItems}', Icons.inventory_2_outlined, const Color(0xFF1D4ED8)),
+                  _KpiData('Low Stock Alerts', '${inv.stats.lowStockAlerts}', Icons.warning_amber_rounded, const Color(0xFFD97706)),
+                  _KpiData('Stock Valuation', _fmt(inv.stats.totalValuation), Icons.account_balance_wallet_outlined, const Color(0xFF7C3AED)),
+                  _KpiData('Stock Transfers', '${inv.transfers.length}', Icons.swap_horiz_rounded, const Color(0xFF0284C7)),
+                  _KpiData('Purchase Orders', '${pur.orders.length}', Icons.shopping_cart_outlined, const Color(0xFF0F766E)),
+                  _KpiData('Vendor Payables', _fmt(pur.analytics.totalPayables), Icons.receipt_long_outlined, const Color(0xFFDC2626)),
                 ], isDark),
               ],
             );
