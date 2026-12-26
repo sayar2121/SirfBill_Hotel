@@ -1,10 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../notifiers/hotel_purchase_notifier.dart';
+import '../../../providers/hotel_inventory_provider.dart';
 import '../../../utils/form_validators.dart';
 import '../../../widgets/app_skeletons.dart';
 import '../models/hotel_purchase_models.dart';
 import '../services/hotel_purchase_service.dart';
+import 'hotel_inventory_dialogs.dart';
 import 'hotel_purchase_order_grn_dialogs.dart';
 
 class HotelPurchaseDialogs {
@@ -14,13 +17,23 @@ class HotelPurchaseDialogs {
     PurchaseVendor? existing,
     required VoidCallback onSaved,
   }) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    await container.read(hotelInventoryProvider.notifier).ensureLoaded();
+    if (!context.mounted) return;
+
     final formKey = GlobalKey<FormState>();
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
     final emailCtrl = TextEditingController(text: existing?.email ?? '');
     final gstCtrl = TextEditingController(text: existing?.gstin ?? '');
     final addrCtrl = TextEditingController(text: existing?.address ?? '');
-    final catCtrl = TextEditingController(text: existing?.category ?? 'Housekeeping');
+    var catOptions = <String>{
+      ...container.read(hotelInventoryProvider).categories.map((c) => c.name.trim()).where((n) => n.isNotEmpty),
+      if ((existing?.category ?? '').trim().isNotEmpty) existing!.category.trim(),
+    }.toList();
+    String selectedCategory = (existing?.category ?? '').trim().isNotEmpty
+        ? existing!.category.trim()
+        : (catOptions.isNotEmpty ? catOptions.first : '');
     final termsCtrl = TextEditingController(text: existing?.paymentTerms ?? 'Net 30');
     final openCtrl = TextEditingController(text: '${existing?.openingBalance ?? 0}');
     final contactCtrl = TextEditingController(text: existing?.contactPerson ?? '');
@@ -60,8 +73,31 @@ class HotelPurchaseDialogs {
                     ]),
                     const SizedBox(height: 10),
                     Row(children: [
-                      Expanded(child: TextFormField(controller: catCtrl, decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true))),
-                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          initialValue: catOptions.contains(selectedCategory) ? selectedCategory : null,
+                          decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true),
+                          items: catOptions.map((c) => DropdownMenuItem(value: c, child: Text(c, overflow: TextOverflow.ellipsis))).toList(),
+                          onChanged: (v) { if (v != null) setS(() => selectedCategory = v); },
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Create New Category',
+                        icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF1D4ED8)),
+                        onPressed: () async {
+                          await HotelInventoryDialogs.showCategoryDialog(ctx, propertyId: propertyId, onSaved: () async {
+                            await container.read(hotelInventoryProvider.notifier).loadAll();
+                            final latest = container.read(hotelInventoryProvider).categories.map((c) => c.name.trim()).where((n) => n.isNotEmpty).toList();
+                            setS(() {
+                              catOptions = <String>{...latest, if (selectedCategory.isNotEmpty) selectedCategory}.toList();
+                              if (latest.isNotEmpty) selectedCategory = latest.last;
+                            });
+                          });
+                        },
+                      ),
+                      const SizedBox(width: 6),
                       Expanded(child: TextFormField(controller: termsCtrl, decoration: const InputDecoration(labelText: 'Payment Terms', border: OutlineInputBorder(), isDense: true))),
                       const SizedBox(width: 8),
                       Expanded(child: TextFormField(controller: openCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Opening Bal (₹)', border: OutlineInputBorder(), isDense: true))),
@@ -105,7 +141,7 @@ class HotelPurchaseDialogs {
                           if (emailCtrl.text.trim().isNotEmpty) 'email': emailCtrl.text.trim(),
                           if (gstCtrl.text.trim().isNotEmpty) 'gstin': gstCtrl.text.trim(),
                           if (addrCtrl.text.trim().isNotEmpty) 'address': addrCtrl.text.trim(),
-                          'category': catCtrl.text.trim(),
+                          if (selectedCategory.isNotEmpty) 'category': selectedCategory,
                           'payment_terms': termsCtrl.text.trim(),
                           'opening_balance': double.tryParse(openCtrl.text.trim()) ?? 0,
                           if (contactCtrl.text.trim().isNotEmpty) 'contact_person': contactCtrl.text.trim(),
