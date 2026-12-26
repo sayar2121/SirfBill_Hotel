@@ -39,6 +39,7 @@ import '../widgets/hotel_sidebar_tiles.dart';
 import 'hotel_remaining_modules.dart';
 import 'hotel_buildings_screen.dart';
 import 'admin_banquet_halls_screen.dart';
+import 'admin_inventory_management_screen.dart';
 import 'hotel_room_categories_screen.dart';
 import '../widgets/admin_hardware_store_tab.dart';
 import '../widgets/admin_attendance_tab.dart';
@@ -347,6 +348,7 @@ class _HotelDashboardScreenState extends ConsumerState<HotelDashboardScreen>
                     28 => const HotelHousekeepingHallManagementScreen(),
                     29 => const HotelReservationDashboardScreen(),
                     30 => const HotelInventoryDashboardScreen(),
+                    31 => const AdminInventoryManagementScreen(),
                     _ => const HotelDashboardOverview(),
                   },
                   ),
