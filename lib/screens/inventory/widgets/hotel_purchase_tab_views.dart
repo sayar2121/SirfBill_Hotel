@@ -8,6 +8,7 @@ import '../services/hotel_purchase_service.dart';
 import 'hotel_inventory_dialogs.dart';
 import 'hotel_purchase_detail_panels.dart';
 import 'hotel_purchase_dialogs.dart';
+import 'hotel_purchase_invoice_dialog.dart';
 
 class HotelPurchaseTabViews extends StatelessWidget {
   final int activeTab;
@@ -315,25 +316,12 @@ class HotelPurchaseTabViews extends StatelessWidget {
         trailing: (state.vendors.isEmpty || invState.stores.isEmpty || invState.items.isEmpty)
             ? null
             : OutlinedButton.icon(
-                onPressed: () => HotelInventoryDialogs.showSimpleFormDialog(
+                onPressed: () => showPurchaseReturnDialog(
                   context,
-                  title: 'Create Purchase Return (${invState.items.first.name})',
-                  fields: [
-                    (key: 'qty', label: 'Return Qty', initial: '1'),
-                    (key: 'reason', label: 'Reason', initial: 'Damaged on delivery'),
-                  ],
-                  onSubmit: (v) async {
-                    final q = double.tryParse(v['qty'] ?? '1') ?? 1;
-                    final item = invState.items.first;
-                    await HotelPurchaseService.createReturn({
-                      'property_id': propertyId,
-                      'vendor_id': state.vendors.first.id,
-                      'store_id': item.storeId ?? invState.stores.first.id,
-                      'items': [{'item_id': item.id, 'quantity': q, 'unit_cost': item.unitCost, 'reason': v['reason'] ?? 'Damaged'}],
-                      'total_return_amount': q * item.unitCost,
-                    });
-                    onRefresh();
-                  },
+                  propertyId: propertyId,
+                  state: state,
+                  inv: invState,
+                  onSaved: onRefresh,
                 ),
                 icon: const Icon(Icons.assignment_return_outlined, size: 15),
                 label: const Text('New Return'),
