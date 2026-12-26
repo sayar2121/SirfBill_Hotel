@@ -16,6 +16,7 @@ class MaintenanceTicket {
   final double actualCost;
   final String status; // Pending, InProgress, Completed, Cancelled
   final String notes;
+  final String reportedBy;
   final String createdAt;
 
   const MaintenanceTicket({
@@ -36,6 +37,7 @@ class MaintenanceTicket {
     this.actualCost = 0,
     this.status = 'Pending',
     this.notes = '',
+    this.reportedBy = '',
     this.createdAt = '',
   });
 
@@ -61,6 +63,7 @@ class MaintenanceTicket {
         actualCost: double.tryParse((j['actual_cost'] ?? '0').toString()) ?? 0,
         status: (j['status'] ?? 'Pending').toString(),
         notes: (j['notes'] ?? '').toString(),
+        reportedBy: (j['reported_by'] ?? j['created_by'] ?? j['assigned_by'] ?? '').toString(),
         createdAt: (j['created_at'] ?? '').toString().split('T').first,
       );
 }

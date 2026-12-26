@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../widgets/responsive_detail_panel.dart';
+import '../../housekeeping/widgets/room_maintenance_info_section.dart';
 import '../models/banquet_models.dart';
 import '../services/banquet_service.dart';
 import 'banquet_hall_dialog.dart';
@@ -248,6 +249,7 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
                       Wrap(spacing: 6, runSpacing: 6, children: h.amenities.map((a) => Chip(label: Text(a, style: const TextStyle(fontSize: 11.5)))).toList()),
                     ],
                     const Divider(height: 22),
+                    RoomMaintenanceInfoSection(propertyId: widget.propertyId, hallName: h.name),
                     Text('Reservation Details (${hallBookings.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
                     const SizedBox(height: 8),
                     if (_loadingBookings && hallBookings.isEmpty)

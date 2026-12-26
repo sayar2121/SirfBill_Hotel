@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
@@ -65,7 +66,11 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
     );
     if (res == null) return;
     try {
-      await MaintenanceService.createTicket(res.payload);
+      final prefs = await SharedPreferences.getInstance();
+      final reporter = prefs.getString('user_name') ?? prefs.getString('full_name') ?? prefs.getString('user_role') ?? 'Staff';
+      final payload = Map<String, dynamic>.from(res.payload);
+      if (reporter.trim().isNotEmpty) payload['reported_by'] = reporter.trim();
+      await MaintenanceService.createTicket(payload);
       if (res.payload['block_room'] == true && res.payload['room_id'] != null) {
         ref.read(hotelPropertyContextProvider.notifier).refresh();
       }
