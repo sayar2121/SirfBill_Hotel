@@ -178,6 +178,98 @@ class HotelInventoryDialogs {
   }) =>
       showInventoryTransferDialog(context, propertyId: propertyId, state: state, onSaved: onSaved);
 
+  static Future<void> showAdjustmentDialog(
+    BuildContext context, {
+    required String propertyId,
+    required HotelInventoryState state,
+    required VoidCallback onSaved,
+  }) async {
+    if (state.items.isEmpty) return;
+    String itemId = state.items.first.id;
+    final qtyCtrl = TextEditingController(text: '${state.items.first.currentStock}');
+    final reasonCtrl = TextEditingController(text: 'Physical count correction');
+    final notesCtrl = TextEditingController();
+    String? err;
+    bool saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) {
+          final selectedItem = state.items.where((i) => i.id == itemId).firstOrNull ?? state.items.first;
+          return AlertDialog(
+            title: const Text('Stock Adjustment'),
+            content: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12))),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: itemId,
+                    decoration: const InputDecoration(labelText: 'Select Item *', border: OutlineInputBorder(), isDense: true),
+                    items: state.items
+                        .map((i) => DropdownMenuItem(value: i.id, child: Text('${i.name} (${i.storeName}) • Curr: ${i.currentStock.toStringAsFixed(0)} ${i.unit}', overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      final it = state.items.where((i) => i.id == v).firstOrNull;
+                      setS(() {
+                        itemId = v;
+                        if (it != null) qtyCtrl.text = '${it.currentStock}';
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Text('Current System Stock: ${selectedItem.currentStock.toStringAsFixed(0)} ${selectedItem.unit}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8))),
+                  const SizedBox(height: 10),
+                  TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New Adjusted Qty *', border: OutlineInputBorder(), isDense: true)),
+                  const SizedBox(height: 10),
+                  TextField(controller: reasonCtrl, decoration: const InputDecoration(labelText: 'Reason *', border: OutlineInputBorder(), isDense: true)),
+                  const SizedBox(height: 10),
+                  TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes (opt)', border: OutlineInputBorder(), isDense: true)),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: saving ? null : () => Navigator.pop(ctx), child: const Text('Cancel')),
+              ElevatedButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final adj = double.tryParse(qtyCtrl.text.trim());
+                        if (adj == null || adj < 0 || reasonCtrl.text.trim().isEmpty) {
+                          setS(() => err = 'Enter a valid non-negative quantity and reason.');
+                          return;
+                        }
+                        setS(() { saving = true; err = null; });
+                        try {
+                          await HotelInventoryService.createAdjustment({
+                            'property_id': propertyId,
+                            'item_id': selectedItem.id,
+                            'store_id': selectedItem.storeId,
+                            'adjusted_qty': adj,
+                            'reason': reasonCtrl.text.trim(),
+                            if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
+                          });
+                          if (!ctx.mounted) return;
+                          Navigator.pop(ctx);
+                          onSaved();
+                        } catch (e) {
+                          setS(() { saving = false; err = HotelInventoryService.extractError(e); });
+                        }
+                      },
+                child: Text(saving ? 'Saving...' : 'Apply Adjustment'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   static Future<void> showSimpleFormDialog(
     BuildContext context, {
     required String title,

@@ -98,23 +98,11 @@ class HotelInventoryTabViews extends StatelessWidget {
           trailing: OutlinedButton.icon(
             onPressed: state.items.isEmpty
                 ? null
-                : () => HotelInventoryDialogs.showSimpleFormDialog(
+                : () => HotelInventoryDialogs.showAdjustmentDialog(
                       context,
-                      title: 'New Stock Adjustment (${state.items.first.name})',
-                      fields: [
-                        (key: 'qty', label: 'Adjusted Qty', initial: '${state.items.first.currentStock}'),
-                        (key: 'reason', label: 'Reason', initial: 'Physical count correction'),
-                      ],
-                      onSubmit: (v) async {
-                        await HotelInventoryService.createAdjustment({
-                          'property_id': propertyId,
-                          'item_id': state.items.first.id,
-                          'store_id': state.items.first.storeId,
-                          'adjusted_qty': double.tryParse(v['qty'] ?? '0') ?? 0,
-                          'reason': v['reason'] ?? 'Adjustment',
-                        });
-                        onRefresh();
-                      },
+                      propertyId: propertyId,
+                      state: state,
+                      onSaved: onRefresh,
                     ),
             icon: const Icon(Icons.tune_rounded, size: 15),
             label: const Text('Adjust Stock'),

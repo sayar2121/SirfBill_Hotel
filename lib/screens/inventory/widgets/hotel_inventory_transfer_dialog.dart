@@ -268,7 +268,9 @@ Future<void> showInventoryTransferDialog(
                             if (personPhoneCtrl.text.trim().isNotEmpty) 'transport_person_phone': personPhoneCtrl.text.trim(),
                             if (vehicleCtrl.text.trim().isNotEmpty) 'vehicle_no': vehicleCtrl.text.trim(),
                           },
-                          'status': requestType == 'Request' ? 'Requested' : 'Received',
+                          'status': requestType == 'Request'
+                              ? 'Requested'
+                              : (transferType == 'InterBuilding' ? 'Initiated' : 'Received'),
                           'quantity': qty,
                           if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
                         });
