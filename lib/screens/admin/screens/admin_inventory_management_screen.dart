@@ -64,11 +64,6 @@ class _AdminInventoryManagementScreenState extends ConsumerState<AdminInventoryM
                 },
                 width: 195,
               ),
-              OutlinedButton.icon(
-                onPressed: (inv.loading || pur.loading) ? null : _refreshAll,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('Refresh'),
-              ),
             ],
           ),
           const SizedBox(height: 16),
