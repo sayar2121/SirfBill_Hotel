@@ -10,6 +10,7 @@ Future<void> showStaffDetailPanel({
   required StaffMember staff,
   required String propertyId,
   VoidCallback? onEdit,
+  VoidCallback? onUpdated,
   bool canManage = true,
 }) {
   return showResponsiveDetailPanel(
@@ -18,6 +19,7 @@ Future<void> showStaffDetailPanel({
       staff: staff,
       propertyId: propertyId,
       onEdit: onEdit,
+      onUpdated: onUpdated,
       canManage: canManage,
     ),
   );
@@ -27,12 +29,14 @@ class _StaffDetailPanelBody extends ConsumerStatefulWidget {
   final StaffMember staff;
   final String propertyId;
   final VoidCallback? onEdit;
+  final VoidCallback? onUpdated;
   final bool canManage;
 
   const _StaffDetailPanelBody({
     required this.staff,
     required this.propertyId,
     this.onEdit,
+    this.onUpdated,
     required this.canManage,
   });
 
@@ -63,6 +67,7 @@ class _StaffDetailPanelBodyState extends ConsumerState<_StaffDetailPanelBody> {
     try {
       await fn();
       await ref.read(staffHrProvider.notifier).loadAll();
+      widget.onUpdated?.call();
       if (mounted && msg != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
@@ -235,6 +240,35 @@ class _StaffDetailPanelBodyState extends ConsumerState<_StaffDetailPanelBody> {
                     _kv('Employee Code', s.employeeCode.isNotEmpty ? s.employeeCode : '—'),
                     _kv('Gender', s.gender),
                     _kv('Work Status', '${s.workStatus}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' (${s.currentAssignmentLabel})' : ''}'),
+                    if (widget.canManage) ...[
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: ['Free', 'Assigned', 'Working', 'OnLeave', 'OffDuty'].map((st) {
+                          final sel = s.workStatus.toLowerCase() == st.toLowerCase();
+                          return ChoiceChip(
+                            label: Text(st, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: sel ? Colors.white : null)),
+                            selected: sel,
+                            selectedColor: const Color(0xFF1D4ED8),
+                            visualDensity: VisualDensity.compact,
+                            onSelected: _busy || sel
+                                ? null
+                                : (_) => _run(
+                                      () => StaffHrService.updateStaff(s.id, {
+                                        'work_status': st,
+                                        if (st == 'Free' || st == 'OnLeave' || st == 'OffDuty') ...{
+                                          'current_assignment_type': null,
+                                          'current_assignment_label': null,
+                                        },
+                                      }),
+                                      msg: 'Work status updated to $st',
+                                    ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     _kv('Employment Type', s.employmentType),
                     if ((s.joinedDate ?? '').isNotEmpty) _kv('Joining Date', s.joinedDate!.split('T').first),
                     _kv('Phone', s.phone),

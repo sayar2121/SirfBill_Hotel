@@ -4,6 +4,7 @@ import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../../admin/widgets/employee_card.dart';
 import '../../admin/widgets/staff_detail_panel.dart';
+import '../../admin/widgets/staff_registration_dialog.dart';
 
 class HousekeepingStaffDirectoryTab extends ConsumerStatefulWidget {
   final Color cardBg;
@@ -94,12 +95,24 @@ class _HousekeepingStaffDirectoryTabState extends ConsumerState<HousekeepingStaf
                               cardBg: widget.cardBg,
                               borderColor: widget.borderColor,
                               isDark: widget.isDark,
-                              onTap: () => showStaffDetailPanel(
-                                context: context,
-                                staff: s,
-                                propertyId: ref.read(hotelPropertyContextProvider).propertyId,
-                                canManage: false,
-                              ),
+                              onTap: () {
+                                final propCtx = ref.read(hotelPropertyContextProvider);
+                                showStaffDetailPanel(
+                                  context: context,
+                                  staff: s,
+                                  propertyId: propCtx.propertyId,
+                                  canManage: true,
+                                  onEdit: () => showDialog<bool>(
+                                    context: context,
+                                    builder: (_) => StaffRegistrationDialog(
+                                      propertyId: propCtx.propertyId,
+                                      buildings: propCtx.buildings,
+                                      existing: s,
+                                      onSaved: () => ref.read(staffHrProvider.notifier).loadAll(),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ))
                       .toList(),

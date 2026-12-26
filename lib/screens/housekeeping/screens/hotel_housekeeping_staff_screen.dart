@@ -8,6 +8,7 @@ import '../../admin/models/staff_hr_models.dart';
 import '../../admin/services/staff_hr_service.dart';
 import '../../admin/widgets/employee_card.dart';
 import '../../admin/widgets/staff_detail_panel.dart';
+import '../../admin/widgets/staff_registration_dialog.dart';
 
 class HotelHousekeepingStaffScreen extends ConsumerStatefulWidget {
   const HotelHousekeepingStaffScreen({super.key});
@@ -75,6 +76,22 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
   void _onSearchChanged(String _) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), _fetchServerStaff);
+  }
+
+  void _openEditStaffDialog(StaffMember existing) {
+    final propCtx = ref.read(hotelPropertyContextProvider);
+    showDialog<bool>(
+      context: context,
+      builder: (_) => StaffRegistrationDialog(
+        propertyId: propCtx.propertyId,
+        buildings: propCtx.buildings,
+        existing: existing,
+        onSaved: () {
+          ref.read(staffHrProvider.notifier).loadAll();
+          _fetchServerStaff();
+        },
+      ),
+    );
   }
 
   @override
@@ -249,7 +266,14 @@ class _HotelHousekeepingStaffScreenState extends ConsumerState<HotelHousekeeping
                           cardBg: cardBg,
                           borderColor: borderColor,
                           isDark: isDark,
-                          onTap: () => showStaffDetailPanel(context: context, staff: s, propertyId: _propertyId, canManage: false),
+                          onTap: () => showStaffDetailPanel(
+                            context: context,
+                            staff: s,
+                            propertyId: _propertyId,
+                            canManage: true,
+                            onEdit: () => _openEditStaffDialog(s),
+                            onUpdated: _fetchServerStaff,
+                          ),
                         ),
                       )).toList(),
                 );
