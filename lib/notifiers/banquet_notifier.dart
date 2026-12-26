@@ -176,9 +176,14 @@ class BanquetNotifier extends Notifier<BanquetState> {
       hallCleaningTypes: nextTypes,
     );
 
-    if (nextStage == 'Available') {
-      await BanquetService.updateHallStatus(hallId, 'Available');
-      await loadAll();
+    try {
+      await BanquetService.updateHallStatus(hallId, nextStage);
+      if (nextStage == 'Available' || nextStage == 'Clean' || nextStage == 'Dirty') {
+        await loadAll();
+      }
+    } catch (_) {
+      // Keep local stage if backend only accepts final Available status.
+      if (nextStage == 'Available') rethrow;
     }
   }
 }
