@@ -3,6 +3,7 @@ import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../services/hotel_inventory_service.dart';
 import 'hotel_inventory_detail_panels.dart';
 import 'hotel_inventory_dialogs.dart';
+import 'hotel_inventory_ops_dialogs.dart';
 import 'hotel_inventory_transfer_table.dart';
 
 class HotelInventoryTabViews extends StatelessWidget {
@@ -116,28 +117,11 @@ class HotelInventoryTabViews extends StatelessWidget {
           trailing: state.items.isEmpty
               ? null
               : OutlinedButton.icon(
-                  onPressed: () => HotelInventoryDialogs.showSimpleFormDialog(
+                  onPressed: () => HotelInventoryOpsDialogs.showBatchDialog(
                     context,
-                    title: 'Add Batch (${state.items.first.name})',
-                    fields: [
-                      (key: 'batch', label: 'Batch Number *', initial: 'B-${DateTime.now().millisecondsSinceEpoch % 1000}'),
-                      (key: 'qty', label: 'Quantity', initial: '25'),
-                      (key: 'cost', label: 'Unit Cost (₹)', initial: '${state.items.first.unitCost}'),
-                      (key: 'exp', label: 'Expiry (YYYY-MM-DD)', initial: DateTime.now().add(const Duration(days: 365)).toIso8601String().split('T').first),
-                    ],
-                    onSubmit: (v) async {
-                      await HotelInventoryService.createBatch({
-                        'property_id': propertyId,
-                        'item_id': state.items.first.id,
-                        'store_id': state.items.first.storeId,
-                        'batch_number': v['batch'],
-                        'quantity': double.tryParse(v['qty'] ?? '1') ?? 1,
-                        'unit_cost': double.tryParse(v['cost'] ?? '0') ?? 0,
-                        'expiry_date': v['exp'],
-                        'received_date': DateTime.now().toIso8601String().split('T').first,
-                      });
-                      onRefresh();
-                    },
+                    propertyId: propertyId,
+                    state: state,
+                    onSaved: onRefresh,
                   ),
                   icon: const Icon(Icons.qr_code_2_rounded, size: 15),
                   label: const Text('Add Batch'),
@@ -151,25 +135,11 @@ class HotelInventoryTabViews extends StatelessWidget {
           trailing: OutlinedButton.icon(
             onPressed: state.items.isEmpty
                 ? null
-                : () => HotelInventoryDialogs.showSimpleFormDialog(
+                : () => HotelInventoryOpsDialogs.showWastageDialog(
                       context,
-                      title: 'Log Wastage (${state.items.first.name})',
-                      fields: [
-                        (key: 'qty', label: 'Wasted Quantity', initial: '1'),
-                        (key: 'reason', label: 'Reason', initial: 'Expired / Damaged'),
-                        (key: 'cost', label: 'Wastage Cost (₹)', initial: '${state.items.first.unitCost}'),
-                      ],
-                      onSubmit: (v) async {
-                        await HotelInventoryService.createWastage({
-                          'property_id': propertyId,
-                          'item_id': state.items.first.id,
-                          'store_id': state.items.first.storeId,
-                          'quantity': double.tryParse(v['qty'] ?? '1') ?? 1,
-                          'reason': v['reason'] ?? 'Damaged',
-                          'wastage_cost': double.tryParse(v['cost'] ?? '0') ?? 0,
-                        });
-                        onRefresh();
-                      },
+                      propertyId: propertyId,
+                      state: state,
+                      onSaved: onRefresh,
                     ),
             icon: const Icon(Icons.delete_sweep_outlined, size: 15),
             label: const Text('Log Wastage'),
@@ -183,27 +153,11 @@ class HotelInventoryTabViews extends StatelessWidget {
           trailing: state.items.isEmpty
               ? null
               : OutlinedButton.icon(
-                  onPressed: () => HotelInventoryDialogs.showSimpleFormDialog(
+                  onPressed: () => HotelInventoryOpsDialogs.showAuditDialog(
                     context,
-                    title: 'New Physical Audit (${state.items.first.name})',
-                    fields: [
-                      (key: 'phys', label: 'Physical Qty (System: ${state.items.first.currentStock})', initial: '${state.items.first.currentStock}'),
-                      (key: 'notes', label: 'Notes', initial: 'Routine audit'),
-                    ],
-                    onSubmit: (v) async {
-                      final it = state.items.first;
-                      final phys = double.tryParse(v['phys'] ?? '${it.currentStock}') ?? it.currentStock;
-                      await HotelInventoryService.createAudit({
-                        'property_id': propertyId,
-                        'store_id': it.storeId,
-                        'audit_date': DateTime.now().toIso8601String().split('T').first,
-                        'items': [
-                          {'item_id': it.id, 'system_qty': it.currentStock, 'physical_qty': phys, 'variance': phys - it.currentStock, 'notes': v['notes'] ?? ''}
-                        ],
-                        'auto_adjust': true,
-                      });
-                      onRefresh();
-                    },
+                    propertyId: propertyId,
+                    state: state,
+                    onSaved: onRefresh,
                   ),
                   icon: const Icon(Icons.fact_check_outlined, size: 15),
                   label: const Text('New Audit'),
@@ -218,25 +172,11 @@ class HotelInventoryTabViews extends StatelessWidget {
           trailing: OutlinedButton.icon(
             onPressed: state.items.isEmpty
                 ? null
-                : () => HotelInventoryDialogs.showSimpleFormDialog(
+                : () => HotelInventoryOpsDialogs.showConsumptionDialog(
                       context,
-                      title: 'Record Dept Consumption (${state.items.first.name})',
-                      fields: [
-                        (key: 'dept', label: 'Department', initial: 'Housekeeping'),
-                        (key: 'qty', label: 'Quantity', initial: '2'),
-                        (key: 'notes', label: 'Notes', initial: 'Daily issue'),
-                      ],
-                      onSubmit: (v) async {
-                        await HotelInventoryService.createConsumption({
-                          'property_id': propertyId,
-                          'item_id': state.items.first.id,
-                          'store_id': state.items.first.storeId,
-                          'department': v['dept'] ?? 'Housekeeping',
-                          'quantity': double.tryParse(v['qty'] ?? '1') ?? 1,
-                          'notes': v['notes'] ?? '',
-                        });
-                        onRefresh();
-                      },
+                      propertyId: propertyId,
+                      state: state,
+                      onSaved: onRefresh,
                     ),
             icon: const Icon(Icons.add_rounded, size: 15),
             label: const Text('Log Consumption'),
