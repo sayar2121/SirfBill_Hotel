@@ -6,6 +6,7 @@ import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../notifiers/hotel_purchase_notifier.dart';
 import '../services/hotel_purchase_service.dart';
 import 'hotel_inventory_dialogs.dart';
+import 'hotel_purchase_detail_panels.dart';
 import 'hotel_purchase_dialogs.dart';
 
 class HotelPurchaseTabViews extends StatelessWidget {
@@ -49,6 +50,7 @@ class HotelPurchaseTabViews extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minWidth: c.maxWidth),
                   child: DataTable(
+                    showCheckboxColumn: false,
                     headingRowColor: WidgetStateProperty.all(isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
                     columns: columns,
                     rows: rows,
@@ -98,18 +100,22 @@ class HotelPurchaseTabViews extends StatelessWidget {
           icon: const Icon(Icons.add_rounded, size: 16),
           label: const Text('Register Vendor'),
         ),
-        columns: const [DataColumn(label: Text('CODE')), DataColumn(label: Text('VENDOR')), DataColumn(label: Text('PHONE')), DataColumn(label: Text('CATEGORY')), DataColumn(label: Text('OUTSTANDING')), DataColumn(label: Text('ACTIONS'))],
-        rows: state.vendors.map((v) => DataRow(cells: [
-              DataCell(Text(v.vendorCode, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-              DataCell(Text(v.name, style: const TextStyle(fontWeight: FontWeight.w600))),
-              DataCell(Text(v.phone)),
-              DataCell(Text(v.category.isEmpty ? '-' : v.category)),
-              DataCell(Text('₹${v.outstandingBalance.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w700, color: v.outstandingBalance > 0 ? const Color(0xFFDC2626) : const Color(0xFF16A34A)))),
-              DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
-                TextButton(onPressed: () => HotelPurchaseDialogs.showVendorLedgerDialog(context, vendorId: v.id, propertyId: propertyId), child: const Text('Ledger', style: TextStyle(fontSize: 11.5))),
-                IconButton(icon: const Icon(Icons.edit_outlined, size: 17), onPressed: () => HotelPurchaseDialogs.showVendorDialog(context, propertyId: propertyId, existing: v, onSaved: onRefresh)),
-              ])),
-            ])).toList(),
+        columns: const [DataColumn(label: Text('CODE')), DataColumn(label: Text('VENDOR')), DataColumn(label: Text('PHONE')), DataColumn(label: Text('GSTIN')), DataColumn(label: Text('CATEGORY')), DataColumn(label: Text('OUTSTANDING')), DataColumn(label: Text('ACTIONS'))],
+        rows: state.vendors.map((v) => DataRow(
+              onSelectChanged: (_) => showVendorDetailPanel(context, vendor: v, propertyId: propertyId, onMutated: onRefresh),
+              cells: [
+                DataCell(Text(v.vendorCode, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                DataCell(Text(v.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                DataCell(Text(v.phone)),
+                DataCell(Text(v.gstin.isEmpty ? '-' : v.gstin)),
+                DataCell(Text(v.category.isEmpty ? '-' : v.category)),
+                DataCell(Text('₹${v.outstandingBalance.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w700, color: v.outstandingBalance > 0 ? const Color(0xFFDC2626) : const Color(0xFF16A34A)))),
+                DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+                  TextButton(onPressed: () => HotelPurchaseDialogs.showVendorLedgerDialog(context, vendorId: v.id, propertyId: propertyId), child: const Text('Ledger', style: TextStyle(fontSize: 11.5))),
+                  IconButton(icon: const Icon(Icons.edit_outlined, size: 17), onPressed: () => HotelPurchaseDialogs.showVendorDialog(context, propertyId: propertyId, existing: v, onSaved: onRefresh)),
+                ])),
+              ],
+            )).toList(),
       );
 
   Widget _buildRequisitions(BuildContext context) => _shell(
@@ -222,24 +228,29 @@ class HotelPurchaseTabViews extends StatelessWidget {
         ],
         rows: state.grns.map((g) {
           final invNo = (g['invoice_number'] ?? g['invoice_ref'] ?? '-').toString();
+          final vName = _resolveMapValue(g, 'vendor_name');
+          final sName = _resolveMapValue(g, 'store_name');
           final fileUrl = (g['invoice_file_url'] ?? '').toString();
           final fullUrl = fileUrl.isEmpty ? '' : (fileUrl.startsWith('http') ? fileUrl : '${ApiConstants.baseUrl}$fileUrl');
-          return DataRow(cells: [
-            DataCell(Text((g['grn_number'] ?? '-').toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-            DataCell(Text((g['vendor_name'] ?? '-').toString())),
-            DataCell(Text(invNo.isEmpty ? '-' : invNo)),
-            DataCell(Text((g['gstin'] ?? '-').toString())),
-            DataCell(Text('₹${((g['gst_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} (${((g['gst_percentage'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}%)')),
-            DataCell(Text('₹${((g['total_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700))),
-            DataCell(Text((g['received_date'] ?? '-').toString().split('T').first)),
-            DataCell(fullUrl.isEmpty
-                ? const Text('-', style: TextStyle(color: Color(0xFF94A3B8)))
-                : IconButton(
-                    tooltip: 'View Uploaded Invoice',
-                    icon: const Icon(Icons.attach_file_rounded, size: 18, color: Color(0xFF1D4ED8)),
-                    onPressed: () => launchUrl(Uri.parse(fullUrl), mode: LaunchMode.externalApplication),
-                  )),
-          ]);
+          return DataRow(
+            onSelectChanged: (_) => showGrnDetailPanel(context, grn: g, vendorName: vName, storeName: sName),
+            cells: [
+              DataCell(Text((g['grn_number'] ?? '-').toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+              DataCell(Text(vName)),
+              DataCell(Text(invNo.isEmpty ? '-' : invNo)),
+              DataCell(Text((g['gstin'] ?? '-').toString())),
+              DataCell(Text('₹${((g['gst_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} (${((g['gst_percentage'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}%)')),
+              DataCell(Text('₹${((g['total_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700))),
+              DataCell(Text((g['received_date'] ?? '-').toString().split('T').first)),
+              DataCell(fullUrl.isEmpty
+                  ? const Text('-', style: TextStyle(color: Color(0xFF94A3B8)))
+                  : IconButton(
+                      tooltip: 'View Uploaded Invoice',
+                      icon: const Icon(Icons.attach_file_rounded, size: 18, color: Color(0xFF1D4ED8)),
+                      onPressed: () => launchUrl(Uri.parse(fullUrl), mode: LaunchMode.externalApplication),
+                    )),
+            ],
+          );
         }).toList(),
       );
 
@@ -370,7 +381,11 @@ class HotelPurchaseTabViews extends StatelessWidget {
   String _resolveMapValue(Map<String, dynamic> m, String key) {
     final raw = m[key];
     if (raw != null && raw.toString().trim().isNotEmpty) {
-      return raw.toString().split('T').first;
+      final s = raw.toString().trim();
+      if (key.contains('date') || key.endsWith('_at')) {
+        return s.split('T').first;
+      }
+      return s;
     }
     if (key == 'vendor_name') {
       final id = m['vendor_id']?.toString();
