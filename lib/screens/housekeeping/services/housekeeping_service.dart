@@ -21,6 +21,9 @@ class HousekeepingService {
     return const [];
   }
 
+  static Future<List<Map<String, dynamic>>> fetchTasks(String propertyId) =>
+      _getList('/api/hotel/housekeeping/tasks', {'property_id': propertyId}, (m) => m);
+
   static Future<void> assignTask(Map<String, dynamic> payload) async {
     try {
       await _dio.post('/api/hotel/housekeeping/tasks', data: payload);
