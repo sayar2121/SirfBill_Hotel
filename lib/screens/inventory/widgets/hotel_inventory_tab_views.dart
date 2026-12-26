@@ -435,7 +435,11 @@ class HotelInventoryTabViews extends StatelessWidget {
   String _resolveMapValue(Map<String, dynamic> m, String key) {
     final raw = m[key];
     if (raw != null && raw.toString().trim().isNotEmpty) {
-      return raw.toString().split('T').first;
+      final s = raw.toString().trim();
+      if (key.contains('date') || key.endsWith('_at')) {
+        return s.split('T').first;
+      }
+      return s;
     }
     if (key == 'item_name') {
       final id = m['item_id']?.toString();
