@@ -12,7 +12,7 @@ Future<void> showInventoryTransferDialog(
   required HotelInventoryState state,
   required VoidCallback onSaved,
 }) async {
-  if (state.items.isEmpty || state.stores.length < 2) return;
+  if (state.items.isEmpty || state.stores.isEmpty) return;
   final container = ProviderScope.containerOf(context, listen: false);
   await container.read(staffHrProvider.notifier).ensureLoaded();
   if (!context.mounted) return;
@@ -240,8 +240,8 @@ Future<void> showInventoryTransferDialog(
                   ? null
                   : () async {
                       final qty = double.tryParse(qtyCtrl.text.trim()) ?? 0;
-                      if (qty <= 0 || (!isDiffBuilding && fromStoreId == toStoreId)) {
-                        setS(() => err = isDiffBuilding ? 'Valid quantity required.' : 'Valid quantity and two different stores required.');
+                      if (qty <= 0) {
+                        setS(() => err = 'Valid quantity required.');
                         return;
                       }
                       setS(() { saving = true; err = null; });
