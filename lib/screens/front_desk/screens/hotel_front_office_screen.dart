@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../widgets/module_screen_header.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
 import '../models/hotel_room_model.dart';
@@ -210,20 +211,19 @@ class _HotelFrontOfficeScreenState extends ConsumerState<HotelFrontOfficeScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
-          children: [
-            Icon(Icons.calendar_today_rounded, size: 24, color: Color(0xFF1D4ED8)),
-            SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Front Desk Dashboard', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                Text('Manage front desk dashboard and room status.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-              ],
+        ModuleScreenHeader(
+          icon: Icons.support_agent_rounded,
+          title: 'Front Office',
+          subtitle: 'Today\'s arrivals, departures, room status & shift summary',
+          actions: [
+            OutlinedButton.icon(
+              onPressed: _loadingMovements ? null : _loadMovements,
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text('Refresh'),
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         FrontOfficeKpiGrid(cardBg: cardBg, isDark: isDark),
         const SizedBox(height: 16),
         const BanquetDashboardKpiSection(),

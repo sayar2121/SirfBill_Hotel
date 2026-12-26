@@ -5,6 +5,7 @@ import '../../../notifiers/guest_crm_notifier.dart';
 import '../../../providers/guest_crm_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/module_screen_header.dart';
 import '../models/guest_crm_models.dart';
 import '../services/guest_crm_service.dart';
 import '../widgets/guest_crm_form_dialog.dart';
@@ -82,6 +83,19 @@ class _HotelGuestCrmScreenState extends ConsumerState<HotelGuestCrmScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ModuleScreenHeader(
+              icon: Icons.people_alt_rounded,
+              title: 'Guest CRM',
+              subtitle: 'Guest profiles, loyalty tiers, stay history & identity documents',
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: gState.loading ? null : notifier.loadAll,
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('Refresh'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             _buildKpis(gState.stats, cardBg, isDark),
             const SizedBox(height: 16),
             if (gState.error != null)

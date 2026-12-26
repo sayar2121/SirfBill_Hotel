@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../../widgets/module_screen_header.dart';
 import '../widgets/room_service_menu_dialog.dart';
 import 'new_service_request_dialog.dart';
 
@@ -99,6 +100,12 @@ class _HotelRoomServiceScreenState extends State<HotelRoomServiceScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const ModuleScreenHeader(
+            icon: Icons.room_service_rounded,
+            title: 'Room Service',
+            subtitle: 'In-room dining orders, amenity requests & delivery tracking',
+          ),
+          const SizedBox(height: 16),
           _buildKpis(cardBg, borderColor, isDark),
           const SizedBox(height: 16),
           _buildFilterRow(cardBg, borderColor, isDark),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/module_screen_header.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../models/hotel_room_model.dart';
 import '../models/pms_reservation_models.dart';
@@ -112,18 +113,16 @@ class _HotelReservationDashboardScreenState extends State<HotelReservationDashbo
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Front Desk Operations & Reservation Dashboard', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textPrimary)),
-                      Text('Arrivals, departures, room readiness, revenue & source analytics', style: TextStyle(fontSize: 12, color: textSecondary)),
-                    ],
-                  ),
+            ModuleScreenHeader(
+              icon: Icons.dashboard_rounded,
+              title: 'Front Desk & Reservation Dashboard',
+              subtitle: 'Arrivals, departures, room readiness, revenue & source analytics',
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : _load,
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('Refresh'),
                 ),
-                OutlinedButton.icon(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
               ],
             ),
             const SizedBox(height: 16),
