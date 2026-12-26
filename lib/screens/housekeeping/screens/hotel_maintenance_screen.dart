@@ -6,6 +6,7 @@ import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/maintenance_models.dart';
 import '../services/maintenance_service.dart';
+import '../widgets/maintenance_create_dialog.dart';
 
 class HotelMaintenanceScreen extends ConsumerStatefulWidget {
   const HotelMaintenanceScreen({super.key});
@@ -51,126 +52,22 @@ class _HotelMaintenanceScreenState extends ConsumerState<HotelMaintenanceScreen>
   }
 
   Future<void> _openCreateDialog() async {
-    final rooms = ref.read(hotelPropertyContextProvider).rooms;
-    final staff = ref.read(staffHrProvider).staff;
-    String? selectedRoomId = rooms.isNotEmpty ? (rooms.first['id']?.toString()) : null;
-    bool isCommonArea = rooms.isEmpty;
-    String category = 'Electrical';
-    String priority = 'Medium';
-    bool blockRoom = rooms.isNotEmpty && (rooms.first['status']?.toString().toLowerCase() != 'occupied');
-    final areaCtrl = TextEditingController(text: 'Floor 1 Corridor');
-    final issueCtrl = TextEditingController();
-    final assignedCtrl = TextEditingController(text: staff.isNotEmpty ? staff.first.fullName : '');
-    final costCtrl = TextEditingController(text: '0');
-
-    final ok = await showDialog<bool>(
+    final payload = await showMaintenanceCreateDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: const Text('New Maintenance Ticket'),
-          content: SizedBox(
-            width: 480,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Common Area (not a specific room)', style: TextStyle(fontSize: 13)),
-                    value: isCommonArea,
-                    onChanged: (v) => setS(() { isCommonArea = v; if (v) blockRoom = false; }),
-                  ),
-                  if (!isCommonArea && rooms.isNotEmpty)
-                    DropdownButtonFormField<String>(
-                      initialValue: selectedRoomId,
-                      decoration: const InputDecoration(labelText: 'Room *', border: OutlineInputBorder(), isDense: true),
-                      items: rooms.map((r) => DropdownMenuItem(value: r['id']?.toString(), child: Text('Room ${r['room_number']} (${r['status']})'))).toList(),
-                      onChanged: (v) => setS(() {
-                        selectedRoomId = v;
-                        final st = rooms.where((r) => r['id']?.toString() == v).firstOrNull?['status']?.toString().toLowerCase() ?? '';
-                        if (st == 'occupied') blockRoom = false;
-                      }),
-                    )
-                  else
-                    TextField(controller: areaCtrl, decoration: const InputDecoration(labelText: 'Area / Location *', border: OutlineInputBorder(), isDense: true)),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: category,
-                          decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true),
-                          items: const ['Electrical', 'Plumbing', 'HVAC / AC', 'Carpentry', 'General'].map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                          onChanged: (v) { if (v != null) setS(() => category = v); },
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: priority,
-                          decoration: const InputDecoration(labelText: 'Priority', border: OutlineInputBorder(), isDense: true),
-                          items: const ['Low', 'Medium', 'High', 'Critical'].map((p) => DropdownMenuItem(value: p, child: Text(p))).toList(),
-                          onChanged: (v) { if (v != null) setS(() => priority = v); },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(controller: issueCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Issue Description *', border: OutlineInputBorder(), isDense: true)),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: TextField(controller: assignedCtrl, decoration: const InputDecoration(labelText: 'Assigned Technician', border: OutlineInputBorder(), isDense: true))),
-                      const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Est. Cost (₹)', border: OutlineInputBorder(), isDense: true))),
-                    ],
-                  ),
-                  if (!isCommonArea)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Block Room (Mark Maintenance / Out-of-Order)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                      value: blockRoom,
-                      onChanged: (v) => setS(() => blockRoom = v),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Create Ticket')),
-          ],
-        ),
-      ),
+      propertyId: _propertyId,
+      rooms: ref.read(hotelPropertyContextProvider).rooms,
+      hrState: ref.read(staffHrProvider),
     );
-
-    if (ok == true && issueCtrl.text.trim().isNotEmpty) {
-      try {
-        final rm = !isCommonArea ? rooms.where((r) => r['id']?.toString() == selectedRoomId).firstOrNull : null;
-        await MaintenanceService.createTicket({
-          'property_id': _propertyId,
-          if (!isCommonArea && selectedRoomId != null) 'room_id': selectedRoomId,
-          if (rm != null) 'room_number': rm['room_number']?.toString(),
-          if (isCommonArea) 'area_label': areaCtrl.text.trim(),
-          'category': category,
-          'issue': issueCtrl.text.trim(),
-          'priority': priority,
-          'assigned_to': assignedCtrl.text.trim().isEmpty ? 'Unassigned' : assignedCtrl.text.trim(),
-          'block_room': !isCommonArea && blockRoom,
-          'estimated_cost': double.tryParse(costCtrl.text.trim()) ?? 0,
-        });
-        if (!isCommonArea && blockRoom && selectedRoomId != null) {
-          ref.read(hotelPropertyContextProvider.notifier).refresh();
-        }
-        _load();
-      } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(MaintenanceService.extractErrorMessage(e))));
+    if (payload == null) return;
+    try {
+      await MaintenanceService.createTicket(payload);
+      if (payload['block_room'] == true && payload['room_id'] != null) {
+        ref.read(hotelPropertyContextProvider.notifier).refresh();
       }
+      _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(MaintenanceService.extractErrorMessage(e))));
     }
-    areaCtrl.dispose();
-    issueCtrl.dispose();
-    assignedCtrl.dispose();
-    costCtrl.dispose();
   }
 
   Future<void> _changeStatus(MaintenanceTicket t, String nextStatus) async {
