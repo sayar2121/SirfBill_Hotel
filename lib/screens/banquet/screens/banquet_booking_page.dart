@@ -282,7 +282,13 @@ class _BanquetBookingPageState extends State<BanquetBookingPage> {
               children: [
                 OutlinedButton.icon(
                   onPressed: () async {
-                    final d = await showDatePicker(context: context, initialDate: _eventDate, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 730)));
+                    final today = DateUtils.dateOnly(DateTime.now());
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: _eventDate.isBefore(today) ? today : _eventDate,
+                      firstDate: today,
+                      lastDate: today.add(const Duration(days: 730)),
+                    );
                     if (d != null) {
                       setState(() { _eventDate = d; if (_eventEndDate.isBefore(d)) _eventEndDate = d; });
                       _recalcFromPackages();
