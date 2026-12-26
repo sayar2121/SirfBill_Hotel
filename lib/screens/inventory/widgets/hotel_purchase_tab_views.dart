@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../config/api_constants.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../notifiers/hotel_purchase_notifier.dart';
 import '../services/hotel_purchase_service.dart';
@@ -153,22 +156,91 @@ class HotelPurchaseTabViews extends StatelessWidget {
               DataCell(Text(po.orderDate)),
               DataCell(Text('₹${po.totalAmount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700))),
               DataCell(_badge(po.status, _statusColor(po.status))),
-              DataCell(po.status.toLowerCase() != 'received' && po.status.toLowerCase() != 'cancelled'
-                  ? ElevatedButton(onPressed: () => HotelPurchaseDialogs.showGrnDialog(context, propertyId: propertyId, state: state, inv: invState, fromPo: po, onSaved: onRefresh), child: const Text('Receive GRN', style: TextStyle(fontSize: 11)))
-                  : const Text('Completed', style: TextStyle(fontSize: 11.5, color: Color(0xFF16A34A)))),
+              DataCell(Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Download / Share PO PDF',
+                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18, color: Color(0xFF1D4ED8)),
+                    onPressed: () async {
+                      try {
+                        final bytes = await HotelPurchaseService.downloadOrderPdfBytes(po.id);
+                        await Printing.sharePdf(bytes: bytes, filename: '${po.poNumber}.pdf');
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(HotelPurchaseService.extractError(e))));
+                        }
+                      }
+                    },
+                  ),
+                  IconButton(
+                    tooltip: po.emailSent ? 'Resend PO Email' : 'Email PO to Vendor',
+                    icon: Icon(po.emailSent ? Icons.mark_email_read_outlined : Icons.email_outlined, size: 18, color: po.emailSent ? const Color(0xFF16A34A) : const Color(0xFF475569)),
+                    onPressed: () async {
+                      try {
+                        await HotelPurchaseService.sendOrderEmail(po.id);
+                        onRefresh();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PO ${po.poNumber} emailed to vendor.')));
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(HotelPurchaseService.extractError(e))));
+                        }
+                      }
+                    },
+                  ),
+                  if (po.status.toLowerCase() != 'received' && po.status.toLowerCase() != 'cancelled')
+                    ElevatedButton(
+                      onPressed: () => HotelPurchaseDialogs.showGrnDialog(context, propertyId: propertyId, state: state, inv: invState, fromPo: po, onSaved: onRefresh),
+                      child: const Text('Receive GRN', style: TextStyle(fontSize: 11)),
+                    )
+                  else
+                    const Text('Completed', style: TextStyle(fontSize: 11.5, color: Color(0xFF16A34A))),
+                ],
+              )),
             ]);
             }).toList(),
       );
 
-  Widget _buildGrns(BuildContext context) => _buildMapTab(
-        'Goods Received Notes (${state.grns.length})',
-        state.grns,
-        ['grn_number', 'vendor_name', 'store_name', 'received_date', 'invoice_ref'],
+  Widget _buildGrns(BuildContext context) => _shell(
+        title: 'Goods Received Notes (${state.grns.length})',
         trailing: ElevatedButton.icon(
           onPressed: () => HotelPurchaseDialogs.showGrnDialog(context, propertyId: propertyId, state: state, inv: invState, onSaved: onRefresh),
           icon: const Icon(Icons.add_rounded, size: 16),
           label: const Text('New GRN'),
         ),
+        columns: const [
+          DataColumn(label: Text('GRN #')),
+          DataColumn(label: Text('VENDOR')),
+          DataColumn(label: Text('INVOICE #')),
+          DataColumn(label: Text('GSTIN')),
+          DataColumn(label: Text('GST AMT')),
+          DataColumn(label: Text('TOTAL')),
+          DataColumn(label: Text('DATE')),
+          DataColumn(label: Text('INVOICE FILE')),
+        ],
+        rows: state.grns.map((g) {
+          final invNo = (g['invoice_number'] ?? g['invoice_ref'] ?? '-').toString();
+          final fileUrl = (g['invoice_file_url'] ?? '').toString();
+          final fullUrl = fileUrl.isEmpty ? '' : (fileUrl.startsWith('http') ? fileUrl : '${ApiConstants.baseUrl}$fileUrl');
+          return DataRow(cells: [
+            DataCell(Text((g['grn_number'] ?? '-').toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+            DataCell(Text((g['vendor_name'] ?? '-').toString())),
+            DataCell(Text(invNo.isEmpty ? '-' : invNo)),
+            DataCell(Text((g['gstin'] ?? '-').toString())),
+            DataCell(Text('₹${((g['gst_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} (${((g['gst_percentage'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}%)')),
+            DataCell(Text('₹${((g['total_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700))),
+            DataCell(Text((g['received_date'] ?? '-').toString().split('T').first)),
+            DataCell(fullUrl.isEmpty
+                ? const Text('-', style: TextStyle(color: Color(0xFF94A3B8)))
+                : IconButton(
+                    tooltip: 'View Uploaded Invoice',
+                    icon: const Icon(Icons.attach_file_rounded, size: 18, color: Color(0xFF1D4ED8)),
+                    onPressed: () => launchUrl(Uri.parse(fullUrl), mode: LaunchMode.externalApplication),
+                  )),
+          ]);
+        }).toList(),
       );
 
   Widget _buildInvoices(BuildContext context) => _shell(

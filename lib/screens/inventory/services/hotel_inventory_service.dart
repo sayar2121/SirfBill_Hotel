@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart';
 import '../models/hotel_inventory_models.dart';
@@ -69,7 +70,17 @@ class HotelInventoryService {
     return _list(res.data).map(InventoryItem.fromJson).toList();
   }
 
-  static Future<void> createItem(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/items', data: payload);
+  static Future<InventoryItem> createItem(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/inventory/items', data: payload);
+    return InventoryItem.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  static Future<InventoryItem> uploadItemPhoto(String itemId, Uint8List bytes, String filename) async {
+    final form = FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: filename)});
+    final res = await _dio.post('/api/hotel/inventory/items/$itemId/photo', data: form);
+    return InventoryItem.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
   static Future<void> updateItem(String id, Map<String, dynamic> payload) => _dio.patch('/api/hotel/inventory/items/$id', data: payload);
   static Future<void> deleteItem(String id) => _dio.delete('/api/hotel/inventory/items/$id');
 
@@ -86,6 +97,8 @@ class HotelInventoryService {
   static Future<List<Map<String, dynamic>>> fetchTransfers(String propertyId) async =>
       _list((await _dio.get('/api/hotel/inventory/transfers', queryParameters: {'property_id': propertyId})).data);
   static Future<void> createTransfer(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/transfers', data: payload);
+  static Future<void> updateTransferStatus(String id, Map<String, dynamic> payload) =>
+      _dio.patch('/api/hotel/inventory/transfers/$id/status', data: payload);
 
   static Future<List<Map<String, dynamic>>> fetchAdjustments(String propertyId) async =>
       _list((await _dio.get('/api/hotel/inventory/adjustments', queryParameters: {'property_id': propertyId})).data);

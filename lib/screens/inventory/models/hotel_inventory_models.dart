@@ -1,3 +1,5 @@
+import '../../../config/api_constants.dart';
+
 class InventoryStats {
   final int totalItems;
   final int lowStockAlerts;
@@ -88,6 +90,10 @@ class InventoryItem {
   final String propertyId;
   final String? storeId;
   final String storeName;
+  final String? buildingId;
+  final String? buildingName;
+  final String? vendorId;
+  final String? vendorName;
   final String department;
   final String itemCode;
   final String name;
@@ -95,8 +101,14 @@ class InventoryItem {
   final String unit;
   final double currentStock;
   final double minStock;
+  final double reorderQty;
   final double unitCost;
   final double valuation;
+  final String? hsnCode;
+  final double gstRate;
+  final String? storageLocation;
+  final String? photoUrl;
+  final String? notes;
   final String? batchNumber;
   final String? expiryDate;
   final String status;
@@ -107,6 +119,10 @@ class InventoryItem {
     this.propertyId = '',
     this.storeId,
     this.storeName = 'Main Store',
+    this.buildingId,
+    this.buildingName,
+    this.vendorId,
+    this.vendorName,
     this.department = 'General',
     this.itemCode = '',
     required this.name,
@@ -114,19 +130,36 @@ class InventoryItem {
     this.unit = 'Pcs',
     this.currentStock = 0,
     this.minStock = 0,
+    this.reorderQty = 0,
     this.unitCost = 0,
     this.valuation = 0,
+    this.hsnCode,
+    this.gstRate = 0,
+    this.storageLocation,
+    this.photoUrl,
+    this.notes,
     this.batchNumber,
     this.expiryDate,
     this.status = 'In Stock',
     this.isActive = true,
   });
 
+  String get fullPhotoUrl {
+    final p = photoUrl ?? '';
+    if (p.isEmpty) return '';
+    if (p.startsWith('http://') || p.startsWith('https://')) return p;
+    return '${ApiConstants.baseUrl}$p';
+  }
+
   factory InventoryItem.fromJson(Map<String, dynamic> j) => InventoryItem(
         id: (j['id'] ?? '').toString(),
         propertyId: (j['property_id'] ?? '').toString(),
         storeId: j['store_id']?.toString(),
         storeName: (j['store_name'] ?? 'Main Store').toString(),
+        buildingId: j['building_id']?.toString(),
+        buildingName: j['building_name']?.toString(),
+        vendorId: j['vendor_id']?.toString(),
+        vendorName: j['vendor_name']?.toString(),
         department: (j['department'] ?? 'General').toString(),
         itemCode: (j['item_code'] ?? '').toString(),
         name: (j['name'] ?? '').toString(),
@@ -134,8 +167,14 @@ class InventoryItem {
         unit: (j['unit'] ?? 'Pcs').toString(),
         currentStock: (j['current_stock'] as num?)?.toDouble() ?? 0,
         minStock: (j['min_stock'] as num?)?.toDouble() ?? 0,
+        reorderQty: (j['reorder_qty'] as num?)?.toDouble() ?? 0,
         unitCost: (j['unit_cost'] as num?)?.toDouble() ?? 0,
         valuation: (j['valuation'] as num?)?.toDouble() ?? 0,
+        hsnCode: j['hsn_code']?.toString(),
+        gstRate: (j['gst_rate'] as num?)?.toDouble() ?? 0,
+        storageLocation: j['storage_location']?.toString(),
+        photoUrl: j['photo_url']?.toString(),
+        notes: j['notes']?.toString(),
         batchNumber: j['batch_number']?.toString(),
         expiryDate: j['expiry_date']?.toString(),
         status: (j['status'] ?? 'In Stock').toString(),

@@ -8,6 +8,12 @@ class PurchaseVendor {
   final String address;
   final String category;
   final String paymentTerms;
+  final String contactPerson;
+  final String panNumber;
+  final String bankName;
+  final String accountNumber;
+  final String ifscCode;
+  final String notes;
   final double openingBalance;
   final double outstandingBalance;
   final bool isActive;
@@ -22,6 +28,12 @@ class PurchaseVendor {
     this.address = '',
     this.category = '',
     this.paymentTerms = 'Net 30',
+    this.contactPerson = '',
+    this.panNumber = '',
+    this.bankName = '',
+    this.accountNumber = '',
+    this.ifscCode = '',
+    this.notes = '',
     this.openingBalance = 0,
     this.outstandingBalance = 0,
     this.isActive = true,
@@ -37,6 +49,12 @@ class PurchaseVendor {
         address: (j['address'] ?? '').toString(),
         category: (j['category'] ?? '').toString(),
         paymentTerms: (j['payment_terms'] ?? 'Net 30').toString(),
+        contactPerson: (j['contact_person'] ?? '').toString(),
+        panNumber: (j['pan_number'] ?? '').toString(),
+        bankName: (j['bank_name'] ?? '').toString(),
+        accountNumber: (j['account_number'] ?? '').toString(),
+        ifscCode: (j['ifsc_code'] ?? '').toString(),
+        notes: (j['notes'] ?? '').toString(),
         openingBalance: (j['opening_balance'] as num?)?.toDouble() ?? 0,
         outstandingBalance: (j['outstanding_balance'] as num?)?.toDouble() ?? 0,
         isActive: j['is_active'] != false,
@@ -94,6 +112,10 @@ class PurchaseOrder {
   final String storeName;
   final String orderDate;
   final String? expectedDate;
+  final String category;
+  final String? pdfUrl;
+  final bool emailSent;
+  final String? emailSentAt;
   final double totalAmount;
   final String status;
   final List<Map<String, dynamic>> items;
@@ -107,6 +129,10 @@ class PurchaseOrder {
     this.storeName = '',
     this.orderDate = '',
     this.expectedDate,
+    this.category = '',
+    this.pdfUrl,
+    this.emailSent = false,
+    this.emailSentAt,
     this.totalAmount = 0,
     this.status = 'Draft',
     this.items = const [],
@@ -121,6 +147,10 @@ class PurchaseOrder {
         storeName: (j['store_name'] ?? '').toString(),
         orderDate: (j['order_date'] ?? '').toString().split('T').first,
         expectedDate: j['expected_date']?.toString().split('T').first,
+        category: (j['category'] ?? '').toString(),
+        pdfUrl: j['pdf_url']?.toString(),
+        emailSent: j['email_sent'] == true,
+        emailSentAt: j['email_sent_at']?.toString(),
         totalAmount: (j['total_amount'] as num?)?.toDouble() ?? 0,
         status: (j['status'] ?? 'Draft').toString(),
         items: (j['items'] is List) ? (j['items'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : const [],

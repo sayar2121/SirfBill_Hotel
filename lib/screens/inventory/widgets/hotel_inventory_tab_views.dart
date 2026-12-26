@@ -3,6 +3,7 @@ import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../services/hotel_inventory_service.dart';
 import 'hotel_inventory_detail_panels.dart';
 import 'hotel_inventory_dialogs.dart';
+import 'hotel_inventory_transfer_table.dart';
 
 class HotelInventoryTabViews extends StatelessWidget {
   final int activeTab;
@@ -81,7 +82,14 @@ class HotelInventoryTabViews extends StatelessWidget {
       1 => _buildUnitsAndCats(context),
       2 => _buildStoresTable(context),
       3 => _buildMapTable(context, 'Stock In / Out Movements (${state.movements.length})', state.movements, ['item_name', 'movement_type', 'quantity', 'department', 'created_at']),
-      4 => _buildMapTable(context, 'Inter-Store Transfers (${state.transfers.length})', state.transfers, ['item_name', 'from_store_name', 'to_store_name', 'quantity', 'created_at']),
+      4 => InventoryTransfersTable(
+            propertyId: propertyId,
+            state: state,
+            isDark: isDark,
+            cardBg: cardBg,
+            borderColor: borderColor,
+            onRefresh: onRefresh,
+          ),
       5 => _buildMapTable(
           context,
           'Stock Adjustments (${state.adjustments.length})',
@@ -283,7 +291,19 @@ class HotelInventoryTabViews extends StatelessWidget {
           ),
           cells: [
           DataCell(Text(e.itemCode, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-          DataCell(Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5))),
+          DataCell(Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (e.fullPhotoUrl.isNotEmpty) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.network(e.fullPhotoUrl, width: 28, height: 28, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+            ],
+          )),
           DataCell(Text(e.category, style: const TextStyle(fontSize: 12))),
           DataCell(Text(e.storeName, style: const TextStyle(fontSize: 12))),
           DataCell(Text('${e.currentStock.toStringAsFixed(0)} ${e.unit} (Min ${e.minStock.toStringAsFixed(0)})', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),

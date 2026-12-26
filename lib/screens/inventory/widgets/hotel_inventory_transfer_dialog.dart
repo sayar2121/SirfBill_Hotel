@@ -1,0 +1,273 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../../notifiers/hotel_inventory_notifier.dart';
+import '../../../providers/hotel_property_context_provider.dart';
+import '../../../providers/staff_hr_provider.dart';
+import '../services/hotel_inventory_service.dart';
+
+/// Dialog for Inter-Department / Inter-Building Stock Transfers and Inter-Building Stock Requests with Transport Person / Staff assignment.
+Future<void> showInventoryTransferDialog(
+  BuildContext context, {
+  required String propertyId,
+  required HotelInventoryState state,
+  required VoidCallback onSaved,
+}) async {
+  if (state.items.isEmpty || state.stores.length < 2) return;
+  final container = ProviderScope.containerOf(context, listen: false);
+  await container.read(staffHrProvider.notifier).ensureLoaded();
+  if (!context.mounted) return;
+
+  final buildings = container.read(hotelPropertyContextProvider).buildings;
+  final staffList = container.read(staffHrProvider).staff;
+
+  String requestType = 'Transfer'; // Transfer | Request
+  String transferType = 'InterDepartment'; // InterDepartment | InterBuilding
+  String itemId = state.items.first.id;
+  String? fromBuildingId = buildings.isNotEmpty ? buildings.first['id']?.toString() : null;
+  String? toBuildingId = buildings.length > 1 ? buildings[1]['id']?.toString() : fromBuildingId;
+  String fromStoreId = state.stores.first.id;
+  String toStoreId = state.stores.length > 1 ? state.stores[1].id : state.stores.first.id;
+
+  bool assignStaff = staffList.isNotEmpty;
+  String? transportStaffId = staffList.isNotEmpty ? staffList.first.id : null;
+  final qtyCtrl = TextEditingController(text: '5');
+  final personNameCtrl = TextEditingController();
+  final personPhoneCtrl = TextEditingController();
+  final vehicleCtrl = TextEditingController();
+  final notesCtrl = TextEditingController();
+  String? err;
+  bool saving = false;
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setS) {
+        final fromBld = buildings.where((b) => b['id']?.toString() == fromBuildingId).firstOrNull;
+        final toBld = buildings.where((b) => b['id']?.toString() == toBuildingId).firstOrNull;
+        final selectedStaff = staffList.where((s) => s.id == transportStaffId).firstOrNull;
+
+        return AlertDialog(
+          title: Text(requestType == 'Request' ? 'Request Stock from Another Building' : 'Stock Transfer'),
+          content: SizedBox(
+            width: 560,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12))),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Direct Transfer', style: TextStyle(fontSize: 12)),
+                        selected: requestType == 'Transfer',
+                        onSelected: (_) => setS(() => requestType = 'Transfer'),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Request Goods (From Another Building)', style: TextStyle(fontSize: 12)),
+                        selected: requestType == 'Request',
+                        onSelected: (_) => setS(() {
+                          requestType = 'Request';
+                          transferType = 'InterBuilding';
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Inter-Department', style: TextStyle(fontSize: 12)),
+                        selected: transferType == 'InterDepartment',
+                        onSelected: (_) => setS(() => transferType = 'InterDepartment'),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Inter-Building', style: TextStyle(fontSize: 12)),
+                        selected: transferType == 'InterBuilding',
+                        onSelected: (_) => setS(() => transferType = 'InterBuilding'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: itemId,
+                        decoration: const InputDecoration(labelText: 'Item *', border: OutlineInputBorder(), isDense: true),
+                        items: state.items.map((i) => DropdownMenuItem(value: i.id, child: Text('${i.name} (${i.currentStock.toStringAsFixed(0)} ${i.unit})', overflow: TextOverflow.ellipsis))).toList(),
+                        onChanged: (v) { if (v != null) setS(() => itemId = v); },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity *', border: OutlineInputBorder(), isDense: true))),
+                  ]),
+                  if (transferType == 'InterBuilding' && buildings.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          isExpanded: true,
+                          initialValue: buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
+                          decoration: const InputDecoration(labelText: 'From Building', border: OutlineInputBorder(), isDense: true),
+                          items: buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
+                          onChanged: (v) => setS(() => fromBuildingId = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          isExpanded: true,
+                          initialValue: buildings.any((b) => b['id']?.toString() == toBuildingId) ? toBuildingId : null,
+                          decoration: const InputDecoration(labelText: 'To Building (Destination)', border: OutlineInputBorder(), isDense: true),
+                          items: buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
+                          onChanged: (v) => setS(() => toBuildingId = v),
+                        ),
+                      ),
+                    ]),
+                  ],
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: fromStoreId,
+                        decoration: const InputDecoration(labelText: 'From Store *', border: OutlineInputBorder(), isDense: true),
+                        items: state.stores.map((s) => DropdownMenuItem(value: s.id, child: Text('${s.name} (${s.department})', overflow: TextOverflow.ellipsis))).toList(),
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setS(() {
+                            fromStoreId = v;
+                            if (toStoreId == fromStoreId) {
+                              final alt = state.stores.where((s) => s.id != fromStoreId).firstOrNull;
+                              if (alt != null) toStoreId = alt.id;
+                            }
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: toStoreId == fromStoreId ? null : toStoreId,
+                        decoration: const InputDecoration(labelText: 'To Store *', border: OutlineInputBorder(), isDense: true),
+                        items: state.stores.map((s) {
+                          final disabled = s.id == fromStoreId;
+                          return DropdownMenuItem(
+                            value: s.id,
+                            enabled: !disabled,
+                            child: Text(
+                              disabled ? '${s.name} (Source)' : '${s.name} (${s.department})',
+                              overflow: TextOverflow.ellipsis,
+                              style: disabled ? const TextStyle(color: Color(0xFF94A3B8)) : null,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (v) { if (v != null && v != fromStoreId) setS(() => toStoreId = v); },
+                      ),
+                    ),
+                  ]),
+                  const Divider(height: 20),
+                  Row(
+                    children: [
+                      const Text('Transport / Delivery Person', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                      const Spacer(),
+                      ChoiceChip(
+                        label: const Text('Assign Staff', style: TextStyle(fontSize: 11)),
+                        selected: assignStaff,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: staffList.isEmpty ? null : (_) => setS(() => assignStaff = true),
+                      ),
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        label: const Text('External Person', style: TextStyle(fontSize: 11)),
+                        selected: !assignStaff,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setS(() => assignStaff = false),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (assignStaff && staffList.isNotEmpty)
+                    DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: staffList.any((s) => s.id == transportStaffId) ? transportStaffId : null,
+                      decoration: const InputDecoration(labelText: 'Assigned Staff for Transport', border: OutlineInputBorder(), isDense: true),
+                      items: staffList
+                          .map((s) => DropdownMenuItem<String?>(value: s.id, child: Text('${s.fullName} (${s.designation} • ${s.department})', overflow: TextOverflow.ellipsis)))
+                          .toList(),
+                      onChanged: (v) => setS(() => transportStaffId = v),
+                    )
+                  else
+                    Row(children: [
+                      Expanded(child: TextField(controller: personNameCtrl, decoration: const InputDecoration(labelText: 'Transport Person Name', border: OutlineInputBorder(), isDense: true))),
+                      const SizedBox(width: 8),
+                      Expanded(child: TextField(controller: personPhoneCtrl, decoration: const InputDecoration(labelText: 'Phone', border: OutlineInputBorder(), isDense: true))),
+                      const SizedBox(width: 8),
+                      Expanded(child: TextField(controller: vehicleCtrl, decoration: const InputDecoration(labelText: 'Vehicle No (opt)', border: OutlineInputBorder(), isDense: true))),
+                    ]),
+                  const SizedBox(height: 10),
+                  TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes / Reason (opt)', border: OutlineInputBorder(), isDense: true)),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: saving ? null : () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final qty = double.tryParse(qtyCtrl.text.trim()) ?? 0;
+                      if (qty <= 0 || fromStoreId == toStoreId) {
+                        setS(() => err = 'Valid quantity and two different stores required.');
+                        return;
+                      }
+                      setS(() { saving = true; err = null; });
+                      try {
+                        await HotelInventoryService.createTransfer({
+                          'property_id': propertyId,
+                          'item_id': itemId,
+                          'from_store_id': fromStoreId,
+                          'to_store_id': toStoreId,
+                          'transfer_type': transferType,
+                          'request_type': requestType,
+                          if (transferType == 'InterBuilding') ...{
+                            'from_building_id': fromBuildingId,
+                            'from_building_name': fromBld?['name']?.toString(),
+                            'to_building_id': toBuildingId,
+                            'to_building_name': toBld?['name']?.toString(),
+                          },
+                          if (assignStaff && selectedStaff != null) ...{
+                            'transport_staff_id': selectedStaff.id,
+                            'transport_person_name': selectedStaff.fullName,
+                            'transport_person_phone': selectedStaff.phone,
+                          } else ...{
+                            if (personNameCtrl.text.trim().isNotEmpty) 'transport_person_name': personNameCtrl.text.trim(),
+                            if (personPhoneCtrl.text.trim().isNotEmpty) 'transport_person_phone': personPhoneCtrl.text.trim(),
+                            if (vehicleCtrl.text.trim().isNotEmpty) 'vehicle_no': vehicleCtrl.text.trim(),
+                          },
+                          'status': requestType == 'Request' ? 'Requested' : 'Received',
+                          'quantity': qty,
+                          if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
+                        });
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        onSaved();
+                      } catch (e) {
+                        setS(() { saving = false; err = HotelInventoryService.extractError(e); });
+                      }
+                    },
+              child: Text(saving ? 'Submitting...' : (requestType == 'Request' ? 'Send Request' : 'Transfer Stock')),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}

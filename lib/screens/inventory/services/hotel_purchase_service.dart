@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../config/api_client.dart';
 import '../models/hotel_purchase_models.dart';
@@ -39,12 +40,39 @@ class HotelPurchaseService {
       _list((await _dio.get('/api/hotel/purchase/orders', queryParameters: {'property_id': propertyId})).data)
           .map(PurchaseOrder.fromJson)
           .toList();
-  static Future<void> createOrder(Map<String, dynamic> payload) => _dio.post('/api/hotel/purchase/orders', data: payload);
+  static Future<PurchaseOrder> createOrder(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/purchase/orders', data: payload);
+    return PurchaseOrder.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
   static Future<void> updateOrder(String id, Map<String, dynamic> payload) => _dio.patch('/api/hotel/purchase/orders/$id', data: payload);
+
+  static Future<Uint8List> downloadOrderPdfBytes(String poId) async {
+    final res = await _dio.get<List<int>>(
+      '/api/hotel/purchase/orders/$poId/pdf',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(res.data ?? const []);
+  }
+
+  static Future<PurchaseOrder> sendOrderEmail(String poId) async {
+    final res = await _dio.post('/api/hotel/purchase/orders/$poId/send-email');
+    return PurchaseOrder.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
 
   static Future<List<Map<String, dynamic>>> fetchGrns(String propertyId) async =>
       _list((await _dio.get('/api/hotel/purchase/grns', queryParameters: {'property_id': propertyId})).data);
-  static Future<void> createGrn(Map<String, dynamic> payload) => _dio.post('/api/hotel/purchase/grns', data: payload);
+
+  static Future<Map<String, dynamic>> createGrn(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/purchase/grns', data: payload);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  static Future<Map<String, dynamic>> uploadGrnInvoiceFile(String grnId, Uint8List bytes, String filename) async {
+    final form = FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: filename)});
+    final res = await _dio.post('/api/hotel/purchase/grns/$grnId/invoice-file', data: form);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
 
   static Future<List<PurchaseInvoice>> fetchInvoices(String propertyId) async =>
       _list((await _dio.get('/api/hotel/purchase/invoices', queryParameters: {'property_id': propertyId})).data)

@@ -5,7 +5,7 @@ import '../../../utils/form_validators.dart';
 import '../../../widgets/app_skeletons.dart';
 import '../models/hotel_purchase_models.dart';
 import '../services/hotel_purchase_service.dart';
-import 'hotel_inventory_dialogs.dart';
+import 'hotel_purchase_order_grn_dialogs.dart';
 
 class HotelPurchaseDialogs {
   static Future<void> showVendorDialog(
@@ -23,6 +23,12 @@ class HotelPurchaseDialogs {
     final catCtrl = TextEditingController(text: existing?.category ?? 'Housekeeping');
     final termsCtrl = TextEditingController(text: existing?.paymentTerms ?? 'Net 30');
     final openCtrl = TextEditingController(text: '${existing?.openingBalance ?? 0}');
+    final contactCtrl = TextEditingController(text: existing?.contactPerson ?? '');
+    final panCtrl = TextEditingController(text: existing?.panNumber ?? '');
+    final bankCtrl = TextEditingController(text: existing?.bankName ?? '');
+    final acctCtrl = TextEditingController(text: existing?.accountNumber ?? '');
+    final ifscCtrl = TextEditingController(text: existing?.ifscCode ?? '');
+    final notesCtrl = TextEditingController(text: existing?.notes ?? '');
     String? err;
     bool saving = false;
 
@@ -61,7 +67,23 @@ class HotelPurchaseDialogs {
                       Expanded(child: TextFormField(controller: openCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Opening Bal (₹)', border: OutlineInputBorder(), isDense: true))),
                     ]),
                     const SizedBox(height: 10),
-                    TextFormField(controller: addrCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Address', border: OutlineInputBorder(), isDense: true)),
+                    Row(children: [
+                      Expanded(child: TextFormField(controller: contactCtrl, decoration: const InputDecoration(labelText: 'Contact Person', border: OutlineInputBorder(), isDense: true))),
+                      const SizedBox(width: 8),
+                      Expanded(child: TextFormField(controller: panCtrl, decoration: const InputDecoration(labelText: 'PAN Number', border: OutlineInputBorder(), isDense: true))),
+                    ]),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Expanded(child: TextFormField(controller: bankCtrl, decoration: const InputDecoration(labelText: 'Bank Name', border: OutlineInputBorder(), isDense: true))),
+                      const SizedBox(width: 8),
+                      Expanded(child: TextFormField(controller: acctCtrl, decoration: const InputDecoration(labelText: 'Account No', border: OutlineInputBorder(), isDense: true))),
+                      const SizedBox(width: 8),
+                      Expanded(child: TextFormField(controller: ifscCtrl, decoration: const InputDecoration(labelText: 'IFSC Code', border: OutlineInputBorder(), isDense: true))),
+                    ]),
+                    const SizedBox(height: 10),
+                    TextFormField(controller: addrCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Business Address', border: OutlineInputBorder(), isDense: true)),
+                    const SizedBox(height: 10),
+                    TextFormField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes (opt)', border: OutlineInputBorder(), isDense: true)),
                   ],
                 ),
               ),
@@ -86,6 +108,12 @@ class HotelPurchaseDialogs {
                           'category': catCtrl.text.trim(),
                           'payment_terms': termsCtrl.text.trim(),
                           'opening_balance': double.tryParse(openCtrl.text.trim()) ?? 0,
+                          if (contactCtrl.text.trim().isNotEmpty) 'contact_person': contactCtrl.text.trim(),
+                          if (panCtrl.text.trim().isNotEmpty) 'pan_number': panCtrl.text.trim(),
+                          if (bankCtrl.text.trim().isNotEmpty) 'bank_name': bankCtrl.text.trim(),
+                          if (acctCtrl.text.trim().isNotEmpty) 'account_number': acctCtrl.text.trim(),
+                          if (ifscCtrl.text.trim().isNotEmpty) 'ifsc_code': ifscCtrl.text.trim(),
+                          if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
                         };
                         if (existing == null) {
                           await HotelPurchaseService.createVendor(payload);
@@ -241,94 +269,8 @@ class HotelPurchaseDialogs {
     required HotelInventoryState inv,
     PurchaseRequisition? fromReq,
     required VoidCallback onSaved,
-  }) async {
-    if (state.vendors.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Register a vendor first before creating a Purchase Order.')));
-      return;
-    }
-    String vendorId = state.vendors.first.id;
-    String? storeId = fromReq?.storeId ?? (inv.stores.isNotEmpty ? inv.stores.first.id : null);
-    final reqItem = fromReq?.items.firstOrNull;
-    String? itemId = reqItem?['item_id']?.toString() ?? (inv.items.isNotEmpty ? inv.items.first.id : null);
-    final nameCtrl = TextEditingController(text: (reqItem?['item_name'] ?? (inv.items.isNotEmpty ? inv.items.first.name : '')).toString());
-    final qtyCtrl = TextEditingController(text: '${reqItem?['quantity'] ?? 10}');
-    final priceCtrl = TextEditingController(text: '${reqItem?['estimated_rate'] ?? (inv.items.isNotEmpty ? inv.items.first.unitCost : 100)}');
-    final today = DateTime.now().toIso8601String().split('T').first;
-    String? err;
-    bool saving = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: Text(fromReq == null ? 'Create Purchase Order' : 'Convert ${fromReq.reqCode} to PO'),
-          content: SizedBox(
-            width: 460,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12))),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: vendorId,
-                  decoration: const InputDecoration(labelText: 'Vendor *', border: OutlineInputBorder(), isDense: true),
-                  items: state.vendors.map((v) => DropdownMenuItem(value: v.id, child: Text('${v.name} (${v.vendorCode})'))).toList(),
-                  onChanged: (v) { if (v != null) setS(() => vendorId = v); },
-                ),
-                const SizedBox(height: 10),
-                if (inv.stores.isNotEmpty)
-                  DropdownButtonFormField<String?>(
-                    isExpanded: true,
-                    initialValue: storeId,
-                    decoration: const InputDecoration(labelText: 'Store', border: OutlineInputBorder(), isDense: true),
-                    items: inv.stores.map((s) => DropdownMenuItem<String?>(value: s.id, child: Text(s.name))).toList(),
-                    onChanged: (v) => setS(() => storeId = v),
-                  ),
-                const SizedBox(height: 10),
-                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Item Name *', border: OutlineInputBorder(), isDense: true)),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(child: TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Unit Price (₹)', border: OutlineInputBorder(), isDense: true))),
-                ]),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: saving ? null : () => Navigator.pop(ctx), child: const Text('Cancel')),
-            ElevatedButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setS(() { saving = true; err = null; });
-                      try {
-                        final q = double.tryParse(qtyCtrl.text.trim()) ?? 1;
-                        final p = double.tryParse(priceCtrl.text.trim()) ?? 0;
-                        await HotelPurchaseService.createOrder({
-                          'property_id': propertyId,
-                          'vendor_id': vendorId,
-                          if (fromReq != null) 'requisition_id': fromReq.id,
-                          'store_id': storeId,
-                          'order_date': today,
-                          'status': 'Sent',
-                          'total_amount': q * p,
-                          'items': [{'item_id': itemId, 'item_name': nameCtrl.text.trim(), 'unit': 'Pcs', 'quantity': q, 'unit_price': p, 'tax_rate': 0}],
-                        });
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        onSaved();
-                      } catch (e) {
-                        setS(() { saving = false; err = HotelPurchaseService.extractError(e); });
-                      }
-                    },
-              child: Text(saving ? 'Creating...' : 'Create PO'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  }) =>
+      showPurchaseOrderDialog(context, propertyId: propertyId, state: state, inv: inv, fromReq: fromReq, onSaved: onSaved);
 
   static Future<void> showGrnDialog(
     BuildContext context, {
@@ -337,102 +279,8 @@ class HotelPurchaseDialogs {
     required HotelInventoryState inv,
     PurchaseOrder? fromPo,
     required VoidCallback onSaved,
-  }) async {
-    if (state.vendors.isEmpty || inv.stores.isEmpty || inv.items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ensure at least 1 Vendor, Store, and Inventory Item exist.')));
-      return;
-    }
-    String vendorId = fromPo?.vendorId ?? state.vendors.first.id;
-    String storeId = fromPo?.storeId ?? inv.stores.first.id;
-    String itemId = fromPo?.items.firstOrNull?['item_id']?.toString() ?? inv.items.first.id;
-    if (!inv.items.any((i) => i.id == itemId)) itemId = inv.items.first.id;
-    final qtyCtrl = TextEditingController(text: '${fromPo?.items.firstOrNull?['quantity'] ?? 10}');
-    final costCtrl = TextEditingController(text: '${fromPo?.items.firstOrNull?['unit_price'] ?? inv.items.first.unitCost}');
-    final batchCtrl = TextEditingController();
-    final expCtrl = TextEditingController();
-    final today = DateTime.now().toIso8601String().split('T').first;
-    String? err;
-    bool saving = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: Text(fromPo == null ? 'Create Goods Received Note (GRN)' : 'Receive GRN for ${fromPo.poNumber}'),
-          content: SizedBox(
-            width: 460,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12))),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: storeId,
-                  decoration: const InputDecoration(labelText: 'Receiving Store *', border: OutlineInputBorder(), isDense: true),
-                  items: inv.stores.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(),
-                  onChanged: (v) { if (v != null) setS(() => storeId = v); },
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: itemId,
-                  decoration: const InputDecoration(labelText: 'Inventory Item *', border: OutlineInputBorder(), isDense: true),
-                  items: inv.items.map((i) => DropdownMenuItem(value: i.id, child: Text('${i.name} (${i.storeName})'))).toList(),
-                  onChanged: (v) { if (v != null) setS(() => itemId = v); },
-                ),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(child: TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Received Qty', border: OutlineInputBorder(), isDense: true))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Unit Cost (₹)', border: OutlineInputBorder(), isDense: true))),
-                ]),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(child: TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch # (opt)', border: OutlineInputBorder(), isDense: true))),
-                  const SizedBox(width: 8),
-                  Expanded(child: ExpiryDateField(controller: expCtrl, onChanged: () => setS(() {}))),
-                ]),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: saving ? null : () => Navigator.pop(ctx), child: const Text('Cancel')),
-            ElevatedButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setS(() { saving = true; err = null; });
-                      try {
-                        await HotelPurchaseService.createGrn({
-                          'property_id': propertyId,
-                          if (fromPo != null) 'po_id': fromPo.id,
-                          'vendor_id': vendorId,
-                          'store_id': storeId,
-                          'received_date': today,
-                          'items': [
-                            {
-                              'item_id': itemId,
-                              'received_qty': double.tryParse(qtyCtrl.text.trim()) ?? 1,
-                              'unit_cost': double.tryParse(costCtrl.text.trim()) ?? 0,
-                              if (batchCtrl.text.trim().isNotEmpty) 'batch_number': batchCtrl.text.trim(),
-                              if (expCtrl.text.trim().isNotEmpty) 'expiry_date': expCtrl.text.trim(),
-                            }
-                          ],
-                        });
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        onSaved();
-                      } catch (e) {
-                        setS(() { saving = false; err = HotelPurchaseService.extractError(e); });
-                      }
-                    },
-              child: Text(saving ? 'Receiving...' : 'Post GRN & Update Stock'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  }) =>
+      showPurchaseGrnDialog(context, propertyId: propertyId, state: state, inv: inv, fromPo: fromPo, onSaved: onSaved);
 
   static Future<void> showVendorLedgerDialog(BuildContext context, {required String vendorId, required String propertyId}) async {
     await showDialog<void>(
