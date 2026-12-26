@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../admin/models/staff_hr_models.dart';
 import '../models/housekeeping_models.dart';
+import 'staff_selector_widget.dart';
 
 class HousekeepingAssignResult {
   final String cleaningType;
@@ -51,10 +52,6 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
   List<String> get _cleaningTypes => widget.cleaningTypesOverride ?? _defaultCleaningTypes;
   late String _cleaningType;
   String _priority = 'Normal';
-  late String _deptFilter;
-  String _desigFilter = 'All';
-  String _statusFilter = 'All';
-  String _search = '';
   String? _selectedStaffId;
   final _notesCtrl = TextEditingController();
   final _customStaffCtrl = TextEditingController();
@@ -62,9 +59,12 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
   @override
   void initState() {
     super.initState();
-    _deptFilter = widget.initialDepartmentFilter;
     _cleaningType = _cleaningTypes.contains(widget.initialCleaningType) ? widget.initialCleaningType : _cleaningTypes.first;
     _customStaffCtrl.text = widget.initialStaffName ?? '';
+    _selectedStaffId = widget.staffList
+        .where((s) => widget.initialDepartmentFilter == 'All' || s.department.toLowerCase() == widget.initialDepartmentFilter.toLowerCase())
+        .firstOrNull
+        ?.id;
     if (widget.room?.isReserved == true) _priority = 'High';
   }
 
@@ -75,34 +75,12 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
     super.dispose();
   }
 
-  Color _statusColor(String s) => switch (s.toLowerCase()) {
-        'free' || 'available' => const Color(0xFF16A34A),
-        'assigned' => const Color(0xFF2563EB),
-        'working' || 'busy' => const Color(0xFFD97706),
-        'onleave' => const Color(0xFF7C3AED),
-        _ => const Color(0xFF64748B),
-      };
-
   @override
   Widget build(BuildContext context) {
-    final desigs = <String>{'All', ...widget.staffList.map((s) => s.designation).where((d) => d.isNotEmpty)}.toList();
-    if (!desigs.contains(_desigFilter)) _desigFilter = 'All';
-
-    final filtered = widget.staffList.where((s) {
-      if (_deptFilter != 'All' && s.department.toLowerCase() != _deptFilter.toLowerCase()) return false;
-      if (_desigFilter != 'All' && s.designation.toLowerCase() != _desigFilter.toLowerCase()) return false;
-      if (_statusFilter != 'All' && s.workStatus.toLowerCase() != _statusFilter.toLowerCase()) return false;
-      if (_search.trim().isNotEmpty) {
-        final q = _search.trim().toLowerCase();
-        return s.fullName.toLowerCase().contains(q) || s.employeeCode.toLowerCase().contains(q) || s.phone.toLowerCase().contains(q);
-      }
-      return true;
-    }).toList();
-
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640, maxHeight: 720),
+        constraints: const BoxConstraints(maxWidth: 660, maxHeight: 740),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -173,101 +151,19 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
               const Divider(height: 20),
               const Text('Filter & Select Staff Member', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
-              TextField(
-                onChanged: (v) => setState(() => _search = v),
-                decoration: const InputDecoration(hintText: 'Search staff by name, code or phone...', prefixIcon: Icon(Icons.search_rounded, size: 18), border: OutlineInputBorder(), isDense: true),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: _deptFilter,
-                      decoration: const InputDecoration(labelText: 'Department', border: OutlineInputBorder(), isDense: true),
-                      items: const ['All', 'Housekeeping', 'Front Desk', 'Maintenance'].map((d) => DropdownMenuItem(value: d, child: Text(d, overflow: TextOverflow.ellipsis))).toList(),
-                      onChanged: (v) { if (v != null) setState(() => _deptFilter = v); },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: _desigFilter,
-                      decoration: const InputDecoration(labelText: 'Designation', border: OutlineInputBorder(), isDense: true),
-                      items: desigs.map((d) => DropdownMenuItem(value: d, child: Text(d, overflow: TextOverflow.ellipsis))).toList(),
-                      onChanged: (v) { if (v != null) setState(() => _desigFilter = v); },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: _statusFilter,
-                      decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder(), isDense: true),
-                      items: const ['All', 'Free', 'Assigned', 'Working', 'OnLeave'].map((s) => DropdownMenuItem(value: s, child: Text(s, overflow: TextOverflow.ellipsis))).toList(),
-                      onChanged: (v) { if (v != null) setState(() => _statusFilter = v); },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
               Expanded(
-                child: filtered.isEmpty
-                    ? TextField(
-                        controller: _customStaffCtrl,
-                        decoration: const InputDecoration(labelText: 'No matching staff — Enter staff name manually', border: OutlineInputBorder(), isDense: true),
-                      )
-                    : ListView.separated(
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 6),
-                        itemBuilder: (_, i) {
-                          final s = filtered[i];
-                          final sel = _selectedStaffId == s.id || (_selectedStaffId == null && i == 0);
-                          final stColor = _statusColor(s.workStatus);
-                          final photo = s.fullPhotoUrl;
-                          return InkWell(
-                            onTap: () => setState(() {
-                              _selectedStaffId = s.id;
-                              _customStaffCtrl.text = s.fullName;
-                            }),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: sel ? const Color(0xFF1D4ED8).withValues(alpha: 0.08) : null,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: sel ? const Color(0xFF1D4ED8) : const Color(0xFFE2E8F0), width: sel ? 1.6 : 1),
-                              ),
-                              child: Row(
-                                children: [
-                                  CircleAvatar(radius: 18, backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null, child: photo.isEmpty ? Text(s.fullName.isNotEmpty ? s.fullName[0].toUpperCase() : 'S') : null),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text('${s.fullName}${s.employeeCode.isNotEmpty ? ' (${s.employeeCode})' : ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                        Text('${s.designation} • ${s.department} • ${s.gender}${(s.currentAssignmentLabel ?? '').isNotEmpty ? ' • Currently: ${s.currentAssignmentLabel}' : ''}',
-                                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                                      ],
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(color: stColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-                                    child: Text(s.workStatus, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: stColor)),
-                                  ),
-                                  if (sel) ...[
-                                    const SizedBox(width: 6),
-                                    const Icon(Icons.check_circle_rounded, color: Color(0xFF1D4ED8), size: 18),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                child: SingleChildScrollView(
+                  child: StaffSelectorWidget(
+                    staffList: widget.staffList,
+                    initialDepartment: widget.initialDepartmentFilter,
+                    selectedStaffId: _selectedStaffId,
+                    listHeight: 220,
+                    onSelectStaff: (s) => setState(() {
+                      _selectedStaffId = s?.id;
+                      if (s != null) _customStaffCtrl.text = s.fullName;
+                    }),
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               Row(
@@ -277,7 +173,7 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
                     onPressed: () {
-                      final picked = filtered.where((s) => s.id == _selectedStaffId).firstOrNull ?? (filtered.isNotEmpty ? filtered.first : null);
+                      final picked = widget.staffList.where((s) => s.id == _selectedStaffId).firstOrNull;
                       final name = picked?.fullName ?? (_customStaffCtrl.text.trim().isEmpty ? 'Housekeeping Staff' : _customStaffCtrl.text.trim());
                       Navigator.pop(
                         context,
@@ -292,7 +188,7 @@ class _HousekeepingAssignDialogState extends State<HousekeepingAssignDialog> {
                     },
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
                     icon: const Icon(Icons.assignment_turned_in_outlined, size: 16),
-                    label: const Text('Assign Room'),
+                    label: Text(widget.titleOverride != null && widget.titleOverride!.toLowerCase().contains('inspector') ? 'Send to Inspection' : 'Assign'),
                   ),
                 ],
               ),
