@@ -37,8 +37,13 @@ class BanquetHallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final thumb = hall.photos.isNotEmpty ? BanquetHall.fullPhotoUrl(hall.photos.first) : '';
-    final effectiveStatus = statusLabel ?? hall.status;
-    final effectiveColor = statusColor ?? _hallStatusColor(hall.status);
+    final defaultStatus = ((hall.status.toLowerCase() == 'available' || hall.status.toLowerCase() == 'clean') &&
+            hall.nextBookingDate != null &&
+            hall.nextBookingDate!.isNotEmpty)
+        ? 'Reserved'
+        : hall.status;
+    final effectiveStatus = statusLabel ?? defaultStatus;
+    final effectiveColor = statusColor ?? _hallStatusColor(effectiveStatus);
     final specs = [
       '${hall.capacity} Guests',
       if (hall.areaSqft != null) '${hall.areaSqft!.toStringAsFixed(0)} sq.ft',

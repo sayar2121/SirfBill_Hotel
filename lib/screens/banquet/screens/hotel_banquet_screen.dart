@@ -112,7 +112,7 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
             else if (_tab == 0)
               _buildEventsView(bState, notifier, cardBg, borderColor, subBg, isDark)
             else if (_tab == 1)
-              _buildHallsView(bState.halls, ctx.propertyId, ctx.buildings, notifier.loadAll, cardBg, borderColor, subBg)
+              _buildHallsView(bState, ctx.propertyId, ctx.buildings, notifier.loadAll, cardBg, borderColor, subBg)
             else
               _buildPackagesView(bState, ctx.propertyId, notifier.loadAll, cardBg, borderColor, subBg),
           ],
@@ -367,7 +367,8 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
     );
   }
 
-  Widget _buildHallsView(List<BanquetHall> halls, String propertyId, List<Map<String, dynamic>> buildings, VoidCallback onMutated, Color cardBg, Color borderColor, Color subBg) {
+  Widget _buildHallsView(BanquetState bState, String propertyId, List<Map<String, dynamic>> buildings, VoidCallback onMutated, Color cardBg, Color borderColor, Color subBg) {
+    final halls = bState.halls;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -388,16 +389,20 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
                 return Wrap(
                   spacing: 12,
                   runSpacing: 12,
-                  children: halls.map((h) => SizedBox(
-                        width: cardW,
-                        child: BanquetHallCard(
-                          hall: h,
-                          cardBg: subBg,
-                          borderColor: borderColor,
-                          subBg: cardBg,
-                          onTap: () => showBanquetHallDetailPanel(context: context, hall: h, propertyId: propertyId, buildings: buildings, canEdit: false, onMutated: onMutated),
-                        ),
-                      )).toList(),
+                  children: halls.map((h) {
+                        final liveStatus = bState.effectiveHallStatus(h);
+                        return SizedBox(
+                          width: cardW,
+                          child: BanquetHallCard(
+                            hall: h,
+                            statusLabel: liveStatus,
+                            cardBg: subBg,
+                            borderColor: borderColor,
+                            subBg: cardBg,
+                            onTap: () => showBanquetHallDetailPanel(context: context, hall: h, propertyId: propertyId, buildings: buildings, canEdit: false, onMutated: onMutated),
+                          ),
+                        );
+                      }).toList(),
                 );
               },
             ),
