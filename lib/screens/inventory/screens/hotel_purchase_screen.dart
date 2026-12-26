@@ -4,6 +4,7 @@ import '../../../providers/hotel_inventory_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/hotel_purchase_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/building_scope_filter.dart';
 import '../widgets/hotel_purchase_dialogs.dart';
 import '../widgets/hotel_purchase_tab_views.dart';
 
@@ -90,11 +91,18 @@ class _HotelPurchaseScreenState extends ConsumerState<HotelPurchaseScreen> {
                   ),
                 ],
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  BuildingScopeFilter(
+                    propCtx: propCtx,
+                    selectedBuildingId: pState.selectedBuildingId,
+                    onChanged: ref.read(hotelPurchaseProvider.notifier).setBuilding,
+                    width: 185,
+                  ),
                   OutlinedButton.icon(onPressed: pState.loading ? null : _refreshBoth, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
-                  const SizedBox(width: 8),
                   ElevatedButton.icon(
                     onPressed: () => HotelPurchaseDialogs.showRequisitionDialog(context, propertyId: propCtx.propertyId, inv: invState, onSaved: _refreshBoth),
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),

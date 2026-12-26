@@ -85,7 +85,19 @@ class AuthService {
         await prefs.setString('role_login_name', moduleTitle);
         
         try {
-          final assignedId = data['assigned_outlet_id']?.toString() ??
+          final assignedBldId = (data['assigned_building_id'] ?? data['building_id'])?.toString();
+          if (assignedBldId != null && assignedBldId.isNotEmpty) {
+            await prefs.setString('assigned_building_id', assignedBldId);
+            if (data['building_name'] != null) {
+              await prefs.setString('assigned_building_name', data['building_name'].toString());
+            }
+          } else {
+            await prefs.remove('assigned_building_id');
+            await prefs.remove('assigned_building_name');
+          }
+
+          final assignedId = assignedBldId ??
+              data['assigned_outlet_id']?.toString() ??
               (data['outlet'] != null ? data['outlet']['id']?.toString() : null) ??
               data['outlet_id']?.toString();
 

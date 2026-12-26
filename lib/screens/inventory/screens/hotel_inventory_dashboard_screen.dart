@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_inventory_provider.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/hotel_purchase_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/building_scope_filter.dart';
 
 class HotelInventoryDashboardScreen extends ConsumerStatefulWidget {
   const HotelInventoryDashboardScreen({super.key});
@@ -31,6 +33,7 @@ class _HotelInventoryDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
+    final propCtx = ref.watch(hotelPropertyContextProvider);
     final inv = ref.watch(hotelInventoryProvider);
     final pur = ref.watch(hotelPurchaseProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -60,10 +63,26 @@ class _HotelInventoryDashboardScreenState
                     ],
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: (inv.loading || pur.loading) ? null : _refresh,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Refresh'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    BuildingScopeFilter(
+                      propCtx: propCtx,
+                      selectedBuildingId: inv.selectedBuildingId,
+                      onChanged: (bid) {
+                        ref.read(hotelInventoryProvider.notifier).setBuilding(bid);
+                        ref.read(hotelPurchaseProvider.notifier).setBuilding(bid);
+                      },
+                      width: 185,
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: (inv.loading || pur.loading) ? null : _refresh,
+                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                      label: const Text('Refresh'),
+                    ),
+                  ],
                 ),
               ],
             ),

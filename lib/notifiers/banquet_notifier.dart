@@ -102,16 +102,17 @@ class BanquetNotifier extends Notifier<BanquetState> {
         state = state.copyWith(loading: false, initialized: true);
         return;
       }
+      final bid = ctx.isBuildingRestricted ? ctx.lockedBuildingId : state.selectedBuildingId;
       final results = await Future.wait([
-        BanquetService.fetchStats(propertyId: ctx.propertyId, buildingId: state.selectedBuildingId),
+        BanquetService.fetchStats(propertyId: ctx.propertyId, buildingId: bid),
         BanquetService.fetchBookings(
           propertyId: ctx.propertyId,
-          buildingId: state.selectedBuildingId,
+          buildingId: bid,
           eventType: state.eventFilter,
           status: state.statusFilter,
           q: state.search,
         ),
-        BanquetService.fetchHalls(propertyId: ctx.propertyId, buildingId: state.selectedBuildingId),
+        BanquetService.fetchHalls(propertyId: ctx.propertyId, buildingId: bid),
         BanquetService.fetchPackages(propertyId: ctx.propertyId),
       ]);
       final bookingPage = results[1] as ({int total, List<BanquetBooking> bookings});

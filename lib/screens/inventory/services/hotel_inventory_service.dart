@@ -20,16 +20,20 @@ class HotelInventoryService {
     return const [];
   }
 
-  static Future<InventoryStats> fetchStats(String propertyId, {String? storeId}) async {
+  static Future<InventoryStats> fetchStats(String propertyId, {String? buildingId, String? storeId}) async {
     final res = await _dio.get('/api/hotel/inventory/stats', queryParameters: {
       'property_id': propertyId,
+      if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
       if (storeId != null && storeId.isNotEmpty) 'store_id': storeId,
     });
     return InventoryStats.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
-  static Future<List<InventoryStore>> fetchStores(String propertyId) async {
-    final res = await _dio.get('/api/hotel/inventory/stores', queryParameters: {'property_id': propertyId});
+  static Future<List<InventoryStore>> fetchStores(String propertyId, {String? buildingId}) async {
+    final res = await _dio.get('/api/hotel/inventory/stores', queryParameters: {
+      'property_id': propertyId,
+      if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+    });
     return _list(res.data).map(InventoryStore.fromJson).toList();
   }
 
@@ -55,6 +59,7 @@ class HotelInventoryService {
 
   static Future<List<InventoryItem>> fetchItems(
     String propertyId, {
+    String? buildingId,
     String? storeId,
     String? category,
     String? q,
@@ -62,6 +67,7 @@ class HotelInventoryService {
   }) async {
     final res = await _dio.get('/api/hotel/inventory/items', queryParameters: {
       'property_id': propertyId,
+      if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
       if (storeId != null && storeId.isNotEmpty) 'store_id': storeId,
       if (category != null && category.isNotEmpty && category != 'All') 'category': category,
       if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
@@ -84,9 +90,10 @@ class HotelInventoryService {
   static Future<void> updateItem(String id, Map<String, dynamic> payload) => _dio.patch('/api/hotel/inventory/items/$id', data: payload);
   static Future<void> deleteItem(String id) => _dio.delete('/api/hotel/inventory/items/$id');
 
-  static Future<List<Map<String, dynamic>>> fetchMovements(String propertyId, {String? storeId}) async {
+  static Future<List<Map<String, dynamic>>> fetchMovements(String propertyId, {String? buildingId, String? storeId}) async {
     final res = await _dio.get('/api/hotel/inventory/stock-movements', queryParameters: {
       'property_id': propertyId,
+      if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
       if (storeId != null && storeId.isNotEmpty) 'store_id': storeId,
     });
     return _list(res.data);
@@ -94,50 +101,66 @@ class HotelInventoryService {
 
   static Future<void> createMovement(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/stock-movements', data: payload);
 
-  static Future<List<Map<String, dynamic>>> fetchTransfers(String propertyId) async =>
-      _list((await _dio.get('/api/hotel/inventory/transfers', queryParameters: {'property_id': propertyId})).data);
+  static Future<List<Map<String, dynamic>>> fetchTransfers(String propertyId, {String? buildingId}) async =>
+      _list((await _dio.get('/api/hotel/inventory/transfers', queryParameters: {
+        'property_id': propertyId,
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+      })).data);
   static Future<void> createTransfer(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/transfers', data: payload);
   static Future<void> updateTransferStatus(String id, Map<String, dynamic> payload) =>
       _dio.patch('/api/hotel/inventory/transfers/$id/status', data: payload);
 
-  static Future<List<Map<String, dynamic>>> fetchAdjustments(String propertyId) async =>
-      _list((await _dio.get('/api/hotel/inventory/adjustments', queryParameters: {'property_id': propertyId})).data);
+  static Future<List<Map<String, dynamic>>> fetchAdjustments(String propertyId, {String? buildingId}) async =>
+      _list((await _dio.get('/api/hotel/inventory/adjustments', queryParameters: {
+        'property_id': propertyId,
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+      })).data);
   static Future<void> createAdjustment(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/adjustments', data: payload);
 
-  static Future<List<Map<String, dynamic>>> fetchBatches(String propertyId, {String? storeId}) async =>
+  static Future<List<Map<String, dynamic>>> fetchBatches(String propertyId, {String? buildingId, String? storeId}) async =>
       _list((await _dio.get('/api/hotel/inventory/batches', queryParameters: {
         'property_id': propertyId,
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
         if (storeId != null && storeId.isNotEmpty) 'store_id': storeId,
       })).data);
   static Future<void> createBatch(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/batches', data: payload);
 
-  static Future<List<InventoryItem>> fetchLowStockAlerts(String propertyId, {String? storeId}) async {
+  static Future<List<InventoryItem>> fetchLowStockAlerts(String propertyId, {String? buildingId, String? storeId}) async {
     final res = await _dio.get('/api/hotel/inventory/alerts/low-stock', queryParameters: {
       'property_id': propertyId,
+      if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
       if (storeId != null && storeId.isNotEmpty) 'store_id': storeId,
     });
     return _list(res.data).map(InventoryItem.fromJson).toList();
   }
 
-  static Future<List<Map<String, dynamic>>> fetchWastage(String propertyId) async =>
-      _list((await _dio.get('/api/hotel/inventory/wastage', queryParameters: {'property_id': propertyId})).data);
+  static Future<List<Map<String, dynamic>>> fetchWastage(String propertyId, {String? buildingId}) async =>
+      _list((await _dio.get('/api/hotel/inventory/wastage', queryParameters: {
+        'property_id': propertyId,
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+      })).data);
   static Future<void> createWastage(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/wastage', data: payload);
 
-  static Future<List<Map<String, dynamic>>> fetchAudits(String propertyId) async =>
-      _list((await _dio.get('/api/hotel/inventory/audits', queryParameters: {'property_id': propertyId})).data);
+  static Future<List<Map<String, dynamic>>> fetchAudits(String propertyId, {String? buildingId}) async =>
+      _list((await _dio.get('/api/hotel/inventory/audits', queryParameters: {
+        'property_id': propertyId,
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
+      })).data);
   static Future<void> createAudit(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/audits', data: payload);
 
-  static Future<InventoryValuationSummary> fetchValuation(String propertyId, {String? storeId}) async {
+  static Future<InventoryValuationSummary> fetchValuation(String propertyId, {String? buildingId, String? storeId}) async {
     final res = await _dio.get('/api/hotel/inventory/valuation', queryParameters: {
       'property_id': propertyId,
+      if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
       if (storeId != null && storeId.isNotEmpty) 'store_id': storeId,
     });
     return InventoryValuationSummary.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
-  static Future<List<Map<String, dynamic>>> fetchConsumption(String propertyId, {String? storeId}) async =>
+  static Future<List<Map<String, dynamic>>> fetchConsumption(String propertyId, {String? buildingId, String? storeId}) async =>
       _list((await _dio.get('/api/hotel/inventory/consumption', queryParameters: {
         'property_id': propertyId,
+        if (buildingId != null && buildingId.isNotEmpty) 'building_id': buildingId,
         if (storeId != null && storeId.isNotEmpty) 'store_id': storeId,
       })).data);
   static Future<void> createConsumption(Map<String, dynamic> payload) => _dio.post('/api/hotel/inventory/consumption', data: payload);

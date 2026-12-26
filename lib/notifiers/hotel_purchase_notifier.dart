@@ -7,6 +7,7 @@ class HotelPurchaseState {
   final bool loading;
   final bool initialized;
   final String? error;
+  final String? selectedBuildingId;
   final List<PurchaseVendor> vendors;
   final List<PurchaseRequisition> requisitions;
   final List<PurchaseOrder> orders;
@@ -21,6 +22,7 @@ class HotelPurchaseState {
     this.loading = false,
     this.initialized = false,
     this.error,
+    this.selectedBuildingId,
     this.vendors = const [],
     this.requisitions = const [],
     this.orders = const [],
@@ -37,6 +39,8 @@ class HotelPurchaseState {
     bool? initialized,
     String? error,
     bool clearError = false,
+    String? selectedBuildingId,
+    bool clearBuilding = false,
     List<PurchaseVendor>? vendors,
     List<PurchaseRequisition>? requisitions,
     List<PurchaseOrder>? orders,
@@ -51,6 +55,7 @@ class HotelPurchaseState {
         loading: loading ?? this.loading,
         initialized: initialized ?? this.initialized,
         error: clearError ? null : (error ?? this.error),
+        selectedBuildingId: clearBuilding ? null : (selectedBuildingId ?? this.selectedBuildingId),
         vendors: vendors ?? this.vendors,
         requisitions: requisitions ?? this.requisitions,
         orders: orders ?? this.orders,
@@ -83,16 +88,17 @@ class HotelPurchaseNotifier extends Notifier<HotelPurchaseState> {
         return;
       }
       final pid = ctx.propertyId;
+      final bid = ctx.isBuildingRestricted ? ctx.lockedBuildingId : state.selectedBuildingId;
       final results = await Future.wait([
         HotelPurchaseService.fetchVendors(pid),
-        HotelPurchaseService.fetchRequisitions(pid),
-        HotelPurchaseService.fetchOrders(pid),
-        HotelPurchaseService.fetchGrns(pid),
-        HotelPurchaseService.fetchInvoices(pid),
-        HotelPurchaseService.fetchPayments(pid),
-        HotelPurchaseService.fetchReturns(pid),
+        HotelPurchaseService.fetchRequisitions(pid, buildingId: bid),
+        HotelPurchaseService.fetchOrders(pid, buildingId: bid),
+        HotelPurchaseService.fetchGrns(pid, buildingId: bid),
+        HotelPurchaseService.fetchInvoices(pid, buildingId: bid),
+        HotelPurchaseService.fetchPayments(pid, buildingId: bid),
+        HotelPurchaseService.fetchReturns(pid, buildingId: bid),
         HotelPurchaseService.fetchOutstanding(pid),
-        HotelPurchaseService.fetchAnalytics(pid),
+        HotelPurchaseService.fetchAnalytics(pid, buildingId: bid),
       ]);
       state = state.copyWith(
         loading: false,
@@ -112,5 +118,10 @@ class HotelPurchaseNotifier extends Notifier<HotelPurchaseState> {
     } finally {
       _inFlight = null;
     }
+  }
+
+  void setBuilding(String? buildingId) {
+    state = state.copyWith(selectedBuildingId: buildingId, clearBuilding: buildingId == null || buildingId.isEmpty);
+    loadAll();
   }
 }

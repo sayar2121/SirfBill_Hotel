@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../screens/admin/services/hotel_building_service.dart';
 
 class HotelPropertyContextState {
@@ -6,6 +7,8 @@ class HotelPropertyContextState {
   final bool initialized;
   final String propertyId;
   final String propertyName;
+  final String? assignedBuildingId;
+  final String userRole;
   final List<Map<String, dynamic>> buildings;
   final List<Map<String, dynamic>> rooms;
   final String? error;
@@ -15,16 +18,29 @@ class HotelPropertyContextState {
     this.initialized = false,
     this.propertyId = '',
     this.propertyName = '',
+    this.assignedBuildingId,
+    this.userRole = '',
     this.buildings = const [],
     this.rooms = const [],
     this.error,
   });
+
+  bool get isBuildingRestricted {
+    final b = (assignedBuildingId ?? '').trim();
+    if (b.isEmpty) return false;
+    final r = userRole.trim().toLowerCase();
+    return !{'admin', 'owner', 'hotel_admin', 'super_admin'}.contains(r);
+  }
+
+  String? get lockedBuildingId => isBuildingRestricted ? assignedBuildingId : null;
 
   HotelPropertyContextState copyWith({
     bool? loading,
     bool? initialized,
     String? propertyId,
     String? propertyName,
+    String? assignedBuildingId,
+    String? userRole,
     List<Map<String, dynamic>>? buildings,
     List<Map<String, dynamic>>? rooms,
     String? error,
@@ -35,6 +51,8 @@ class HotelPropertyContextState {
       initialized: initialized ?? this.initialized,
       propertyId: propertyId ?? this.propertyId,
       propertyName: propertyName ?? this.propertyName,
+      assignedBuildingId: assignedBuildingId ?? this.assignedBuildingId,
+      userRole: userRole ?? this.userRole,
       buildings: buildings ?? this.buildings,
       rooms: rooms ?? this.rooms,
       error: clearError ? null : (error ?? this.error),
@@ -67,6 +85,9 @@ class HotelPropertyContextNotifier extends Notifier<HotelPropertyContextState> {
   Future<HotelPropertyContextState> _fetch() async {
     state = state.copyWith(loading: true, clearError: true);
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final assignedBld = (prefs.getString('assigned_building_id') ?? '').trim();
+      final role = (prefs.getString('user_role') ?? '').trim();
       final propId = await HotelBuildingService.resolveDefaultPropertyId();
       final full = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(propId);
       final resolvedId = full?.propertyId ?? propId;
@@ -86,6 +107,8 @@ class HotelPropertyContextNotifier extends Notifier<HotelPropertyContextState> {
         initialized: true,
         propertyId: resolvedId,
         propertyName: propName,
+        assignedBuildingId: assignedBld.isEmpty ? null : assignedBld,
+        userRole: role,
         buildings: buildings,
         rooms: rooms,
       );

@@ -7,6 +7,7 @@ class HotelInventoryState {
   final bool loading;
   final bool initialized;
   final String? error;
+  final String? selectedBuildingId;
   final String? selectedStoreId;
   final String selectedCategory;
   final String searchQuery;
@@ -29,6 +30,7 @@ class HotelInventoryState {
     this.loading = false,
     this.initialized = false,
     this.error,
+    this.selectedBuildingId,
     this.selectedStoreId,
     this.selectedCategory = 'All',
     this.searchQuery = '',
@@ -53,6 +55,8 @@ class HotelInventoryState {
     bool? initialized,
     String? error,
     bool clearError = false,
+    String? selectedBuildingId,
+    bool clearBuilding = false,
     String? selectedStoreId,
     bool clearStore = false,
     String? selectedCategory,
@@ -76,6 +80,7 @@ class HotelInventoryState {
         loading: loading ?? this.loading,
         initialized: initialized ?? this.initialized,
         error: clearError ? null : (error ?? this.error),
+        selectedBuildingId: clearBuilding ? null : (selectedBuildingId ?? this.selectedBuildingId),
         selectedStoreId: clearStore ? null : (selectedStoreId ?? this.selectedStoreId),
         selectedCategory: selectedCategory ?? this.selectedCategory,
         searchQuery: searchQuery ?? this.searchQuery,
@@ -126,22 +131,23 @@ class HotelInventoryNotifier extends Notifier<HotelInventoryState> {
         return;
       }
       final pid = ctx.propertyId;
+      final bid = ctx.isBuildingRestricted ? ctx.lockedBuildingId : state.selectedBuildingId;
       final sid = state.selectedStoreId;
       final results = await Future.wait([
-        HotelInventoryService.fetchStats(pid, storeId: sid),
-        HotelInventoryService.fetchStores(pid),
+        HotelInventoryService.fetchStats(pid, buildingId: bid, storeId: sid),
+        HotelInventoryService.fetchStores(pid, buildingId: bid),
         HotelInventoryService.fetchUnits(pid),
         HotelInventoryService.fetchCategories(pid),
-        HotelInventoryService.fetchItems(pid, storeId: sid, category: state.selectedCategory, q: state.searchQuery),
-        HotelInventoryService.fetchLowStockAlerts(pid, storeId: sid),
-        HotelInventoryService.fetchMovements(pid, storeId: sid),
-        HotelInventoryService.fetchTransfers(pid),
-        HotelInventoryService.fetchAdjustments(pid),
-        HotelInventoryService.fetchBatches(pid, storeId: sid),
-        HotelInventoryService.fetchWastage(pid),
-        HotelInventoryService.fetchAudits(pid),
-        HotelInventoryService.fetchValuation(pid, storeId: sid),
-        HotelInventoryService.fetchConsumption(pid, storeId: sid),
+        HotelInventoryService.fetchItems(pid, buildingId: bid, storeId: sid, category: state.selectedCategory, q: state.searchQuery),
+        HotelInventoryService.fetchLowStockAlerts(pid, buildingId: bid, storeId: sid),
+        HotelInventoryService.fetchMovements(pid, buildingId: bid, storeId: sid),
+        HotelInventoryService.fetchTransfers(pid, buildingId: bid),
+        HotelInventoryService.fetchAdjustments(pid, buildingId: bid),
+        HotelInventoryService.fetchBatches(pid, buildingId: bid, storeId: sid),
+        HotelInventoryService.fetchWastage(pid, buildingId: bid),
+        HotelInventoryService.fetchAudits(pid, buildingId: bid),
+        HotelInventoryService.fetchValuation(pid, buildingId: bid, storeId: sid),
+        HotelInventoryService.fetchConsumption(pid, buildingId: bid, storeId: sid),
       ]);
       state = state.copyWith(
         loading: false,
@@ -166,6 +172,11 @@ class HotelInventoryNotifier extends Notifier<HotelInventoryState> {
     } finally {
       _inFlight = null;
     }
+  }
+
+  void setBuilding(String? buildingId) {
+    state = state.copyWith(selectedBuildingId: buildingId, clearBuilding: buildingId == null || buildingId.isEmpty, clearStore: true);
+    loadAll();
   }
 
   void setStore(String? storeId) {

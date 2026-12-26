@@ -2,9 +2,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/banquet_notifier.dart';
+import '../../../notifiers/hotel_property_context_notifier.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/building_scope_filter.dart';
 import '../models/banquet_models.dart';
 import '../widgets/banquet_booking_calendar.dart';
 import '../widgets/banquet_hall_card.dart';
@@ -93,7 +95,7 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(ctx.propertyId, ctx.buildings, bState, notifier),
+            _buildHeader(ctx, bState, notifier),
             const SizedBox(height: 16),
             BanquetKpiStrip(stats: bState.stats, cardBg: cardBg, isDark: isDark),
             const SizedBox(height: 16),
@@ -121,7 +123,8 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
     );
   }
 
-  Widget _buildHeader(String propertyId, List<Map<String, dynamic>> buildings, BanquetState bState, BanquetNotifier notifier) {
+  Widget _buildHeader(HotelPropertyContextState propCtx, BanquetState bState, BanquetNotifier notifier) {
+    final propertyId = propCtx.propertyId;
     return Wrap(
       spacing: 12,
       runSpacing: 12,
@@ -151,16 +154,12 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (buildings.isNotEmpty)
-              DropdownButton<String?>(
-                value: buildings.any((b) => b['id']?.toString() == bState.selectedBuildingId) ? bState.selectedBuildingId : null,
-                hint: const Text('All Buildings'),
-                items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('All Buildings')),
-                  ...buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString()))),
-                ],
-                onChanged: notifier.setBuilding,
-              ),
+            BuildingScopeFilter(
+              propCtx: propCtx,
+              selectedBuildingId: bState.selectedBuildingId,
+              onChanged: notifier.setBuilding,
+              width: 185,
+            ),
             OutlinedButton.icon(onPressed: notifier.loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
             ElevatedButton.icon(
               onPressed: propertyId.isEmpty ? null : () => setState(() => _creatingBooking = true),

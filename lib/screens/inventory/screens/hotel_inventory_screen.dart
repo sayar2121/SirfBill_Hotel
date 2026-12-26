@@ -4,6 +4,7 @@ import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../providers/hotel_inventory_provider.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/building_scope_filter.dart';
 import '../widgets/hotel_inventory_dialogs.dart';
 import '../widgets/hotel_inventory_tab_views.dart';
 import '../widgets/inventory_kpi_strip.dart';
@@ -88,8 +89,16 @@ class _HotelInventoryScreenState extends ConsumerState<HotelInventoryScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
+                    BuildingScopeFilter(
+                      propCtx: propCtx,
+                      selectedBuildingId: invState.selectedBuildingId,
+                      onChanged: notifier.setBuilding,
+                      fillColor: fieldFill,
+                      width: 185,
+                    ),
+                    const SizedBox(width: 12),
                     SizedBox(
-                      width: 210,
+                      width: 200,
                       child: DropdownButtonFormField<String?>(
                         isExpanded: true,
                         initialValue: invState.stores.any((s) => s.id == invState.selectedStoreId) ? invState.selectedStoreId : null,
