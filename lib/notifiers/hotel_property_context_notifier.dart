@@ -29,7 +29,7 @@ class HotelPropertyContextState {
     final b = (assignedBuildingId ?? '').trim();
     if (b.isEmpty) return false;
     final r = userRole.trim().toLowerCase();
-    return !{'admin', 'owner', 'hotel_admin', 'super_admin'}.contains(r);
+    return !{'admin', 'owner', 'hotel_admin', 'super_admin', 'manager'}.contains(r);
   }
 
   String? get lockedBuildingId => isBuildingRestricted ? assignedBuildingId : null;

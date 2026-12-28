@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/module_screen_header.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../../../widgets/search_and_filter_bar.dart';
 import '../../admin/models/hotel_building_model.dart';
@@ -31,6 +33,7 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
   String _propertyName = '';
   String _tenantId = '';
   HotelBuilding? _selectedBuilding;
+  bool _isBuildingRestricted = false;
   String _searchQuery = '';
   String _statusFilter = 'All';
 
@@ -47,14 +50,25 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
     });
 
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final assignedBld = (prefs.getString('assigned_building_id') ?? prefs.getString('assigned_outlet_id') ?? '').trim();
+      final role = (prefs.getString('user_role') ?? '').trim().toLowerCase();
+      final restricted = assignedBld.isNotEmpty && !{'admin', 'owner', 'hotel_admin', 'super_admin', 'manager'}.contains(role);
+
       final result = await HotelFloorService.fetchPropertyAndBuildings();
       if (!mounted) return;
       _propertyId = result.propertyId;
       _propertyName = result.propertyName;
       _tenantId = result.tenantId;
+      _isBuildingRestricted = restricted;
+
+      final visibleBuildings = restricted
+          ? result.buildings.where((b) => b.id == assignedBld).toList()
+          : result.buildings;
+
       _buildings
         ..clear()
-        ..addAll(result.buildings);
+        ..addAll(visibleBuildings.isNotEmpty ? visibleBuildings : result.buildings);
 
       if (_buildings.isNotEmpty) {
         final main = _buildings.where((b) => b.isMain).firstOrNull;
@@ -367,68 +381,30 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
     final sub = _propertyName.isNotEmpty
         ? '$_propertyName • Manage auto-created & custom floors by building'
         : 'Manage auto-created & custom floors by building';
-    return SizedBox(
-      width: double.infinity,
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E3A8A).withValues(alpha: isDark ? 0.25 : 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.layers_rounded, size: 22, color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A)),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Floor Management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textPrimary)),
-                    Text(sub, style: TextStyle(fontSize: 12, color: textSecondary)),
-                  ],
-                ),
-              ),
-            ],
+    return ModuleScreenHeader(
+      icon: Icons.layers_rounded,
+      iconColor: const Color(0xFF1E3A8A),
+      title: 'Floor Management',
+      subtitle: sub,
+      actions: [
+        OutlinedButton.icon(
+          onPressed: _isLoading ? null : _loadInitial,
+          icon: const Icon(Icons.refresh_rounded, size: 17),
+          label: const Text('Refresh'),
+        ),
+        ElevatedButton.icon(
+          onPressed: _selectedBuilding == null ? null : () => _openFloorDialog(),
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: const Text('Add Floor'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF1E3A8A),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _isLoading ? null : _loadInitial,
-                icon: const Icon(Icons.refresh_rounded, size: 17),
-                label: const Text('Refresh'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: textPrimary,
-                  side: BorderSide(color: borderColor),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              ElevatedButton.icon(
-                onPressed: _selectedBuilding == null ? null : () => _openFloorDialog(),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add Floor'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1E3A8A),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -444,22 +420,28 @@ class _HotelFloorsScreenState extends State<HotelFloorsScreen> {
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
-            children: [Icon(Icons.domain_rounded, size: 18, color: textSecondary), const SizedBox(width: 8), Text('Select Building:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textPrimary))],
+            children: [
+              Icon(Icons.domain_rounded, size: 18, color: textSecondary),
+              const SizedBox(width: 8),
+              Text(_isBuildingRestricted ? 'Assigned Tower:' : 'Select Tower / Building:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textPrimary)),
+            ],
           ),
           DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: _selectedBuilding?.id,
               dropdownColor: cardBg,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textPrimary),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _isBuildingRestricted ? textSecondary : textPrimary),
               items: _buildings.map((b) => DropdownMenuItem<String>(value: b.id, child: Text('${b.name} (${b.code}) — ${b.totalFloors} floor(s)'))).toList(),
-              onChanged: (id) {
-                if (id == null) return;
-                final picked = _buildings.where((b) => b.id == id).firstOrNull;
-                if (picked != null && picked.id != _selectedBuilding?.id) {
-                  setState(() => _selectedBuilding = picked);
-                  _loadFloorsForBuilding(picked);
-                }
-              },
+              onChanged: _isBuildingRestricted
+                  ? null
+                  : (id) {
+                      if (id == null) return;
+                      final picked = _buildings.where((b) => b.id == id).firstOrNull;
+                      if (picked != null && picked.id != _selectedBuilding?.id) {
+                        setState(() => _selectedBuilding = picked);
+                        _loadFloorsForBuilding(picked);
+                      }
+                    },
             ),
           ),
         ],
