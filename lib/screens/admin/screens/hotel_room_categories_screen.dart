@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../widgets/app_skeletons.dart';
 import '../../../widgets/responsive_detail_panel.dart';
 import '../models/hotel_building_model.dart';
@@ -29,6 +30,8 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
 
   /// `null` = Property-level (omit `building_id` param); non-null = specific building UUID.
   String? _selectedScopeBuildingId;
+  bool _isBuildingRestricted = false;
+  String? _lockedBuildingId;
   String _searchQuery = '';
 
   @override
@@ -44,6 +47,11 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
     });
 
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final assignedBld = (prefs.getString('assigned_building_id') ?? prefs.getString('assigned_outlet_id') ?? '').trim();
+      final role = (prefs.getString('user_role') ?? '').trim().toLowerCase();
+      final restricted = assignedBld.isNotEmpty && !{'admin', 'owner', 'hotel_admin', 'super_admin', 'manager'}.contains(role);
+
       final initialId = await HotelBuildingService.resolveDefaultPropertyId();
       final fetched = await HotelBuildingService.fetchPropertyFullDetailsWithFallback(initialId);
       if (!mounted) return;
@@ -71,13 +79,21 @@ class _HotelRoomCategoriesScreenState extends State<HotelRoomCategoriesScreen> {
       _propertyId = fetched.propertyId;
       _propertyName = propMap['name']?.toString() ?? '';
       _tenantId = propMap['tenant_id']?.toString() ?? '';
+      _isBuildingRestricted = restricted;
+      _lockedBuildingId = restricted ? assignedBld : null;
+      final visibleBuildings = restricted
+          ? buildings.where((b) => b.id == assignedBld).toList()
+          : buildings;
       _buildings
         ..clear()
-        ..addAll(buildings);
+        ..addAll(visibleBuildings.isNotEmpty ? visibleBuildings : buildings);
 
       if (_selectedScopeBuildingId != null &&
           !_buildings.any((b) => b.id == _selectedScopeBuildingId)) {
         _selectedScopeBuildingId = null;
+      }
+      if (_isBuildingRestricted && _selectedScopeBuildingId != null && _selectedScopeBuildingId != _lockedBuildingId) {
+        _selectedScopeBuildingId = _lockedBuildingId;
       }
 
       await _loadCategories();
