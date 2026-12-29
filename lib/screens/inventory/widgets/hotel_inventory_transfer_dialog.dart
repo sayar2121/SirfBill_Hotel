@@ -34,21 +34,32 @@ Future<void> showInventoryTransferDialog(
       activeFilterBldId.isNotEmpty &&
       buildings.any((b) => b['id']?.toString() == activeFilterBldId);
 
+  InventoryStore? resolveStoreForItem(InventoryItem item) {
+    if (item.storeId != null) {
+      final byId = state.stores.where((s) => s.id == item.storeId).firstOrNull;
+      if (byId != null) return byId;
+    }
+    return state.stores.where((s) =>
+      (item.buildingId == null || s.buildingId == item.buildingId) &&
+      (s.name.toLowerCase() == item.storeName.toLowerCase() || s.department.toLowerCase() == item.department.toLowerCase())
+    ).firstOrNull;
+  }
+
+  String? resolveBuildingForItem(InventoryItem item, InventoryStore? store) {
+    final raw = (item.buildingId != null && item.buildingId!.isNotEmpty) ? item.buildingId : store?.buildingId;
+    return (raw != null && buildings.any((b) => b['id']?.toString() == raw)) ? raw : null;
+  }
+
   String requestType = 'Transfer'; // Transfer | Request
   String transferType = 'InterDepartment'; // InterDepartment | InterBuilding
   final firstItem = state.items.first;
+  final firstStore = resolveStoreForItem(firstItem);
   String itemId = firstItem.id;
-  String? fromBuildingId = isFromBuildingLocked
-      ? activeFilterBldId
-      : ((firstItem.buildingId != null && buildings.any((b) => b['id']?.toString() == firstItem.buildingId))
-          ? firstItem.buildingId
-          : (buildings.isNotEmpty ? buildings.first['id']?.toString() : null));
+  String? fromBuildingId = isFromBuildingLocked ? activeFilterBldId : resolveBuildingForItem(firstItem, firstStore);
   String? toBuildingId = buildings.length > 1
       ? (buildings.firstWhere((b) => b['id']?.toString() != fromBuildingId, orElse: () => buildings.first)['id']?.toString())
       : fromBuildingId;
-  String fromStoreId = (firstItem.storeId != null && state.stores.any((s) => s.id == firstItem.storeId))
-      ? firstItem.storeId!
-      : state.stores.first.id;
+  String fromStoreId = firstStore?.id ?? state.stores.first.id;
   String toStoreId = state.stores.firstWhere((s) => s.id != fromStoreId, orElse: () => state.stores.first).id;
 
   bool assignStaff = staffList.isNotEmpty;
@@ -193,11 +204,12 @@ Future<void> showInventoryTransferDialog(
                           setS(() {
                             itemId = v;
                             if (picked != null) {
-                              if (!isFromBuildingLocked && picked.buildingId != null && buildings.any((b) => b['id']?.toString() == picked.buildingId)) {
-                                fromBuildingId = picked.buildingId;
+                              final matchedStore = resolveStoreForItem(picked);
+                              if (!isFromBuildingLocked) {
+                                fromBuildingId = resolveBuildingForItem(picked, matchedStore);
                               }
-                              if (picked.storeId != null && state.stores.any((s) => s.id == picked.storeId)) {
-                                fromStoreId = picked.storeId!;
+                              if (matchedStore != null) {
+                                fromStoreId = matchedStore.id;
                               }
                             }
                           });
@@ -368,31 +380,18 @@ Future<void> showInventoryTransferDialog(
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
+                        decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE2E8F0))),
                         child: Row(
                           children: [
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    '${selectedStaff.fullName} • ${selectedStaff.designation}',
-                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
-                                  ),
+                                  Text('${selectedStaff.fullName} • ${selectedStaff.designation}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
                                   const SizedBox(height: 2),
-                                  Text(
-                                    '${selectedStaff.department}${selectedStaff.buildingName.isNotEmpty ? ' • ${selectedStaff.buildingName}' : ''} • ${selectedStaff.phone.isNotEmpty ? selectedStaff.phone : 'No phone'}',
-                                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                                  ),
+                                  Text('${selectedStaff.department}${selectedStaff.buildingName.isNotEmpty ? ' • ${selectedStaff.buildingName}' : ''} • ${selectedStaff.phone.isNotEmpty ? selectedStaff.phone : 'No phone'}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
                                   if ((selectedStaff.currentAssignmentLabel ?? '').isNotEmpty)
-                                    Text(
-                                      'Current: ${selectedStaff.currentAssignmentType ?? 'Task'} — ${selectedStaff.currentAssignmentLabel}',
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFFD97706), fontWeight: FontWeight.w600),
-                                    ),
+                                    Text('Current: ${selectedStaff.currentAssignmentType ?? 'Task'} — ${selectedStaff.currentAssignmentLabel}', style: const TextStyle(fontSize: 11, color: Color(0xFFD97706), fontWeight: FontWeight.w600)),
                                 ],
                               ),
                             ),
@@ -402,14 +401,7 @@ Future<void> showInventoryTransferDialog(
                                 color: (selectedStaff.workStatus.toLowerCase() == 'free' ? const Color(0xFF16A34A) : const Color(0xFFD97706)).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Text(
-                                selectedStaff.workStatus,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: selectedStaff.workStatus.toLowerCase() == 'free' ? const Color(0xFF16A34A) : const Color(0xFFD97706),
-                                ),
-                              ),
+                              child: Text(selectedStaff.workStatus, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: selectedStaff.workStatus.toLowerCase() == 'free' ? const Color(0xFF16A34A) : const Color(0xFFD97706))),
                             ),
                           ],
                         ),
