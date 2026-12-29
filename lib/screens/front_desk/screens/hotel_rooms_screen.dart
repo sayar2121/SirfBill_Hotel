@@ -72,7 +72,8 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
               final match = res.roomId == rm.id || res.roomNumber == rm.roomNumber;
               return match && ['checkedin', 'checked_in', 'confirmed', 'tentative'].contains(res.status.toLowerCase());
             }).firstOrNull;
-            final isHkState = const {'dirty', 'assigned', 'cleaning', 'inspection', 'clean'}.contains(rm.status.toLowerCase());
+            final lowerSt = rm.status.toLowerCase();
+            final isHkState = const {'dirty', 'assigned', 'cleaning', 'inspection', 'clean', 'inspected', 'available'}.contains(lowerSt);
             if (activeRes != null || savedActor != null || isHkState) {
               occMap[rm.id] = RoomOccupancyInfo(
                 reservationId: activeRes?.id,

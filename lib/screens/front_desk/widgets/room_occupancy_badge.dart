@@ -106,9 +106,11 @@ class RoomOccupancyBanner extends StatelessWidget {
     final actor = info?.updatedByLabel ??
         ((lower == 'occupied' || lower == 'reserved')
             ? 'Front Desk Officer'
-            : (['dirty', 'assigned', 'cleaning', 'inspection', 'clean'].contains(lower) ? 'Housekeeping Officer' : null));
+            : (['dirty', 'assigned', 'cleaning', 'inspection', 'clean', 'inspected', 'available'].contains(lower)
+                ? 'Housekeeping Officer'
+                : 'Front Desk / Admin'));
 
-    if (!hasGuest && (actor == null || actor.isEmpty)) {
+    if (!hasGuest && actor.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -148,7 +150,7 @@ class RoomOccupancyBanner extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: compact ? 10.5 : 12, fontWeight: FontWeight.w700, color: accent),
                   ),
-                if (actor != null && actor.isNotEmpty)
+                if (actor.isNotEmpty)
                   Text(
                     'Updated by: $actor',
                     maxLines: 1,
