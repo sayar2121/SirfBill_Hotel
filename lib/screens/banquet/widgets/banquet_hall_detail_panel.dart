@@ -94,6 +94,7 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
       final updated = await BanquetService.updateHallStatus(_hall.id, status);
       if (!mounted) return;
       setState(() { _hall = updated; _updatingStatus = false; });
+      ref.read(banquetProvider.notifier).loadAll();
       widget.onMutated();
     } catch (e) {
       if (!mounted) return;
@@ -341,8 +342,9 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
-                        children: ['Available', 'Maintenance', 'Inactive'].map((s) {
-                          final sel = h.manualStatus.toLowerCase() == s.toLowerCase();
+                        runSpacing: 8,
+                        children: ['Available', 'Reserved', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Maintenance', 'Inactive'].map((s) {
+                          final sel = liveStatus.toLowerCase() == s.toLowerCase() || h.manualStatus.toLowerCase() == s.toLowerCase();
                           return ChoiceChip(
                             label: Text(s, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: sel ? Colors.white : textPrimary)),
                             selected: sel,
