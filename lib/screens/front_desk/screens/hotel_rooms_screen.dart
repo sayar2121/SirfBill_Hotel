@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../widgets/app_skeletons.dart';
 import '../../admin/models/hotel_building_model.dart';
 import '../models/hotel_floor_model.dart';
@@ -30,6 +31,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
   String _propertyName = '';
 
   String _selectedBuildingId = 'ALL';
+  bool _isBuildingRestricted = false;
   String _selectedFloorId = 'ALL';
   String _selectedStatus = 'All';
   String _search = '';
@@ -46,6 +48,10 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
       _errorMessage = null;
     });
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final assignedBld = (prefs.getString('assigned_building_id') ?? prefs.getString('assigned_outlet_id') ?? '').trim();
+      final role = (prefs.getString('user_role') ?? '').trim().toLowerCase();
+      final restricted = assignedBld.isNotEmpty && !{'admin', 'owner', 'hotel_admin', 'super_admin', 'manager'}.contains(role);
       final data = await HotelRoomsService.loadWorkspace();
       final occMap = <String, RoomOccupancyInfo>{};
       if (data.propertyId.isNotEmpty) {
@@ -78,23 +84,16 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
         } catch (_) {}
       }
       if (!mounted) return;
+      final visibleBlds = restricted ? data.buildings.where((b) => b.id == assignedBld).toList() : data.buildings;
       setState(() {
         _propertyName = data.propertyName;
-        _buildings
-          ..clear()
-          ..addAll(data.buildings);
-        _floors
-          ..clear()
-          ..addAll(data.floors);
-        _categories
-          ..clear()
-          ..addAll(data.categories);
-        _rooms
-          ..clear()
-          ..addAll(data.rooms);
-        _occupancyByRoomId
-          ..clear()
-          ..addAll(occMap);
+        _isBuildingRestricted = restricted && visibleBlds.isNotEmpty;
+        if (_isBuildingRestricted) _selectedBuildingId = assignedBld;
+        _buildings..clear()..addAll(visibleBlds.isNotEmpty ? visibleBlds : data.buildings);
+        _floors..clear()..addAll(data.floors);
+        _categories..clear()..addAll(data.categories);
+        _rooms..clear()..addAll(data.rooms);
+        _occupancyByRoomId..clear()..addAll(occMap);
         _isLoading = false;
       });
     } catch (e) {
@@ -401,20 +400,22 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 isExpanded: true,
-                value: _selectedBuildingId,
+                value: _buildings.any((b) => b.id == _selectedBuildingId) ? _selectedBuildingId : (_isBuildingRestricted ? _buildings.first.id : 'ALL'),
                 dropdownColor: cardBg,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _isBuildingRestricted ? textSecondary : textPrimary),
                 items: [
-                  const DropdownMenuItem(value: 'ALL', child: Text('All Buildings')),
+                  if (!_isBuildingRestricted) const DropdownMenuItem(value: 'ALL', child: Text('All Buildings')),
                   ..._buildings.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))),
                 ],
-                onChanged: (v) {
-                  if (v == null) return;
-                  setState(() {
-                    _selectedBuildingId = v;
-                    _selectedFloorId = 'ALL';
-                  });
-                },
+                onChanged: _isBuildingRestricted
+                    ? null
+                    : (v) {
+                        if (v == null) return;
+                        setState(() {
+                          _selectedBuildingId = v;
+                          _selectedFloorId = 'ALL';
+                        });
+                      },
               ),
             ),
           );
