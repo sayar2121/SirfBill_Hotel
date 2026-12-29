@@ -5,6 +5,7 @@ import '../../../providers/hotel_property_context_provider.dart';
 import '../models/hotel_inventory_models.dart';
 import '../services/hotel_inventory_service.dart';
 import 'hotel_inventory_item_dialog.dart';
+import 'hotel_inventory_movement_dialog.dart';
 import 'hotel_inventory_transfer_dialog.dart';
 
 /// Shared read-only date picker field for optional expiry dates (YYYY-MM-DD).
@@ -85,92 +86,8 @@ class HotelInventoryDialogs {
     required String propertyId,
     required HotelInventoryState state,
     required VoidCallback onSaved,
-  }) async {
-    if (state.items.isEmpty) return;
-    String itemId = state.items.first.id;
-    String type = 'IN';
-    final qtyCtrl = TextEditingController(text: '10');
-    final costCtrl = TextEditingController(text: '${state.items.first.unitCost}');
-    final deptCtrl = TextEditingController(text: 'Housekeeping');
-    final notesCtrl = TextEditingController();
-    String? err;
-    bool saving = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: const Text('Stock In / Stock Out'),
-          content: SizedBox(
-            width: 440,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12))),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: itemId,
-                  decoration: const InputDecoration(labelText: 'Item', border: OutlineInputBorder(), isDense: true),
-                  items: state.items.map((i) => DropdownMenuItem(value: i.id, child: Text('${i.name} (${i.storeName} • ${i.currentStock} ${i.unit})'))).toList(),
-                  onChanged: (v) { if (v != null) setS(() => itemId = v); },
-                ),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: type,
-                      decoration: const InputDecoration(labelText: 'Type', border: OutlineInputBorder(), isDense: true),
-                      items: const [DropdownMenuItem(value: 'IN', child: Text('Stock IN')), DropdownMenuItem(value: 'OUT', child: Text('Stock OUT'))],
-                      onChanged: (v) { if (v != null) setS(() => type = v); },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true))),
-                ]),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(child: TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Unit Cost (₹)', border: OutlineInputBorder(), isDense: true))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: deptCtrl, decoration: const InputDecoration(labelText: 'Department', border: OutlineInputBorder(), isDense: true))),
-                ]),
-                const SizedBox(height: 10),
-                TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes / Ref', border: OutlineInputBorder(), isDense: true)),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: saving ? null : () => Navigator.pop(ctx), child: const Text('Cancel')),
-            ElevatedButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setS(() { saving = true; err = null; });
-                      try {
-                        final item = state.items.firstWhere((i) => i.id == itemId);
-                        await HotelInventoryService.createMovement({
-                          'property_id': propertyId,
-                          'item_id': itemId,
-                          'store_id': item.storeId,
-                          'movement_type': type,
-                          'quantity': double.tryParse(qtyCtrl.text.trim()) ?? 0,
-                          'unit_cost': double.tryParse(costCtrl.text.trim()) ?? item.unitCost,
-                          'department': deptCtrl.text.trim(),
-                          if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
-                        });
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        onSaved();
-                      } catch (e) {
-                        setS(() { saving = false; err = HotelInventoryService.extractError(e); });
-                      }
-                    },
-              child: Text(saving ? 'Saving...' : 'Submit'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  }) =>
+      showInventoryMovementDialog(context, propertyId: propertyId, state: state, onSaved: onSaved);
 
   static Future<void> showTransferDialog(
     BuildContext context, {
