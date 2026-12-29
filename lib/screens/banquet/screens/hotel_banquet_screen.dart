@@ -78,7 +78,7 @@ class _HotelBanquetScreenState extends ConsumerState<HotelBanquetScreen> {
     if (_creatingBooking) {
       return BanquetBookingPage(
         propertyId: ctx.propertyId,
-        buildingId: bState.selectedBuildingId,
+        buildingId: ctx.isBuildingRestricted ? ctx.lockedBuildingId : bState.selectedBuildingId,
         packages: bState.packages,
         onBack: () => setState(() => _creatingBooking = false),
         onCreated: () {
