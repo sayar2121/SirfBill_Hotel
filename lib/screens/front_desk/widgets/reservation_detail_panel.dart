@@ -6,6 +6,7 @@ import '../models/pms_reservation_models.dart';
 import '../services/front_desk_booking_service.dart';
 import '../services/hotel_rooms_service.dart';
 import '../services/pms_reservation_service.dart';
+import 'add_folio_charge_dialog.dart';
 import 'booking_receipt_modal.dart';
 import 'reservation_checkout_dialog.dart';
 import 'reservation_edit_dialog.dart';
@@ -228,7 +229,27 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                                   if (d.partner != null) _row(d.partnerType ?? 'Partner', (d.partner!['name'] ?? d.partner!['group_name'] ?? '').toString(), textPrimary, textSecondary),
                                   if (d.folio != null) ...[
                                     const Divider(height: 22),
-                                    Text('Folio', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
+                                    Row(
+                                      children: [
+                                        Expanded(child: Text('Folio', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary))),
+                                        if ((d.folio!['id'] ?? '').toString().isNotEmpty)
+                                          TextButton.icon(
+                                            onPressed: () async {
+                                              final ok = await showAddFolioChargeDialog(
+                                                context,
+                                                folioId: d.folio!['id'].toString(),
+                                                bookingCode: d.summary.bookingCode,
+                                              );
+                                              if (ok) {
+                                                await _load();
+                                                widget.onMutated();
+                                              }
+                                            },
+                                            icon: const Icon(Icons.add_rounded, size: 15),
+                                            label: const Text('Add Charge', style: TextStyle(fontSize: 12)),
+                                          ),
+                                      ],
+                                    ),
                                     const SizedBox(height: 6),
                                     _row('Folio Number', (d.folio!['folio_number'] ?? '—').toString(), textPrimary, textSecondary),
                                     _row('Folio Status', (d.folio!['status'] ?? '—').toString(), textPrimary, textSecondary),

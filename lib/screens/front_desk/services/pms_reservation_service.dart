@@ -237,5 +237,14 @@ class PmsReservationService {
     );
   }
 
+  /// POST /api/hotel/folios/{folio_id}/items
+  static Future<Map<String, dynamic>> addFolioCharge({
+    required String folioId,
+    required Map<String, dynamic> payload,
+  }) async {
+    final res = await _dio.post('/api/hotel/folios/$folioId/items', data: payload);
+    return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : const {};
+  }
+
   static String extractErrorMessage(Object e) => HotelBuildingService.extractErrorMessage(e);
 }

@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../config/api_constants.dart';
+import '../../../widgets/app_skeletons.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/pms_reservation_service.dart';
+import 'add_folio_charge_dialog.dart';
+import 'folio_statement_card.dart';
 
 class ReservationCheckOutDialog extends StatefulWidget {
   final String reservationId;
@@ -93,7 +96,6 @@ class _ReservationCheckOutDialogState extends State<ReservationCheckOutDialog> {
   @override
   Widget build(BuildContext context) {
     final d = _details;
-    final bal = _balanceDue(d);
     final receiptUrl = (_completedResult?['receipt_url'] ?? '').toString();
 
     return AlertDialog(
@@ -110,9 +112,9 @@ class _ReservationCheckOutDialogState extends State<ReservationCheckOutDialog> {
         ],
       ),
       content: SizedBox(
-        width: 460,
+        width: 540,
         child: _loading
-            ? const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+            ? const Padding(padding: EdgeInsets.all(16), child: AppDetailPanelSkeleton())
             : SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -140,6 +142,16 @@ class _ReservationCheckOutDialogState extends State<ReservationCheckOutDialog> {
                           ],
                         ),
                       ),
+                      if (d != null) ...[
+                        const SizedBox(height: 12),
+                        FolioStatementCard(
+                          details: d,
+                          isReceipt: true,
+                          settlementPaidNow: double.tryParse(_payCtrl.text.trim()) ?? 0,
+                          settlementMode: _paymentMode,
+                          settlementRef: _refCtrl.text.trim(),
+                        ),
+                      ],
                       if (receiptUrl.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         ElevatedButton.icon(
@@ -150,16 +162,28 @@ class _ReservationCheckOutDialogState extends State<ReservationCheckOutDialog> {
                         ),
                       ],
                     ] else if (d != null) ...[
-                      Text('${d.summary.guestName} • ${d.summary.bookingCode} (${d.summary.source})', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Room: ${d.summary.roomNumber ?? 'Assigned'} • ${d.summary.checkInDate} → ${d.summary.checkOutDate} (${d.summary.nights}N)',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
-                      const Divider(height: 18),
-                      _kv('Total Charges', '₹${(d.folio?['total_charges'] ?? d.summary.totalAmount).toString()}'),
-                      _kv('Paid So Far', '₹${(d.folio?['total_payments'] ?? d.summary.advanceAmount).toString()}'),
-                      _kv('Balance Due', '₹${bal.toStringAsFixed(2)}', bold: true, color: bal > 0 ? const Color(0xFFDC2626) : const Color(0xFF16A34A)),
+                      FolioStatementCard(details: d),
+                      if ((d.folio?['id'] ?? '').toString().isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final ok = await showAddFolioChargeDialog(
+                                context,
+                                folioId: d.folio!['id'].toString(),
+                                bookingCode: d.summary.bookingCode,
+                              );
+                              if (ok) {
+                                await _load();
+                                widget.onSuccess();
+                              }
+                            },
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('Add Optional Charge'),
+                          ),
+                        ),
+                      ],
                       const Divider(height: 18),
                       TextField(
                         controller: _payCtrl,
@@ -213,19 +237,6 @@ class _ReservationCheckOutDialogState extends State<ReservationCheckOutDialog> {
             label: const Text('Confirm Check-Out'),
           ),
       ],
-    );
-  }
-
-  Widget _kv(String k, String v, {bool bold = false, Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(k, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
-          Text(v, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: color)),
-        ],
-      ),
     );
   }
 }
