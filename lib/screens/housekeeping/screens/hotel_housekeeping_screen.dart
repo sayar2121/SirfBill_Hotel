@@ -9,8 +9,11 @@ import '../../front_desk/widgets/room_occupancy_badge.dart';
 import '../models/housekeeping_models.dart';
 import '../services/housekeeping_service.dart';
 import '../widgets/housekeeping_assign_dialog.dart';
+import '../widgets/housekeeping_checklist_dialog.dart';
 import '../widgets/housekeeping_kpi_strip.dart';
+import '../widgets/housekeeping_lost_damage_tab.dart';
 import '../widgets/housekeeping_operations_tabs.dart';
+import '../widgets/housekeeping_refill_dialog.dart';
 import '../widgets/housekeeping_staff_directory_tab.dart';
 
 class HotelHousekeepingScreen extends ConsumerStatefulWidget {
@@ -174,27 +177,22 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
   }
 
   void _openChecklist(HousekeepingRoomRow r) {
-    final checks = {'Bed & Linen Changed': true, 'Bathroom Sanitized': true, 'Minibar Checked': false, 'Towels & Toiletries': true, 'Floor Mopped': true, 'No Damage Found': true};
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: Text('Cleaning Checklist — Room ${r.roomNumber}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          content: SizedBox(
-            width: 360,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: checks.keys.map((k) => CheckboxListTile(
-                    value: checks[k],
-                    activeColor: const Color(0xFF16A34A),
-                    title: Text(k, style: const TextStyle(fontSize: 13)),
-                    onChanged: (v) => setS(() => checks[k] = v ?? false),
-                  )).toList(),
-            ),
-          ),
-          actions: [ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
-        ),
-      ),
+    showHousekeepingChecklistDialog(
+      context,
+      propertyId: _propertyId,
+      room: r,
+      cleaningType: _cleaningType[r.id] ?? 'Checkout Cleaning',
+      assignedStaff: _assignedStaff[r.id],
+      onSaved: _loadRooms,
+    );
+  }
+
+  void _openRefill(HousekeepingRoomRow r) {
+    showHousekeepingRefillDialog(
+      context,
+      propertyId: _propertyId,
+      room: r,
+      onSaved: _loadRooms,
     );
   }
 
@@ -387,7 +385,14 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
                       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
                       child: Text(r.status, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
                     )),
-                    DataCell(OutlinedButton.icon(onPressed: () => _openChecklist(r), icon: const Icon(Icons.checklist_rounded, size: 14), label: const Text('Checklist', style: TextStyle(fontSize: 11)))),
+                    DataCell(Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        OutlinedButton.icon(onPressed: () => _openChecklist(r), icon: const Icon(Icons.checklist_rounded, size: 14), label: const Text('Checklist', style: TextStyle(fontSize: 11))),
+                        const SizedBox(width: 6),
+                        OutlinedButton.icon(onPressed: () => _openRefill(r), icon: const Icon(Icons.inventory_2_outlined, size: 14), label: const Text('Refill', style: TextStyle(fontSize: 11))),
+                      ],
+                    )),
                     DataCell(_workflowAction(r, st, readyTarget)),
                   ]);
                 }).toList(),

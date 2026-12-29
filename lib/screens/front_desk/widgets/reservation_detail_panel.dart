@@ -9,6 +9,7 @@ import '../services/pms_reservation_service.dart';
 import 'booking_receipt_modal.dart';
 import 'reservation_checkout_dialog.dart';
 import 'reservation_edit_dialog.dart';
+import 'reservation_housekeeping_section.dart';
 import 'reservation_lifecycle_dialogs.dart';
 
 Future<void> showReservationDetailPanel({
@@ -233,6 +234,11 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel> {
                                     _row('Folio Status', (d.folio!['status'] ?? '—').toString(), textPrimary, textSecondary),
                                     _row('Balance', '₹${(d.folio!['balance'] ?? d.folio!['total_amount'] ?? '0').toString()}', textPrimary, textSecondary),
                                   ],
+                                  ReservationHousekeepingSection(
+                                    details: d,
+                                    textPrimary: textPrimary,
+                                    textSecondary: textSecondary,
+                                  ),
                                   if (d.rooms.isNotEmpty) ...[
                                     const Divider(height: 22),
                                     Text('Assigned Rooms (${d.rooms.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),

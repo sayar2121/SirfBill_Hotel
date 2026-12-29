@@ -24,6 +24,19 @@ class HousekeepingService {
   static Future<List<Map<String, dynamic>>> fetchTasks(String propertyId) =>
       _getList('/api/hotel/housekeeping/tasks', {'property_id': propertyId}, (m) => m);
 
+  static Future<Map<String, dynamic>?> createTask(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/housekeeping/tasks', data: payload);
+    return res.data is Map ? Map<String, dynamic>.from(res.data as Map) : null;
+  }
+
+  static Future<void> updateTaskStatus(String taskId, Map<String, dynamic> payload) =>
+      _dio.patch('/api/hotel/housekeeping/tasks/$taskId/status', data: payload);
+
+  static Future<Map<String, dynamic>> postConsumablesRefill(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/housekeeping/consumables', data: payload);
+    return res.data is Map ? Map<String, dynamic>.from(res.data as Map) : const {};
+  }
+
   static Future<void> assignTask(Map<String, dynamic> payload) async {
     try {
       await _dio.post('/api/hotel/housekeeping/tasks', data: payload);
@@ -35,6 +48,9 @@ class HousekeepingService {
 
   static Future<void> saveLinen(Map<String, dynamic> payload) =>
       _dio.post('/api/hotel/housekeeping/linen', data: payload);
+
+  static Future<void> updateLinen(String id, Map<String, dynamic> payload) =>
+      _dio.patch('/api/hotel/housekeeping/linen/$id', data: payload);
 
   static Future<List<MinibarCheckRecord>> fetchMinibar(String propertyId) =>
       _getList('/api/hotel/housekeeping/minibar', {'property_id': propertyId}, MinibarCheckRecord.fromJson);

@@ -195,6 +195,10 @@ class PmsReservationFullDetails {
   final String? partnerType;
   final List<Map<String, dynamic>> rooms;
   final Map<String, dynamic>? folio;
+  final List<Map<String, dynamic>> folioItems;
+  final List<Map<String, dynamic>> folioPayments;
+  final List<Map<String, dynamic>> housekeepingNotes;
+  final List<Map<String, dynamic>> lostAndFound;
 
   const PmsReservationFullDetails({
     required this.summary,
@@ -204,6 +208,10 @@ class PmsReservationFullDetails {
     this.partnerType,
     this.rooms = const [],
     this.folio,
+    this.folioItems = const [],
+    this.folioPayments = const [],
+    this.housekeepingNotes = const [],
+    this.lostAndFound = const [],
   });
 
   factory PmsReservationFullDetails.fromJson(Map<String, dynamic> json) {
@@ -229,6 +237,9 @@ class PmsReservationFullDetails {
         ? rawRooms.whereType<Map<String, dynamic>>().toList()
         : const <Map<String, dynamic>>[];
 
+    List<Map<String, dynamic>> mapList(dynamic v) =>
+        v is List ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : const [];
+
     return PmsReservationFullDetails(
       summary: PmsReservationSummary.fromJson(json),
       rawReservation: res,
@@ -237,6 +248,10 @@ class PmsReservationFullDetails {
       partnerType: partnerType,
       rooms: rooms,
       folio: json['folio'] is Map<String, dynamic> ? json['folio'] as Map<String, dynamic> : null,
+      folioItems: mapList(json['folio_items']),
+      folioPayments: mapList(json['folio_payments']),
+      housekeepingNotes: mapList(json['housekeeping_notes']),
+      lostAndFound: mapList(json['lost_and_found']),
     );
   }
 }
