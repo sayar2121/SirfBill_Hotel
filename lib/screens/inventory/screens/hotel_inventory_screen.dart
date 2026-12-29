@@ -111,7 +111,15 @@ class _HotelInventoryScreenState extends ConsumerState<HotelInventoryScreen> {
                         ),
                         items: [
                           const DropdownMenuItem<String?>(value: null, child: Text('All Stores')),
-                          ...invState.stores.map((s) => DropdownMenuItem<String?>(value: s.id, child: Text(s.name))),
+                          ...invState.stores.map((s) {
+                            final bName = s.buildingId != null
+                                ? (propCtx.buildings.where((b) => b['id']?.toString() == s.buildingId).firstOrNull?['name']?.toString() ?? '')
+                                : '';
+                            return DropdownMenuItem<String?>(
+                              value: s.id,
+                              child: Text(bName.isNotEmpty ? '$bName • ${s.name}' : s.name, overflow: TextOverflow.ellipsis),
+                            );
+                          }),
                         ],
                         onChanged: notifier.setStore,
                       ),

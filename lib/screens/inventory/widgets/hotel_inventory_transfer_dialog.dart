@@ -25,16 +25,24 @@ Future<void> showInventoryTransferDialog(
   } catch (_) {}
   if (!context.mounted) return;
 
-  final buildings = container.read(hotelPropertyContextProvider).buildings;
+  final propCtx = container.read(hotelPropertyContextProvider);
+  final buildings = propCtx.buildings;
   final staffList = container.read(staffHrProvider).staff;
+
+  final activeFilterBldId = propCtx.isBuildingRestricted ? propCtx.lockedBuildingId : state.selectedBuildingId;
+  final isFromBuildingLocked = activeFilterBldId != null &&
+      activeFilterBldId.isNotEmpty &&
+      buildings.any((b) => b['id']?.toString() == activeFilterBldId);
 
   String requestType = 'Transfer'; // Transfer | Request
   String transferType = 'InterDepartment'; // InterDepartment | InterBuilding
   final firstItem = state.items.first;
   String itemId = firstItem.id;
-  String? fromBuildingId = (firstItem.buildingId != null && buildings.any((b) => b['id']?.toString() == firstItem.buildingId))
-      ? firstItem.buildingId
-      : (buildings.isNotEmpty ? buildings.first['id']?.toString() : null);
+  String? fromBuildingId = isFromBuildingLocked
+      ? activeFilterBldId
+      : ((firstItem.buildingId != null && buildings.any((b) => b['id']?.toString() == firstItem.buildingId))
+          ? firstItem.buildingId
+          : (buildings.isNotEmpty ? buildings.first['id']?.toString() : null));
   String? toBuildingId = buildings.length > 1
       ? (buildings.firstWhere((b) => b['id']?.toString() != fromBuildingId, orElse: () => buildings.first)['id']?.toString())
       : fromBuildingId;
@@ -57,19 +65,27 @@ Future<void> showInventoryTransferDialog(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) {
+        if (isFromBuildingLocked) fromBuildingId = activeFilterBldId;
+        final effectiveToBuildingId = transferType == 'InterDepartment' ? fromBuildingId : toBuildingId;
+
         final fromBld = buildings.where((b) => b['id']?.toString() == fromBuildingId).firstOrNull;
-        final toBld = buildings.where((b) => b['id']?.toString() == toBuildingId).firstOrNull;
+        final toBld = buildings.where((b) => b['id']?.toString() == effectiveToBuildingId).firstOrNull;
         final selectedStaff = staffList.where((s) => s.id == transportStaffId).firstOrNull;
-        final isDiffBuilding = transferType == 'InterBuilding' && fromBuildingId != null && toBuildingId != null && fromBuildingId != toBuildingId;
+        final isDiffBuilding = transferType == 'InterBuilding' &&
+            fromBuildingId != null &&
+            effectiveToBuildingId != null &&
+            fromBuildingId != effectiveToBuildingId;
 
         List<InventoryStore> storesFor(String? bId) {
-          if (transferType != 'InterBuilding' || bId == null) return state.stores;
-          final matched = state.stores.where((s) => s.buildingId == null || s.buildingId == bId).toList();
-          return matched.isNotEmpty ? matched : state.stores;
+          if (bId == null || bId.isEmpty) return state.stores;
+          final exact = state.stores.where((s) => s.buildingId == bId).toList();
+          if (exact.isNotEmpty) return exact;
+          final shared = state.stores.where((s) => s.buildingId == null).toList();
+          return shared.isNotEmpty ? shared : state.stores;
         }
 
         final fromStores = storesFor(fromBuildingId);
-        final toStores = storesFor(toBuildingId);
+        final toStores = storesFor(effectiveToBuildingId);
         if (!fromStores.any((s) => s.id == fromStoreId) && fromStores.isNotEmpty) {
           fromStoreId = fromStores.first.id;
         }
@@ -80,11 +96,23 @@ Future<void> showInventoryTransferDialog(
           toStoreId = toStores.firstWhere((s) => s.id != fromStoreId, orElse: () => toStores.first).id;
         }
 
+        final toBuildingOptions = (transferType == 'InterBuilding' && isFromBuildingLocked && buildings.length > 1)
+            ? buildings.where((b) => b['id']?.toString() != fromBuildingId).toList()
+            : buildings;
+        if (transferType == 'InterBuilding' &&
+            toBuildingOptions.isNotEmpty &&
+            !toBuildingOptions.any((b) => b['id']?.toString() == toBuildingId)) {
+          toBuildingId = toBuildingOptions.first['id']?.toString();
+        }
+
+        String buildingNameOf(String? bId) {
+          if (bId == null || bId.isEmpty) return 'Property-Wide';
+          return (buildings.where((b) => b['id']?.toString() == bId).firstOrNull?['name'] ?? 'Property-Wide').toString();
+        }
+
         String storeLabel(InventoryStore s) {
-          final bName = s.buildingId != null
-              ? (buildings.where((b) => b['id']?.toString() == s.buildingId).firstOrNull?['name']?.toString() ?? '')
-              : '';
-          return bName.isNotEmpty ? '${s.name} ($bName)' : '${s.name} (${s.department})';
+          final bName = buildingNameOf(s.buildingId);
+          return '$bName • ${s.name} (${s.department})';
         }
 
         return AlertDialog(
@@ -152,7 +180,7 @@ Future<void> showInventoryTransferDialog(
                           setS(() {
                             itemId = v;
                             if (picked != null) {
-                              if (picked.buildingId != null && buildings.any((b) => b['id']?.toString() == picked.buildingId)) {
+                              if (!isFromBuildingLocked && picked.buildingId != null && buildings.any((b) => b['id']?.toString() == picked.buildingId)) {
                                 fromBuildingId = picked.buildingId;
                               }
                               if (picked.storeId != null && state.stores.any((s) => s.id == picked.storeId)) {
@@ -166,31 +194,49 @@ Future<void> showInventoryTransferDialog(
                     const SizedBox(width: 8),
                     Expanded(child: TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity *', border: OutlineInputBorder(), isDense: true))),
                   ]),
-                  if (transferType == 'InterBuilding' && buildings.isNotEmpty) ...[
+                  if (buildings.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    Row(children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String?>(
-                          key: ValueKey('fromBld_$fromBuildingId'),
-                          isExpanded: true,
-                          initialValue: buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
-                          decoration: const InputDecoration(labelText: 'From Building', border: OutlineInputBorder(), isDense: true),
-                          items: buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
-                          onChanged: (v) => setS(() => fromBuildingId = v),
+                    if (transferType == 'InterDepartment')
+                      DropdownButtonFormField<String?>(
+                        key: ValueKey('deptBld_${isFromBuildingLocked}_$fromBuildingId'),
+                        isExpanded: true,
+                        initialValue: buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
+                        decoration: InputDecoration(
+                          labelText: isFromBuildingLocked ? 'Building (Locked)' : 'Building *',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: DropdownButtonFormField<String?>(
-                          key: ValueKey('toBld_$toBuildingId'),
-                          isExpanded: true,
-                          initialValue: buildings.any((b) => b['id']?.toString() == toBuildingId) ? toBuildingId : null,
-                          decoration: const InputDecoration(labelText: 'To Building (Destination)', border: OutlineInputBorder(), isDense: true),
-                          items: buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
-                          onChanged: (v) => setS(() => toBuildingId = v),
+                        items: buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
+                        onChanged: isFromBuildingLocked ? null : (v) => setS(() => fromBuildingId = v),
+                      )
+                    else
+                      Row(children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String?>(
+                            key: ValueKey('fromBld_${isFromBuildingLocked}_$fromBuildingId'),
+                            isExpanded: true,
+                            initialValue: buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
+                            decoration: InputDecoration(
+                              labelText: isFromBuildingLocked ? 'From Building (Locked)' : 'From Building',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            items: buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
+                            onChanged: isFromBuildingLocked ? null : (v) => setS(() => fromBuildingId = v),
+                          ),
                         ),
-                      ),
-                    ]),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: DropdownButtonFormField<String?>(
+                            key: ValueKey('toBld_${fromBuildingId}_$toBuildingId'),
+                            isExpanded: true,
+                            initialValue: toBuildingOptions.any((b) => b['id']?.toString() == toBuildingId) ? toBuildingId : null,
+                            decoration: const InputDecoration(labelText: 'To Building (Destination)', border: OutlineInputBorder(), isDense: true),
+                            items: toBuildingOptions.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
+                            onChanged: (v) => setS(() => toBuildingId = v),
+                          ),
+                        ),
+                      ]),
                   ],
                   const SizedBox(height: 10),
                   Row(children: [
@@ -216,7 +262,7 @@ Future<void> showInventoryTransferDialog(
                     const SizedBox(width: 8),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        key: ValueKey('toStore_${transferType}_${toBuildingId}_${fromStoreId}_$toStoreId'),
+                        key: ValueKey('toStore_${transferType}_${effectiveToBuildingId}_${fromStoreId}_$toStoreId'),
                         isExpanded: true,
                         initialValue: (!isDiffBuilding && toStoreId == fromStoreId) || !toStores.any((s) => s.id == toStoreId) ? null : toStoreId,
                         decoration: const InputDecoration(labelText: 'To Store / Dept *', border: OutlineInputBorder(), isDense: true),
@@ -239,7 +285,7 @@ Future<void> showInventoryTransferDialog(
                   if (!isDiffBuilding && toStores.length <= 1)
                     const Padding(
                       padding: EdgeInsets.only(top: 6),
-                      child: Text('Create another store or select Inter-Building transfer to choose a destination store.', style: TextStyle(fontSize: 11.5, color: Color(0xFFD97706))),
+                      child: Text('Create another store in this building or select Inter-Building transfer to choose a destination store.', style: TextStyle(fontSize: 11.5, color: Color(0xFFD97706))),
                     ),
                   const Divider(height: 20),
                   Row(
@@ -313,7 +359,7 @@ Future<void> showInventoryTransferDialog(
                           if (transferType == 'InterBuilding') ...{
                             'from_building_id': fromBuildingId,
                             'from_building_name': fromBld?['name']?.toString(),
-                            'to_building_id': toBuildingId,
+                            'to_building_id': effectiveToBuildingId,
                             'to_building_name': toBld?['name']?.toString(),
                           },
                           if (assignStaff && selectedStaff != null) ...{
