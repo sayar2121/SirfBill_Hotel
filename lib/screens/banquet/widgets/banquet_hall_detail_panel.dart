@@ -137,10 +137,18 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
     final bState = ref.watch(banquetProvider);
     final liveStatus = bState.effectiveHallStatus(h);
     final sourceBookings = _hallBookings ?? bState.bookings.where((b) => b.hallId == h.id).toList();
-    final hallBookings = sourceBookings
-        .where((b) => b.status.toLowerCase() != 'cancelled')
-        .toList()
+    final todayStr = DateTime.now().toIso8601String().split('T').first;
+    final hallBookings = sourceBookings.where((b) {
+      final st = b.status.toLowerCase();
+      if (st == 'cancelled' || st == 'completed') return false;
+      final end = b.eventEndDate.trim().isNotEmpty ? b.eventEndDate.trim() : b.eventDate.trim();
+      if (end.isNotEmpty && end.compareTo(todayStr) < 0) return false;
+      return true;
+    }).toList()
       ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
+    final hkAssignedStaff = bState.hallAssignedStaff[h.id] ?? '';
+    final hkCleaningType = bState.hallCleaningTypes[h.id] ?? '';
+    final showHkAssignment = const {'dirty', 'assigned', 'cleaning', 'inspection'}.contains(liveStatus.toLowerCase()) || hkAssignedStaff.isNotEmpty;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF0F172A) : Colors.white;
     final border = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
@@ -250,6 +258,47 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
                       Wrap(spacing: 6, runSpacing: 6, children: h.amenities.map((a) => Chip(label: Text(a, style: const TextStyle(fontSize: 11.5)))).toList()),
                     ],
                     const Divider(height: 22),
+                    if (showHkAssignment) ...[
+                      Text('Current Assignment', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.25) : const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: isDark ? const Color(0xFF3B82F6).withValues(alpha: 0.4) : const Color(0xFFBFDBFE)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.cleaning_services_rounded, size: 15, color: Color(0xFF1D4ED8)),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    hkCleaningType.isNotEmpty ? hkCleaningType : 'Housekeeping & Setup',
+                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: textPrimary),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
+                                  child: Text(liveStatus, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent)),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Assigned Staff: ${hkAssignedStaff.isNotEmpty ? hkAssignedStaff : 'Unassigned'}',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     RoomMaintenanceInfoSection(propertyId: widget.propertyId, hallName: h.name),
                     Text('Reservation Details (${hallBookings.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary)),
                     const SizedBox(height: 8),
@@ -344,7 +393,7 @@ class _BanquetHallDetailPanelState extends ConsumerState<BanquetHallDetailPanel>
                         spacing: 8,
                         runSpacing: 8,
                         children: ['Available', 'Reserved', 'Dirty', 'Assigned', 'Cleaning', 'Inspection', 'Clean', 'Maintenance', 'Inactive'].map((s) {
-                          final sel = liveStatus.toLowerCase() == s.toLowerCase() || h.manualStatus.toLowerCase() == s.toLowerCase();
+                          final sel = liveStatus.toLowerCase() == s.toLowerCase();
                           return ChoiceChip(
                             label: Text(s, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: sel ? Colors.white : textPrimary)),
                             selected: sel,
