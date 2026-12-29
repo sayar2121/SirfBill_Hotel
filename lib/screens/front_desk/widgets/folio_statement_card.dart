@@ -31,16 +31,18 @@ class FolioStatementCard extends StatelessWidget {
     final totalCharges = charges.isNotEmpty
         ? itemsSum
         : _num(folio?['total_charges'] ?? folio?['total_amount'] ?? details.summary.totalAmount);
+    final totalTaxes = _num(folio?['total_taxes']);
+    final grandTotal = totalCharges + totalTaxes;
 
     final basePaid = payments.isNotEmpty
         ? payments.fold<double>(0, (s, p) => s + _num(p['amount']))
         : _num(folio?['total_payments'] ?? details.summary.advanceAmount);
 
     final extraPaid = (isReceipt && (settlementPaidNow ?? 0) > 0 && payments.isEmpty) ? (settlementPaidNow ?? 0) : 0.0;
-    final totalPaid = (isReceipt && payments.isNotEmpty && (settlementPaidNow ?? 0) > 0 && basePaid < totalCharges)
+    final totalPaid = (isReceipt && payments.isNotEmpty && (settlementPaidNow ?? 0) > 0 && basePaid < grandTotal)
         ? (basePaid + (settlementPaidNow ?? 0))
         : (basePaid + extraPaid);
-    final balance = (totalCharges - totalPaid).clamp(0.0, double.infinity);
+    final balance = (grandTotal - totalPaid).clamp(0.0, double.infinity);
 
     return Container(
       width: double.infinity,
@@ -121,7 +123,7 @@ class FolioStatementCard extends StatelessWidget {
               return _lineRow('$mode${ref.isNotEmpty ? ' ($ref)' : ''}', dt, amt, valueColor: const Color(0xFF16A34A));
             }),
             if (payments.isEmpty && basePaid > 0) _lineRow('Advance / Paid Previously', '', basePaid, valueColor: const Color(0xFF16A34A)),
-            if (isReceipt && (settlementPaidNow ?? 0) > 0 && basePaid < totalCharges)
+            if (isReceipt && (settlementPaidNow ?? 0) > 0 && basePaid < grandTotal)
               _lineRow(
                 'Check-Out Settlement (${settlementMode ?? 'Payment'}${(settlementRef ?? '').isNotEmpty ? ' • $settlementRef' : ''})',
                 DateTime.now().toIso8601String().split('T').first,
@@ -131,6 +133,7 @@ class FolioStatementCard extends StatelessWidget {
           ],
           const Divider(height: 16),
           _totalRow('Total Charges', totalCharges, bold: false),
+          if (totalTaxes > 0) _totalRow('Taxes', totalTaxes, bold: false),
           _totalRow('Total Paid', totalPaid, bold: false, color: const Color(0xFF16A34A)),
           const SizedBox(height: 4),
           _totalRow(
