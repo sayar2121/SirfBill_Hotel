@@ -5,6 +5,7 @@ import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../../../widgets/app_skeletons.dart';
 import '../../front_desk/services/hotel_floor_room_service.dart';
+import '../../front_desk/widgets/room_occupancy_badge.dart';
 import '../models/housekeeping_models.dart';
 import '../services/housekeeping_service.dart';
 import '../widgets/housekeeping_assign_dialog.dart';
@@ -96,6 +97,7 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
   Future<void> _updateRoomStatus(HousekeepingRoomRow r, String nextStatus, {String? staff, String? staffId, String? cleaningType}) async {
     try {
       await HotelFloorRoomService.updateRoomStatus(roomId: r.id, status: nextStatus);
+      await saveRoomStatusActor(r.id);
       if (staff != null && staff.isNotEmpty) _assignedStaff[r.id] = staff;
       if (staffId != null && staffId.isNotEmpty) _assignedStaffId[r.id] = staffId;
       if (cleaningType != null && cleaningType.isNotEmpty) _cleaningType[r.id] = cleaningType;

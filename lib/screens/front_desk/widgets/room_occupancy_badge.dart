@@ -26,11 +26,12 @@ class RoomOccupancyInfo {
 
 Future<String> currentActorLabel() async {
   final prefs = await SharedPreferences.getInstance();
+  final mod = (prefs.getString('selected_hotel_role') ?? prefs.getString('role_login_name') ?? '').trim().toLowerCase();
   final rawRole = (prefs.getString('user_role') ?? prefs.getString('role') ?? '').trim().toLowerCase();
-  if (rawRole.contains('admin')) return 'Hotel Admin';
-  if (rawRole.contains('front')) return 'Front Desk Officer';
-  if (rawRole.contains('housekeeping') || rawRole.contains('hk')) return 'Housekeeping';
+  if (mod.contains('housekeeping') || rawRole.contains('housekeeping') || rawRole.contains('hk')) return 'Housekeeping Officer';
+  if (mod.contains('front') || mod.contains('reception') || rawRole.contains('front') || rawRole.contains('reception')) return 'Front Desk Officer';
   if (rawRole.contains('manager')) return 'Building Manager';
+  if (rawRole.contains('admin') || mod.contains('admin')) return 'Hotel Admin';
   return 'Front Desk / Admin';
 }
 
@@ -103,7 +104,9 @@ class RoomOccupancyBanner extends StatelessWidget {
     final lower = roomStatus.toLowerCase();
     final hasGuest = info?.hasGuest == true;
     final actor = info?.updatedByLabel ??
-        ((lower == 'occupied' || lower == 'reserved') ? 'Front Desk Officer' : null);
+        ((lower == 'occupied' || lower == 'reserved')
+            ? 'Front Desk Officer'
+            : (['dirty', 'assigned', 'cleaning', 'inspection', 'clean'].contains(lower) ? 'Housekeeping Officer' : null));
 
     if (!hasGuest && (actor == null || actor.isEmpty)) {
       return const SizedBox.shrink();

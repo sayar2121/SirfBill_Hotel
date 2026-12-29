@@ -72,7 +72,8 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
               final match = res.roomId == rm.id || res.roomNumber == rm.roomNumber;
               return match && ['checkedin', 'checked_in', 'confirmed', 'tentative'].contains(res.status.toLowerCase());
             }).firstOrNull;
-            if (activeRes != null || savedActor != null) {
+            final isHkState = const {'dirty', 'assigned', 'cleaning', 'inspection', 'clean'}.contains(rm.status.toLowerCase());
+            if (activeRes != null || savedActor != null || isHkState) {
               occMap[rm.id] = RoomOccupancyInfo(
                 reservationId: activeRes?.id,
                 guestName: activeRes?.guestName,
@@ -80,7 +81,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
                 checkInDate: activeRes?.checkInDate,
                 checkOutDate: activeRes?.checkOutDate,
                 reservationStatus: activeRes?.status,
-                updatedByLabel: savedActor ?? (activeRes != null ? 'Front Desk Officer' : null),
+                updatedByLabel: savedActor ?? (activeRes != null ? 'Front Desk Officer' : 'Housekeeping Officer'),
               );
             }
           }
