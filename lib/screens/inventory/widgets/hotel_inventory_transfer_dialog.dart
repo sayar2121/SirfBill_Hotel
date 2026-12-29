@@ -71,21 +71,19 @@ Future<void> showInventoryTransferDialog(
         final fromBld = buildings.where((b) => b['id']?.toString() == fromBuildingId).firstOrNull;
         final toBld = buildings.where((b) => b['id']?.toString() == effectiveToBuildingId).firstOrNull;
         final selectedStaff = staffList.where((s) => s.id == transportStaffId).firstOrNull;
-        final isDiffBuilding = transferType == 'InterBuilding' &&
-            fromBuildingId != null &&
-            effectiveToBuildingId != null &&
-            fromBuildingId != effectiveToBuildingId;
+        final isDiffBuilding = transferType == 'InterBuilding' && (fromBuildingId ?? '') != (effectiveToBuildingId ?? '');
 
         List<InventoryStore> storesFor(String? bId) {
           List<InventoryStore> raw;
           if (bId == null || bId.isEmpty) {
-            raw = state.stores;
+            final propStores = state.stores.where((s) => s.buildingId == null || s.buildingId!.isEmpty).toList();
+            raw = propStores.isNotEmpty ? propStores : state.stores;
           } else {
             final exact = state.stores.where((s) => s.buildingId == bId).toList();
             if (exact.isNotEmpty) {
               raw = exact;
             } else {
-              final shared = state.stores.where((s) => s.buildingId == null).toList();
+              final shared = state.stores.where((s) => s.buildingId == null || s.buildingId!.isEmpty).toList();
               raw = shared.isNotEmpty ? shared : state.stores;
             }
           }
@@ -208,19 +206,22 @@ Future<void> showInventoryTransferDialog(
                     const SizedBox(width: 8),
                     Expanded(child: TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity *', border: OutlineInputBorder(), isDense: true))),
                   ]),
-                  if (buildings.isNotEmpty) ...[
+                  if (buildings.isNotEmpty || state.stores.any((s) => s.buildingId == null)) ...[
                     const SizedBox(height: 10),
                     if (transferType == 'InterDepartment')
                       DropdownButtonFormField<String?>(
                         key: ValueKey('deptBld_${isFromBuildingLocked}_$fromBuildingId'),
                         isExpanded: true,
-                        initialValue: buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
+                        initialValue: fromBuildingId != null && buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
                         decoration: InputDecoration(
-                          labelText: isFromBuildingLocked ? 'Building (Locked)' : 'Building *',
+                          labelText: isFromBuildingLocked ? 'Building (Locked)' : 'Building / Scope *',
                           border: const OutlineInputBorder(),
                           isDense: true,
                         ),
-                        items: buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
+                        items: [
+                          if (!isFromBuildingLocked) const DropdownMenuItem<String?>(value: null, child: Text('Property-Wide (Shared Stores)')),
+                          ...buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))),
+                        ],
                         onChanged: isFromBuildingLocked ? null : (v) => setS(() => fromBuildingId = v),
                       )
                     else
@@ -229,13 +230,16 @@ Future<void> showInventoryTransferDialog(
                           child: DropdownButtonFormField<String?>(
                             key: ValueKey('fromBld_${isFromBuildingLocked}_$fromBuildingId'),
                             isExpanded: true,
-                            initialValue: buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
+                            initialValue: fromBuildingId != null && buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
                             decoration: InputDecoration(
-                              labelText: isFromBuildingLocked ? 'From Building (Locked)' : 'From Building',
+                              labelText: isFromBuildingLocked ? 'From Building (Locked)' : 'From Building / Scope',
                               border: const OutlineInputBorder(),
                               isDense: true,
                             ),
-                            items: buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
+                            items: [
+                              if (!isFromBuildingLocked) const DropdownMenuItem<String?>(value: null, child: Text('Property-Wide (Shared Stores)')),
+                              ...buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))),
+                            ],
                             onChanged: isFromBuildingLocked ? null : (v) => setS(() => fromBuildingId = v),
                           ),
                         ),
@@ -244,9 +248,12 @@ Future<void> showInventoryTransferDialog(
                           child: DropdownButtonFormField<String?>(
                             key: ValueKey('toBld_${fromBuildingId}_$toBuildingId'),
                             isExpanded: true,
-                            initialValue: toBuildingOptions.any((b) => b['id']?.toString() == toBuildingId) ? toBuildingId : null,
-                            decoration: const InputDecoration(labelText: 'To Building (Destination)', border: OutlineInputBorder(), isDense: true),
-                            items: toBuildingOptions.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))).toList(),
+                            initialValue: toBuildingId != null && toBuildingOptions.any((b) => b['id']?.toString() == toBuildingId) ? toBuildingId : null,
+                            decoration: const InputDecoration(labelText: 'To Building / Scope', border: OutlineInputBorder(), isDense: true),
+                            items: [
+                              if (fromBuildingId != null) const DropdownMenuItem<String?>(value: null, child: Text('Property-Wide (Shared Stores)')),
+                              ...toBuildingOptions.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))),
+                            ],
                             onChanged: (v) => setS(() => toBuildingId = v),
                           ),
                         ),
