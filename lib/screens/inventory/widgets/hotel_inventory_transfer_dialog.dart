@@ -330,17 +330,92 @@ Future<void> showInventoryTransferDialog(
                     ],
                   ),
                   const SizedBox(height: 8),
-                  if (assignStaff && staffList.isNotEmpty)
+                  if (assignStaff && staffList.isNotEmpty) ...[
                     DropdownButtonFormField<String?>(
                       isExpanded: true,
                       initialValue: staffList.any((s) => s.id == transportStaffId) ? transportStaffId : null,
                       decoration: const InputDecoration(labelText: 'Assigned Staff for Transport', border: OutlineInputBorder(), isDense: true),
-                      items: staffList
-                          .map((s) => DropdownMenuItem<String?>(value: s.id, child: Text('${s.fullName} (${s.designation} • ${s.department})', overflow: TextOverflow.ellipsis)))
-                          .toList(),
+                      items: staffList.map((s) {
+                        final stColor = switch (s.workStatus.toLowerCase()) {
+                          'free' => const Color(0xFF16A34A),
+                          'assigned' || 'working' => const Color(0xFFD97706),
+                          _ => const Color(0xFF64748B),
+                        };
+                        return DropdownMenuItem<String?>(
+                          value: s.id,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${s.fullName} • ${s.designation} (${s.department})${s.buildingName.isNotEmpty ? ' • ${s.buildingName}' : ''}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(color: stColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+                                child: Text(s.workStatus, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: stColor)),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
                       onChanged: (v) => setS(() => transportStaffId = v),
-                    )
-                  else
+                    ),
+                    if (selectedStaff != null) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${selectedStaff.fullName} • ${selectedStaff.designation}',
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${selectedStaff.department}${selectedStaff.buildingName.isNotEmpty ? ' • ${selectedStaff.buildingName}' : ''} • ${selectedStaff.phone.isNotEmpty ? selectedStaff.phone : 'No phone'}',
+                                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                  ),
+                                  if ((selectedStaff.currentAssignmentLabel ?? '').isNotEmpty)
+                                    Text(
+                                      'Current: ${selectedStaff.currentAssignmentType ?? 'Task'} — ${selectedStaff.currentAssignmentLabel}',
+                                      style: const TextStyle(fontSize: 11, color: Color(0xFFD97706), fontWeight: FontWeight.w600),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: (selectedStaff.workStatus.toLowerCase() == 'free' ? const Color(0xFF16A34A) : const Color(0xFFD97706)).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                selectedStaff.workStatus,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: selectedStaff.workStatus.toLowerCase() == 'free' ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ] else
                     Row(children: [
                       Expanded(child: TextField(controller: personNameCtrl, decoration: const InputDecoration(labelText: 'Transport Person Name', border: OutlineInputBorder(), isDense: true))),
                       const SizedBox(width: 8),
