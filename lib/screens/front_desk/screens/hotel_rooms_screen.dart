@@ -32,6 +32,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
 
   String _selectedBuildingId = 'ALL';
   bool _isBuildingRestricted = false;
+  bool _canAddRoom = true;
   String _selectedFloorId = 'ALL';
   String _selectedStatus = 'All';
   String _search = '';
@@ -51,6 +52,8 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
       final prefs = await SharedPreferences.getInstance();
       final assignedBld = (prefs.getString('assigned_building_id') ?? prefs.getString('assigned_outlet_id') ?? '').trim();
       final role = (prefs.getString('user_role') ?? '').trim().toLowerCase();
+      final selectedModule = (prefs.getString('selected_hotel_role') ?? '').trim().toLowerCase();
+      final isHk = selectedModule == 'housekeeping' || role.contains('housekeeping');
       final restricted = assignedBld.isNotEmpty && !{'admin', 'owner', 'hotel_admin', 'super_admin', 'manager'}.contains(role);
       final data = await HotelRoomsService.loadWorkspace();
       final occMap = <String, RoomOccupancyInfo>{};
@@ -87,6 +90,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
       final visibleBlds = restricted ? data.buildings.where((b) => b.id == assignedBld).toList() : data.buildings;
       setState(() {
         _propertyName = data.propertyName;
+        _canAddRoom = !isHk;
         _isBuildingRestricted = restricted && visibleBlds.isNotEmpty;
         if (_isBuildingRestricted) _selectedBuildingId = assignedBld;
         _buildings..clear()..addAll(visibleBlds.isNotEmpty ? visibleBlds : data.buildings);
@@ -132,6 +136,7 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
   }
 
   Future<void> _openAddRoom() async {
+    if (!_canAddRoom) return;
     final floors = _availableFloors;
     if (floors.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -312,18 +317,19 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
-              ElevatedButton.icon(
-                onPressed: _openAddRoom,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add Room'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F766E),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              if (_canAddRoom)
+                ElevatedButton.icon(
+                  onPressed: _openAddRoom,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Add Room'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F766E),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
                 ),
-              ),
             ],
           ),
         ],
