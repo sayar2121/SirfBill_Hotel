@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
+import '../../../providers/staff_hr_provider.dart';
 import '../../../widgets/responsive_detail_panel.dart';
+import '../../admin/services/staff_hr_service.dart';
 import '../services/hotel_inventory_service.dart';
 import 'hotel_inventory_dialogs.dart';
 
@@ -73,9 +76,25 @@ class _InventoryTransfersTableState extends State<InventoryTransfersTable> {
         child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c)),
       );
 
-  Future<void> _updateStatus(BuildContext context, String id, String nextStatus) async {
+  Future<void> _updateStatus(BuildContext context, Map<String, dynamic> r, String nextStatus) async {
+    final id = (r['id'] ?? '').toString();
     try {
       await HotelInventoryService.updateTransferStatus(id, {'status': nextStatus});
+      final staffId = (r['transport_staff_id'] ?? '').toString().trim();
+      if (staffId.isNotEmpty) {
+        try {
+          if (nextStatus == 'Received' || nextStatus == 'Rejected') {
+            await StaffHrService.updateStaff(staffId, {
+              'work_status': 'Free',
+              'current_assignment_type': null,
+              'current_assignment_label': null,
+            });
+          } else if (nextStatus == 'Dispatched') {
+            await StaffHrService.updateStaff(staffId, {'work_status': 'Working'});
+          }
+          if (context.mounted) ProviderScope.containerOf(context, listen: false).read(staffHrProvider.notifier).loadAll();
+        } catch (_) {}
+      }
       widget.onRefresh();
     } catch (e) {
       if (context.mounted) {
@@ -85,7 +104,6 @@ class _InventoryTransfersTableState extends State<InventoryTransfersTable> {
   }
 
   void _openDetailPanel(BuildContext context, Map<String, dynamic> r) {
-    final id = (r['id'] ?? '').toString();
     final st = (r['status'] ?? 'Initiated').toString();
     final stLower = st.toLowerCase();
     final accent = _statusColor(st);
@@ -153,23 +171,23 @@ class _InventoryTransfersTableState extends State<InventoryTransfersTable> {
                   children: [
                     if (stLower == 'requested' && _canApproveOrDispatch(r)) ...[
                       ElevatedButton(
-                        onPressed: () async { Navigator.pop(context); await _updateStatus(context, id, 'Approved'); },
+                        onPressed: () async { Navigator.pop(context); await _updateStatus(context, r, 'Approved'); },
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
                         child: const Text('Approve'),
                       ),
                       OutlinedButton(
-                        onPressed: () async { Navigator.pop(context); await _updateStatus(context, id, 'Rejected'); },
+                        onPressed: () async { Navigator.pop(context); await _updateStatus(context, r, 'Rejected'); },
                         style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
                         child: const Text('Reject'),
                       ),
                     ] else if (stLower == 'approved' && _canApproveOrDispatch(r))
                       ElevatedButton(
-                        onPressed: () async { Navigator.pop(context); await _updateStatus(context, id, 'Dispatched'); },
+                        onPressed: () async { Navigator.pop(context); await _updateStatus(context, r, 'Dispatched'); },
                         child: const Text('Mark Dispatched'),
                       )
                     else if ((stLower == 'initiated' || stLower == 'dispatched') && _canReceiveOrAccept(r))
                       ElevatedButton(
-                        onPressed: () async { Navigator.pop(context); await _updateStatus(context, id, 'Received'); },
+                        onPressed: () async { Navigator.pop(context); await _updateStatus(context, r, 'Received'); },
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
                         child: const Text('Mark Received'),
                       )
@@ -227,7 +245,6 @@ class _InventoryTransfersTableState extends State<InventoryTransfersTable> {
                       DataColumn(label: Text('ACTIONS')),
                     ],
                     rows: rows.map((r) {
-                      final id = (r['id'] ?? '').toString();
                       final st = (r['status'] ?? 'Initiated').toString();
                       final stLower = st.toLowerCase();
                       final fromBld = (r['from_building_name'] ?? '').toString();
@@ -251,13 +268,13 @@ class _InventoryTransfersTableState extends State<InventoryTransfersTable> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (stLower == 'requested' && _canApproveOrDispatch(r)) ...[
-                                TextButton(onPressed: () => _updateStatus(context, id, 'Approved'), child: const Text('Approve', style: TextStyle(fontSize: 11.5))),
-                                TextButton(onPressed: () => _updateStatus(context, id, 'Rejected'), style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)), child: const Text('Reject', style: TextStyle(fontSize: 11.5))),
+                                TextButton(onPressed: () => _updateStatus(context, r, 'Approved'), child: const Text('Approve', style: TextStyle(fontSize: 11.5))),
+                                TextButton(onPressed: () => _updateStatus(context, r, 'Rejected'), style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)), child: const Text('Reject', style: TextStyle(fontSize: 11.5))),
                               ] else if (stLower == 'approved' && _canApproveOrDispatch(r))
-                                TextButton(onPressed: () => _updateStatus(context, id, 'Dispatched'), child: const Text('Dispatch', style: TextStyle(fontSize: 11.5)))
+                                TextButton(onPressed: () => _updateStatus(context, r, 'Dispatched'), child: const Text('Dispatch', style: TextStyle(fontSize: 11.5)))
                               else if ((stLower == 'initiated' || stLower == 'dispatched') && _canReceiveOrAccept(r))
                                 ElevatedButton(
-                                  onPressed: () => _updateStatus(context, id, 'Received'),
+                                  onPressed: () => _updateStatus(context, r, 'Received'),
                                   style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
                                   child: const Text('Mark Received', style: TextStyle(fontSize: 11)),
                                 )

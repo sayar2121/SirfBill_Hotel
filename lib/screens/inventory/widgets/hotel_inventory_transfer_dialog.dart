@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
+import '../../admin/services/staff_hr_service.dart';
 import '../models/hotel_inventory_models.dart';
 import '../services/hotel_inventory_service.dart';
 
@@ -438,6 +439,9 @@ Future<void> showInventoryTransferDialog(
                       }
                       setS(() { saving = true; err = null; });
                       try {
+                        final nextStatus = requestType == 'Request'
+                            ? 'Requested'
+                            : (transferType == 'InterBuilding' ? 'Initiated' : 'Received');
                         await HotelInventoryService.createTransfer({
                           'property_id': propertyId,
                           'item_id': itemId,
@@ -460,12 +464,23 @@ Future<void> showInventoryTransferDialog(
                             if (personPhoneCtrl.text.trim().isNotEmpty) 'transport_person_phone': personPhoneCtrl.text.trim(),
                             if (vehicleCtrl.text.trim().isNotEmpty) 'vehicle_no': vehicleCtrl.text.trim(),
                           },
-                          'status': requestType == 'Request'
-                              ? 'Requested'
-                              : (transferType == 'InterBuilding' ? 'Initiated' : 'Received'),
+                          'status': nextStatus,
                           'quantity': qty,
                           if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
                         });
+                        if (assignStaff && selectedStaff != null && nextStatus != 'Received') {
+                          final itemName = state.items.where((i) => i.id == itemId).firstOrNull?.name ?? 'Stock';
+                          final fromLabel = fromBld?['name']?.toString() ?? 'Property-Wide';
+                          final toLabel = toBld?['name']?.toString() ?? 'Property-Wide';
+                          try {
+                            await StaffHrService.updateStaff(selectedStaff.id, {
+                              'work_status': 'Assigned',
+                              'current_assignment_type': 'Stock Transfer',
+                              'current_assignment_label': '$itemName ($fromLabel → $toLabel)',
+                            });
+                            container.read(staffHrProvider.notifier).loadAll();
+                          } catch (_) {}
+                        }
                         if (!ctx.mounted) return;
                         Navigator.pop(ctx);
                         onSaved();
