@@ -4,7 +4,9 @@ import '../../../config/api_constants.dart';
 import '../models/guest_crm_models.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/guest_crm_service.dart';
+import 'guest_damage_logs_tab.dart';
 import 'guest_identity_documents_section.dart';
+import 'reservation_detail_panel.dart';
 
 class GuestProfilePanel extends StatefulWidget {
   final GuestCrmProfile guest;
@@ -189,7 +191,7 @@ class _GuestProfilePanelState extends State<GuestProfilePanel> {
           Wrap(
             spacing: 4,
             runSpacing: 4,
-            children: ['Overview', 'Bookings', 'Personal Info', 'Documents', 'Loyalty', 'Notes'].map((tab) {
+            children: ['Overview', 'Bookings', 'Damage & HK Logs', 'Personal Info', 'Documents', 'Loyalty', 'Notes'].map((tab) {
               final active = tab == widget.activeTab;
               return ChoiceChip(
                 label: Text(tab, style: TextStyle(fontSize: 12, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: active ? Colors.white : textPrimary)),
@@ -212,28 +214,40 @@ class _GuestProfilePanelState extends State<GuestProfilePanel> {
       return Column(
         children: g.reservations.map((r) {
           final c = reservationStatusColor(r.status);
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: widget.borderColor)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${r.bookingCode} • ${r.source}', style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary)),
-                      Text('${r.checkInDate} → ${r.checkOutDate} (${r.nights}N) • ${r.paymentStatus}', style: TextStyle(fontSize: 12, color: textSecondary)),
-                    ],
+          return InkWell(
+            onTap: () => showReservationDetailPanel(context: context, reservationId: r.id, onMutated: () {}),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: widget.borderColor)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${r.bookingCode} • ${r.source}', style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary)),
+                        Text('${r.checkInDate} → ${r.checkOutDate} (${r.nights}N) • ${r.paymentStatus}', style: TextStyle(fontSize: 12, color: textSecondary)),
+                      ],
+                    ),
                   ),
-                ),
-                Text('₹${r.totalEstimatedCharges.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w800, color: textPrimary)),
-                const SizedBox(width: 10),
-                _pill(r.status, c),
-              ],
+                  Text('₹${r.totalEstimatedCharges.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w800, color: textPrimary)),
+                  const SizedBox(width: 10),
+                  _pill(r.status, c),
+                ],
+              ),
             ),
           );
         }).toList(),
+      );
+    }
+    if (widget.activeTab == 'Damage & HK Logs') {
+      return GuestDamageLogsTab(
+        guest: g,
+        borderColor: widget.borderColor,
+        textPrimary: textPrimary,
+        textSecondary: textSecondary,
       );
     }
     if (widget.activeTab == 'Personal Info') {
