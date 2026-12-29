@@ -1,9 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../config/api_constants.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../models/guest_crm_models.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/guest_crm_service.dart';
+import 'damage_notice_email_dialog.dart';
 import 'guest_damage_logs_tab.dart';
 import 'guest_identity_documents_section.dart';
 import 'reservation_detail_panel.dart';
@@ -177,6 +180,29 @@ class _GuestProfilePanelState extends State<GuestProfilePanel> {
                     icon: const Icon(Icons.edit_outlined, size: 15),
                     label: const Text('Edit Profile', style: TextStyle(fontSize: 12.5)),
                   ),
+                  if (g.reservations.isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final propId = ProviderScope.containerOf(context, listen: false).read(hotelPropertyContextProvider).propertyId;
+                        final latest = g.reservations.first;
+                        final sent = await showDamageNoticeEmailDialog(
+                          context,
+                          propertyId: propId,
+                          reservationId: latest.id,
+                          guestName: g.fullName,
+                          guestEmail: g.email,
+                          bookingCode: latest.bookingCode,
+                          stayDates: '${latest.checkInDate} to ${latest.checkOutDate}',
+                        );
+                        if (sent && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Email sent to ${g.email.isNotEmpty ? g.email : g.fullName}.')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.email_outlined, size: 15),
+                      label: const Text('Send Email', style: TextStyle(fontSize: 12.5)),
+                    ),
                   OutlinedButton.icon(
                     onPressed: widget.onDeleteGuest,
                     style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),

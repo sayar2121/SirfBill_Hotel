@@ -1,8 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../../../widgets/app_skeletons.dart';
 import '../models/guest_crm_models.dart';
 import '../models/pms_reservation_models.dart';
 import '../services/pms_reservation_service.dart';
+import 'damage_notice_email_dialog.dart';
 import 'reservation_detail_panel.dart';
 
 /// Displays all housekeeping, damage/missing, consumable, and lost & found logs across a guest's current and past stays.
@@ -103,10 +106,46 @@ class _GuestDamageLogsTabState extends State<GuestDamageLogsTab> {
       return Text('No damage, missing item, or housekeeping logs recorded across this guest\'s stays.', style: TextStyle(color: widget.textSecondary));
     }
 
+    final damageEntries = entries.where((e) => e.type.toLowerCase() == 'damage' || e.type.toLowerCase() == 'missing').toList();
+    final totalDmgAmt = damageEntries.fold<double>(0, (s, e) => s + e.amount);
+    final dmgSummary = damageEntries.map((e) => e.note).where((s) => s.isNotEmpty).join('; ');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Guest Incident, Damage & Housekeeping Logs (${entries.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: widget.textPrimary)),
+        Row(
+          children: [
+            Expanded(child: Text('Guest Incident, Damage & Housekeeping Logs (${entries.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: widget.textPrimary))),
+            if (entries.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final propId = ProviderScope.containerOf(context, listen: false).read(hotelPropertyContextProvider).propertyId;
+                  final targetRes = (damageEntries.isNotEmpty ? damageEntries.first.res : entries.first.res).summary;
+                  final sent = await showDamageNoticeEmailDialog(
+                    context,
+                    propertyId: propId,
+                    reservationId: targetRes.id,
+                    guestName: widget.guest.fullName,
+                    guestEmail: widget.guest.email,
+                    bookingCode: targetRes.bookingCode,
+                    roomNumber: targetRes.roomNumber ?? '',
+                    stayDates: '${targetRes.checkInDate} to ${targetRes.checkOutDate}',
+                    defaultDesc: dmgSummary.isNotEmpty ? dmgSummary : null,
+                    defaultAmount: totalDmgAmt > 0 ? totalDmgAmt : null,
+                  );
+                  if (sent && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Warning email sent to ${widget.guest.email.isNotEmpty ? widget.guest.email : widget.guest.fullName}.')),
+                    );
+                    _load();
+                  }
+                },
+                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                icon: const Icon(Icons.email_outlined, size: 15),
+                label: const Text('Send Warning Email', style: TextStyle(fontSize: 12)),
+              ),
+          ],
+        ),
         const SizedBox(height: 10),
         ...entries.map((e) {
           final c = _typeColor(e.type);
