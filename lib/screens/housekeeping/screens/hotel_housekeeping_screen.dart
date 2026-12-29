@@ -10,6 +10,7 @@ import '../models/housekeeping_models.dart';
 import '../services/housekeeping_service.dart';
 import '../widgets/housekeeping_assign_dialog.dart';
 import '../widgets/housekeeping_checklist_dialog.dart';
+import '../widgets/housekeeping_guest_charges_tab.dart';
 import '../widgets/housekeeping_kpi_strip.dart';
 import '../widgets/housekeeping_lost_damage_tab.dart';
 import '../widgets/housekeeping_operations_tabs.dart';
@@ -240,8 +241,10 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
             HousekeepingLinenMinibarTab(propertyId: _propertyId, cardBg: cardBg, borderColor: borderColor, isDark: isDark)
           else if (_mainTab == 2)
             HousekeepingLostAndDamageTab(propertyId: _propertyId, cardBg: cardBg, borderColor: borderColor)
+          else if (_mainTab == 3)
+            HousekeepingStaffDirectoryTab(cardBg: cardBg, borderColor: borderColor, isDark: isDark)
           else
-            HousekeepingStaffDirectoryTab(cardBg: cardBg, borderColor: borderColor, isDark: isDark),
+            HousekeepingGuestChargesTab(propertyId: _propertyId, cardBg: cardBg, borderColor: borderColor),
         ],
       ),
     );
@@ -311,7 +314,7 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
   }
 
   Widget _buildMainTabs(Color cardBg, Color borderColor, bool isDark) {
-    const tabs = ['Daily Schedule & Tasks', 'Linen & Minibar', 'Lost & Found & Damage', 'Staff Directory & Status'];
+    const tabs = ['Daily Schedule & Tasks', 'Linen & Minibar', 'Lost & Found & Damage', 'Staff Directory & Status', 'Reservations & Guest Charges'];
     return Wrap(spacing: 6, children: List.generate(tabs.length, (i) => ChoiceChip(
       label: Text(tabs[i], style: TextStyle(fontSize: 12, color: _mainTab == i ? Colors.white : null)),
       selected: _mainTab == i,

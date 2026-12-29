@@ -75,4 +75,9 @@ class HousekeepingService {
 
   static Future<void> updateDamageStatus(String id, String status) =>
       _dio.patch('/api/hotel/housekeeping/damage-reports/$id', data: {'status': status});
+
+  static Future<Map<String, dynamic>> sendDamageNoticeEmail(Map<String, dynamic> payload) async {
+    final res = await _dio.post('/api/hotel/housekeeping/damage-notice-email', data: payload);
+    return res.data is Map ? Map<String, dynamic>.from(res.data as Map) : const {};
+  }
 }
