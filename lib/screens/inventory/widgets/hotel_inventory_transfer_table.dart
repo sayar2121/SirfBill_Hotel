@@ -39,7 +39,9 @@ class _InventoryTransfersTableState extends State<InventoryTransfersTable> {
 
   Future<void> _loadMyBuilding() async {
     final prefs = await SharedPreferences.getInstance();
-    final id = (prefs.getString('assigned_outlet_id') ?? '').trim();
+    final role = (prefs.getString('hotel_role') ?? prefs.getString('user_role') ?? '').trim().toLowerCase();
+    final isAdmin = role.contains('admin') || role == 'owner';
+    final id = isAdmin ? '' : (prefs.getString('assigned_outlet_id') ?? '').trim();
     if (mounted && id != _myBuildingId) setState(() => _myBuildingId = id);
   }
 

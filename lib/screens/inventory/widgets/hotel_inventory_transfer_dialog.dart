@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
+import '../models/hotel_inventory_models.dart';
 import '../services/hotel_inventory_service.dart';
 
 /// Dialog for Inter-Department / Inter-Building Stock Transfers and Inter-Building Stock Requests with Transport Person / Staff assignment.
@@ -12,9 +13,16 @@ Future<void> showInventoryTransferDialog(
   required HotelInventoryState state,
   required VoidCallback onSaved,
 }) async {
-  if (state.items.isEmpty || state.stores.isEmpty) return;
+  if (state.items.isEmpty || state.stores.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(state.stores.isEmpty ? 'No active stores found. Create a store first.' : 'No inventory items found to transfer.')),
+    );
+    return;
+  }
   final container = ProviderScope.containerOf(context, listen: false);
-  await container.read(staffHrProvider.notifier).ensureLoaded();
+  try {
+    await container.read(staffHrProvider.notifier).ensureLoaded();
+  } catch (_) {}
   if (!context.mounted) return;
 
   final buildings = container.read(hotelPropertyContextProvider).buildings;
@@ -22,15 +30,22 @@ Future<void> showInventoryTransferDialog(
 
   String requestType = 'Transfer'; // Transfer | Request
   String transferType = 'InterDepartment'; // InterDepartment | InterBuilding
-  String itemId = state.items.first.id;
-  String? fromBuildingId = buildings.isNotEmpty ? buildings.first['id']?.toString() : null;
-  String? toBuildingId = buildings.length > 1 ? buildings[1]['id']?.toString() : fromBuildingId;
-  String fromStoreId = state.stores.first.id;
-  String toStoreId = state.stores.length > 1 ? state.stores[1].id : state.stores.first.id;
+  final firstItem = state.items.first;
+  String itemId = firstItem.id;
+  String? fromBuildingId = (firstItem.buildingId != null && buildings.any((b) => b['id']?.toString() == firstItem.buildingId))
+      ? firstItem.buildingId
+      : (buildings.isNotEmpty ? buildings.first['id']?.toString() : null);
+  String? toBuildingId = buildings.length > 1
+      ? (buildings.firstWhere((b) => b['id']?.toString() != fromBuildingId, orElse: () => buildings.first)['id']?.toString())
+      : fromBuildingId;
+  String fromStoreId = (firstItem.storeId != null && state.stores.any((s) => s.id == firstItem.storeId))
+      ? firstItem.storeId!
+      : state.stores.first.id;
+  String toStoreId = state.stores.firstWhere((s) => s.id != fromStoreId, orElse: () => state.stores.first).id;
 
   bool assignStaff = staffList.isNotEmpty;
   String? transportStaffId = staffList.isNotEmpty ? staffList.first.id : null;
-  final qtyCtrl = TextEditingController(text: '5');
+  final qtyCtrl = TextEditingController(text: '1');
   final personNameCtrl = TextEditingController();
   final personPhoneCtrl = TextEditingController();
   final vehicleCtrl = TextEditingController();
@@ -47,7 +62,7 @@ Future<void> showInventoryTransferDialog(
         final selectedStaff = staffList.where((s) => s.id == transportStaffId).firstOrNull;
         final isDiffBuilding = transferType == 'InterBuilding' && fromBuildingId != null && toBuildingId != null && fromBuildingId != toBuildingId;
 
-        List<dynamic> storesFor(String? bId) {
+        List<InventoryStore> storesFor(String? bId) {
           if (transferType != 'InterBuilding' || bId == null) return state.stores;
           final matched = state.stores.where((s) => s.buildingId == null || s.buildingId == bId).toList();
           return matched.isNotEmpty ? matched : state.stores;
@@ -60,6 +75,16 @@ Future<void> showInventoryTransferDialog(
         }
         if (!toStores.any((s) => s.id == toStoreId) && toStores.isNotEmpty) {
           toStoreId = toStores.first.id;
+        }
+        if (!isDiffBuilding && toStoreId == fromStoreId && toStores.length > 1) {
+          toStoreId = toStores.firstWhere((s) => s.id != fromStoreId, orElse: () => toStores.first).id;
+        }
+
+        String storeLabel(InventoryStore s) {
+          final bName = s.buildingId != null
+              ? (buildings.where((b) => b['id']?.toString() == s.buildingId).firstOrNull?['name']?.toString() ?? '')
+              : '';
+          return bName.isNotEmpty ? '${s.name} ($bName)' : '${s.name} (${s.department})';
         }
 
         return AlertDialog(
@@ -113,10 +138,29 @@ Future<void> showInventoryTransferDialog(
                       flex: 2,
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
-                        initialValue: itemId,
+                        initialValue: state.items.any((i) => i.id == itemId) ? itemId : state.items.first.id,
                         decoration: const InputDecoration(labelText: 'Item *', border: OutlineInputBorder(), isDense: true),
-                        items: state.items.map((i) => DropdownMenuItem(value: i.id, child: Text('${i.name} (${i.currentStock.toStringAsFixed(0)} ${i.unit})', overflow: TextOverflow.ellipsis))).toList(),
-                        onChanged: (v) { if (v != null) setS(() => itemId = v); },
+                        items: state.items
+                            .map((i) => DropdownMenuItem(
+                                  value: i.id,
+                                  child: Text('${i.name} (${i.currentStock.toStringAsFixed(0)} ${i.unit}${i.storeName.isNotEmpty ? ' • ${i.storeName}' : ''})', overflow: TextOverflow.ellipsis),
+                                ))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v == null) return;
+                          final picked = state.items.where((i) => i.id == v).firstOrNull;
+                          setS(() {
+                            itemId = v;
+                            if (picked != null) {
+                              if (picked.buildingId != null && buildings.any((b) => b['id']?.toString() == picked.buildingId)) {
+                                fromBuildingId = picked.buildingId;
+                              }
+                              if (picked.storeId != null && state.stores.any((s) => s.id == picked.storeId)) {
+                                fromStoreId = picked.storeId!;
+                              }
+                            }
+                          });
+                        },
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -127,6 +171,7 @@ Future<void> showInventoryTransferDialog(
                     Row(children: [
                       Expanded(
                         child: DropdownButtonFormField<String?>(
+                          key: ValueKey('fromBld_$fromBuildingId'),
                           isExpanded: true,
                           initialValue: buildings.any((b) => b['id']?.toString() == fromBuildingId) ? fromBuildingId : null,
                           decoration: const InputDecoration(labelText: 'From Building', border: OutlineInputBorder(), isDense: true),
@@ -137,6 +182,7 @@ Future<void> showInventoryTransferDialog(
                       const SizedBox(width: 8),
                       Expanded(
                         child: DropdownButtonFormField<String?>(
+                          key: ValueKey('toBld_$toBuildingId'),
                           isExpanded: true,
                           initialValue: buildings.any((b) => b['id']?.toString() == toBuildingId) ? toBuildingId : null,
                           decoration: const InputDecoration(labelText: 'To Building (Destination)', border: OutlineInputBorder(), isDense: true),
@@ -150,10 +196,11 @@ Future<void> showInventoryTransferDialog(
                   Row(children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
+                        key: ValueKey('fromStore_${transferType}_${fromBuildingId}_$fromStoreId'),
                         isExpanded: true,
-                        initialValue: fromStoreId,
+                        initialValue: fromStores.any((s) => s.id == fromStoreId) ? fromStoreId : null,
                         decoration: const InputDecoration(labelText: 'From Store / Dept *', border: OutlineInputBorder(), isDense: true),
-                        items: fromStores.map((s) => DropdownMenuItem<String>(value: s.id, child: Text('${s.name} (${s.department})', overflow: TextOverflow.ellipsis))).toList(),
+                        items: fromStores.map((s) => DropdownMenuItem<String>(value: s.id, child: Text(storeLabel(s), overflow: TextOverflow.ellipsis))).toList(),
                         onChanged: (v) {
                           if (v == null) return;
                           setS(() {
@@ -169,8 +216,9 @@ Future<void> showInventoryTransferDialog(
                     const SizedBox(width: 8),
                     Expanded(
                       child: DropdownButtonFormField<String>(
+                        key: ValueKey('toStore_${transferType}_${toBuildingId}_${fromStoreId}_$toStoreId'),
                         isExpanded: true,
-                        initialValue: (!isDiffBuilding && toStoreId == fromStoreId) ? null : toStoreId,
+                        initialValue: (!isDiffBuilding && toStoreId == fromStoreId) || !toStores.any((s) => s.id == toStoreId) ? null : toStoreId,
                         decoration: const InputDecoration(labelText: 'To Store / Dept *', border: OutlineInputBorder(), isDense: true),
                         items: toStores.map((s) {
                           final disabled = !isDiffBuilding && s.id == fromStoreId;
@@ -178,7 +226,7 @@ Future<void> showInventoryTransferDialog(
                             value: s.id,
                             enabled: !disabled,
                             child: Text(
-                              disabled ? '${s.name} (Source)' : '${s.name} (${s.department})',
+                              disabled ? '${storeLabel(s)} (Source)' : storeLabel(s),
                               overflow: TextOverflow.ellipsis,
                               style: disabled ? const TextStyle(color: Color(0xFF94A3B8)) : null,
                             ),
@@ -188,6 +236,11 @@ Future<void> showInventoryTransferDialog(
                       ),
                     ),
                   ]),
+                  if (!isDiffBuilding && toStores.length <= 1)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text('Create another store or select Inter-Building transfer to choose a destination store.', style: TextStyle(fontSize: 11.5, color: Color(0xFFD97706))),
+                    ),
                   const Divider(height: 20),
                   Row(
                     children: [
@@ -242,6 +295,10 @@ Future<void> showInventoryTransferDialog(
                       final qty = double.tryParse(qtyCtrl.text.trim()) ?? 0;
                       if (qty <= 0) {
                         setS(() => err = 'Valid quantity required.');
+                        return;
+                      }
+                      if (!isDiffBuilding && toStoreId == fromStoreId) {
+                        setS(() => err = 'Select a different destination store or switch to Inter-Building.');
                         return;
                       }
                       setS(() { saving = true; err = null; });

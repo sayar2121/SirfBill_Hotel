@@ -153,7 +153,7 @@ class HotelInventoryNotifier extends Notifier<HotelInventoryState> {
         loading: false,
         initialized: true,
         stats: results[0] as InventoryStats,
-        stores: _dedupeBy(results[1] as List<InventoryStore>, (s) => s.name),
+        stores: _dedupeBy(results[1] as List<InventoryStore>, (s) => s.id),
         units: _dedupeBy(results[2] as List<InventoryUnit>, (u) => u.shortCode),
         categories: _dedupeBy(results[3] as List<InventoryCategory>, (c) => c.name),
         items: results[4] as List<InventoryItem>,
