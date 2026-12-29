@@ -4,6 +4,7 @@ import '../../../notifiers/hotel_inventory_notifier.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../models/hotel_inventory_models.dart';
 import '../services/hotel_inventory_service.dart';
+import 'hotel_inventory_dialogs.dart';
 
 /// Building- and store/department-scoped Stock In / Stock Out dialog.
 Future<void> showInventoryMovementDialog(
@@ -37,6 +38,8 @@ Future<void> showInventoryMovementDialog(
 
   final qtyCtrl = TextEditingController(text: '1');
   final costCtrl = TextEditingController(text: '${firstItem.unitCost}');
+  final batchCtrl = TextEditingController();
+  final expiryCtrl = TextEditingController();
   final notesCtrl = TextEditingController();
   String? err;
   bool saving = false;
@@ -159,6 +162,12 @@ Future<void> showInventoryMovementDialog(
                     const SizedBox(width: 8),
                     Expanded(flex: 2, child: TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes / Ref', border: OutlineInputBorder(), isDense: true))),
                   ]),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(child: TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Batch Number (opt)', border: OutlineInputBorder(), isDense: true))),
+                    const SizedBox(width: 8),
+                    Expanded(child: ExpiryDateField(controller: expiryCtrl, onChanged: () => setS(() {}))),
+                  ]),
                 ],
               ),
             ),
@@ -178,6 +187,9 @@ Future<void> showInventoryMovementDialog(
                       try {
                         final item = state.items.firstWhere((i) => i.id == itemId);
                         final selectedStore = scopedStores.where((s) => s.id == storeId).firstOrNull;
+                        final unitCost = double.tryParse(costCtrl.text.trim()) ?? item.unitCost;
+                        final batchNo = batchCtrl.text.trim();
+                        final expiryDate = expiryCtrl.text.trim();
                         await HotelInventoryService.createMovement({
                           'property_id': propertyId,
                           if (buildingId != null && buildingId!.isNotEmpty) 'building_id': buildingId,
@@ -185,10 +197,27 @@ Future<void> showInventoryMovementDialog(
                           'store_id': storeId ?? item.storeId,
                           'movement_type': type,
                           'quantity': qty,
-                          'unit_cost': double.tryParse(costCtrl.text.trim()) ?? item.unitCost,
+                          'unit_cost': unitCost,
                           'department': selectedStore?.department ?? item.department,
+                          if (batchNo.isNotEmpty) 'batch_number': batchNo,
+                          if (expiryDate.isNotEmpty) 'expiry_date': expiryDate,
                           if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
                         });
+                        if (type == 'IN' && batchNo.isNotEmpty && expiryDate.isNotEmpty) {
+                          try {
+                            await HotelInventoryService.createBatch({
+                              'property_id': propertyId,
+                              if (buildingId != null && buildingId!.isNotEmpty) 'building_id': buildingId,
+                              'item_id': itemId,
+                              'store_id': storeId ?? item.storeId,
+                              'batch_number': batchNo,
+                              'quantity': qty,
+                              'unit_cost': unitCost,
+                              'expiry_date': expiryDate,
+                              'received_date': DateTime.now().toIso8601String().split('T').first,
+                            });
+                          } catch (_) {}
+                        }
                         if (!ctx.mounted) return;
                         Navigator.pop(ctx);
                         onSaved();
@@ -205,5 +234,7 @@ Future<void> showInventoryMovementDialog(
   );
   qtyCtrl.dispose();
   costCtrl.dispose();
+  batchCtrl.dispose();
+  expiryCtrl.dispose();
   notesCtrl.dispose();
 }
