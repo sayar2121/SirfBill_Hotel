@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../services/hotel_inventory_service.dart';
 import 'hotel_inventory_detail_panels.dart';
 import 'hotel_inventory_dialogs.dart';
@@ -257,46 +259,44 @@ class HotelInventoryTabViews extends StatelessWidget {
     );
   }
 
-  Widget _buildStoresTable(BuildContext context) => _tableShell(
-        context,
-        title: 'Store Management (${state.stores.length})',
-        trailing: ElevatedButton.icon(
-          onPressed: () => HotelInventoryDialogs.showSimpleFormDialog(
-            context,
-            title: 'Create Store',
-            fields: [
-              (key: 'name', label: 'Store Name *', initial: ''),
-              (key: 'code', label: 'Code *', initial: ''),
-              (key: 'dept', label: 'Department', initial: 'Housekeeping'),
-              (key: 'mgr', label: 'Manager Name (opt)', initial: ''),
-            ],
-            onSubmit: (v) async {
-              await HotelInventoryService.createStore({
-                'property_id': propertyId,
-                'name': v['name'],
-                'code': v['code'],
-                'department': v['dept'],
-                if ((v['mgr'] ?? '').isNotEmpty) 'manager_name': v['mgr'],
-              });
-              onRefresh();
-            },
-          ),
-          icon: const Icon(Icons.add_business_outlined, size: 16),
-          label: const Text('Add Store'),
-        ),
-        columns: const [DataColumn(label: Text('CODE')), DataColumn(label: Text('STORE NAME')), DataColumn(label: Text('DEPARTMENT')), DataColumn(label: Text('MANAGER')), DataColumn(label: Text('STATUS'))],
-        rows: state.stores
-            .map((s) => DataRow(
-                  onSelectChanged: (_) => showInventoryStoreDetailPanel(context, store: s, onMutated: onRefresh),
-                  cells: [
+  Widget _buildStoresTable(BuildContext context) {
+    final buildings = ProviderScope.containerOf(context, listen: false).read(hotelPropertyContextProvider).buildings;
+    String bldName(String? bId) {
+      if (bId == null || bId.isEmpty) return 'Property-Wide';
+      return (buildings.where((b) => b['id']?.toString() == bId).firstOrNull?['name'] ?? 'Property-Wide').toString();
+    }
+
+    return _tableShell(
+      context,
+      title: 'Store Management (${state.stores.length})',
+      trailing: ElevatedButton.icon(
+        onPressed: () => HotelInventoryDialogs.showCreateStoreDialog(context, propertyId: propertyId, state: state, onSaved: onRefresh),
+        icon: const Icon(Icons.add_business_outlined, size: 16),
+        label: const Text('Add Store'),
+      ),
+      columns: const [
+        DataColumn(label: Text('CODE')),
+        DataColumn(label: Text('STORE NAME')),
+        DataColumn(label: Text('BUILDING')),
+        DataColumn(label: Text('DEPARTMENT')),
+        DataColumn(label: Text('MANAGER')),
+        DataColumn(label: Text('STATUS')),
+      ],
+      rows: state.stores
+          .map((s) => DataRow(
+                onSelectChanged: (_) => showInventoryStoreDetailPanel(context, store: s, onMutated: onRefresh),
+                cells: [
                   DataCell(Text(s.code, style: const TextStyle(fontWeight: FontWeight.w700))),
                   DataCell(Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                  DataCell(Text(bldName(s.buildingId))),
                   DataCell(Text(s.department)),
                   DataCell(Text(s.managerName ?? '-')),
                   DataCell(_badge(s.isActive ? 'Active' : 'Inactive', s.isActive ? const Color(0xFF16A34A) : const Color(0xFF64748B))),
-                ]))
-            .toList(),
-      );
+                ],
+              ))
+          .toList(),
+    );
+  }
 
   Widget _buildUnitsAndCats(BuildContext context) => Column(
         children: [

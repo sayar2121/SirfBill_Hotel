@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../notifiers/hotel_inventory_notifier.dart';
+import '../../../providers/hotel_property_context_provider.dart';
 import '../models/hotel_inventory_models.dart';
 import '../services/hotel_inventory_service.dart';
 import 'hotel_inventory_item_dialog.dart';
@@ -309,6 +311,100 @@ class HotelInventoryDialogs {
                         await onSubmit({for (final e in ctrls.entries) e.key: e.value.text.trim()});
                         if (!ctx.mounted) return;
                         Navigator.pop(ctx);
+                      } catch (e) {
+                        setS(() { saving = false; err = HotelInventoryService.extractError(e); });
+                      }
+                    },
+              child: Text(saving ? 'Saving...' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Future<void> showCreateStoreDialog(
+    BuildContext context, {
+    required String propertyId,
+    required HotelInventoryState state,
+    required VoidCallback onSaved,
+  }) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final propCtx = container.read(hotelPropertyContextProvider);
+    final buildings = propCtx.buildings;
+    String? buildingId = propCtx.isBuildingRestricted
+        ? propCtx.lockedBuildingId
+        : (state.selectedBuildingId != null && buildings.any((b) => b['id']?.toString() == state.selectedBuildingId)
+            ? state.selectedBuildingId
+            : (buildings.isNotEmpty ? buildings.first['id']?.toString() : null));
+    final nameCtrl = TextEditingController();
+    final codeCtrl = TextEditingController();
+    final deptCtrl = TextEditingController(text: 'Housekeeping');
+    final mgrCtrl = TextEditingController();
+    String? err;
+    bool saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: const Text('Create Store'),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12))),
+                if (buildings.isNotEmpty) ...[
+                  DropdownButtonFormField<String?>(
+                    isExpanded: true,
+                    initialValue: buildingId != null && buildings.any((b) => b['id']?.toString() == buildingId) ? buildingId : null,
+                    decoration: InputDecoration(
+                      labelText: propCtx.isBuildingRestricted ? 'Building (Locked)' : 'Building / Tower',
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      if (!propCtx.isBuildingRestricted) const DropdownMenuItem<String?>(value: null, child: Text('Property-Wide (All Buildings)')),
+                      ...buildings.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))),
+                    ],
+                    onChanged: propCtx.isBuildingRestricted ? null : (v) => setS(() => buildingId = v),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Store Name *', hintText: 'e.g., Tower 1 Linen Store', border: OutlineInputBorder(), isDense: true)),
+                const SizedBox(height: 10),
+                TextField(controller: codeCtrl, decoration: const InputDecoration(labelText: 'Code *', hintText: 'e.g., T1-LIN', border: OutlineInputBorder(), isDense: true)),
+                const SizedBox(height: 10),
+                TextField(controller: deptCtrl, decoration: const InputDecoration(labelText: 'Department *', border: OutlineInputBorder(), isDense: true)),
+                const SizedBox(height: 10),
+                TextField(controller: mgrCtrl, decoration: const InputDecoration(labelText: 'Manager Name (opt)', border: OutlineInputBorder(), isDense: true)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: saving ? null : () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (nameCtrl.text.trim().isEmpty || codeCtrl.text.trim().isEmpty) {
+                        setS(() => err = 'Store Name and Code are required.');
+                        return;
+                      }
+                      setS(() { saving = true; err = null; });
+                      try {
+                        await HotelInventoryService.createStore({
+                          'property_id': propertyId,
+                          if (buildingId != null && buildingId!.isNotEmpty) 'building_id': buildingId,
+                          'name': nameCtrl.text.trim(),
+                          'code': codeCtrl.text.trim(),
+                          'department': deptCtrl.text.trim().isEmpty ? 'General' : deptCtrl.text.trim(),
+                          if (mgrCtrl.text.trim().isNotEmpty) 'manager_name': mgrCtrl.text.trim(),
+                        });
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        onSaved();
                       } catch (e) {
                         setS(() { saving = false; err = HotelInventoryService.extractError(e); });
                       }
