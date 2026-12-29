@@ -112,6 +112,7 @@ Future<void> showInventoryTransferDialog(
             ? buildings.where((b) => b['id']?.toString() != fromBuildingId).toList()
             : buildings;
         if (transferType == 'InterBuilding' &&
+            toBuildingId != null &&
             toBuildingOptions.isNotEmpty &&
             !toBuildingOptions.any((b) => b['id']?.toString() == toBuildingId)) {
           toBuildingId = toBuildingOptions.first['id']?.toString();
@@ -251,7 +252,7 @@ Future<void> showInventoryTransferDialog(
                             initialValue: toBuildingId != null && toBuildingOptions.any((b) => b['id']?.toString() == toBuildingId) ? toBuildingId : null,
                             decoration: const InputDecoration(labelText: 'To Building / Scope', border: OutlineInputBorder(), isDense: true),
                             items: [
-                              if (fromBuildingId != null) const DropdownMenuItem<String?>(value: null, child: Text('Property-Wide (Shared Stores)')),
+                              const DropdownMenuItem<String?>(value: null, child: Text('Property-Wide (Shared Stores)')),
                               ...toBuildingOptions.map((b) => DropdownMenuItem<String?>(value: b['id']?.toString(), child: Text((b['name'] ?? 'Building').toString(), overflow: TextOverflow.ellipsis))),
                             ],
                             onChanged: (v) => setS(() => toBuildingId = v),
