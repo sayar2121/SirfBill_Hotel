@@ -77,11 +77,25 @@ Future<void> showInventoryTransferDialog(
             fromBuildingId != effectiveToBuildingId;
 
         List<InventoryStore> storesFor(String? bId) {
-          if (bId == null || bId.isEmpty) return state.stores;
-          final exact = state.stores.where((s) => s.buildingId == bId).toList();
-          if (exact.isNotEmpty) return exact;
-          final shared = state.stores.where((s) => s.buildingId == null).toList();
-          return shared.isNotEmpty ? shared : state.stores;
+          List<InventoryStore> raw;
+          if (bId == null || bId.isEmpty) {
+            raw = state.stores;
+          } else {
+            final exact = state.stores.where((s) => s.buildingId == bId).toList();
+            if (exact.isNotEmpty) {
+              raw = exact;
+            } else {
+              final shared = state.stores.where((s) => s.buildingId == null).toList();
+              raw = shared.isNotEmpty ? shared : state.stores;
+            }
+          }
+          final seen = <String>{};
+          return raw.where((s) {
+            final key = bId != null && bId.isNotEmpty
+                ? '${s.name.trim().toLowerCase()}|${s.department.trim().toLowerCase()}'
+                : '${s.buildingId ?? ''}|${s.name.trim().toLowerCase()}|${s.department.trim().toLowerCase()}';
+            return seen.add(key);
+          }).toList();
         }
 
         final fromStores = storesFor(fromBuildingId);
