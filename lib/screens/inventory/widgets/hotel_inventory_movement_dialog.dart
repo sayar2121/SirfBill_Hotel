@@ -37,7 +37,6 @@ Future<void> showInventoryMovementDialog(
 
   final qtyCtrl = TextEditingController(text: '1');
   final costCtrl = TextEditingController(text: '${firstItem.unitCost}');
-  final deptCtrl = TextEditingController(text: firstItem.department.isNotEmpty ? firstItem.department : 'General');
   final notesCtrl = TextEditingController();
   String? err;
   bool saving = false;
@@ -65,7 +64,6 @@ Future<void> showInventoryMovementDialog(
         final scopedStores = storesFor(buildingId);
         if (scopedStores.isNotEmpty && !scopedStores.any((s) => s.id == storeId)) {
           storeId = scopedStores.first.id;
-          deptCtrl.text = scopedStores.first.department;
         }
 
         final storeItems = storeId == null
@@ -121,13 +119,7 @@ Future<void> showInventoryMovementDialog(
                                 child: Text('${bldName(s.buildingId)} • ${s.name} (${s.department})', overflow: TextOverflow.ellipsis),
                               ))
                           .toList(),
-                      onChanged: (v) {
-                        final st = scopedStores.where((s) => s.id == v).firstOrNull;
-                        setS(() {
-                          storeId = v;
-                          if (st != null && st.department.isNotEmpty) deptCtrl.text = st.department;
-                        });
-                      },
+                      onChanged: (v) => setS(() => storeId = v),
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -144,10 +136,7 @@ Future<void> showInventoryMovementDialog(
                       final picked = itemOptions.where((i) => i.id == v).firstOrNull;
                       setS(() {
                         itemId = v;
-                        if (picked != null) {
-                          costCtrl.text = '${picked.unitCost}';
-                          if (picked.department.isNotEmpty) deptCtrl.text = picked.department;
-                        }
+                        if (picked != null) costCtrl.text = '${picked.unitCost}';
                       });
                     },
                   ),
@@ -168,10 +157,8 @@ Future<void> showInventoryMovementDialog(
                   Row(children: [
                     Expanded(child: TextField(controller: costCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Unit Cost (₹)', border: OutlineInputBorder(), isDense: true))),
                     const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: deptCtrl, decoration: const InputDecoration(labelText: 'Department', border: OutlineInputBorder(), isDense: true))),
+                    Expanded(flex: 2, child: TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes / Ref', border: OutlineInputBorder(), isDense: true))),
                   ]),
-                  const SizedBox(height: 10),
-                  TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes / Ref', border: OutlineInputBorder(), isDense: true)),
                 ],
               ),
             ),
@@ -190,6 +177,7 @@ Future<void> showInventoryMovementDialog(
                       setS(() { saving = true; err = null; });
                       try {
                         final item = state.items.firstWhere((i) => i.id == itemId);
+                        final selectedStore = scopedStores.where((s) => s.id == storeId).firstOrNull;
                         await HotelInventoryService.createMovement({
                           'property_id': propertyId,
                           if (buildingId != null && buildingId!.isNotEmpty) 'building_id': buildingId,
@@ -198,7 +186,7 @@ Future<void> showInventoryMovementDialog(
                           'movement_type': type,
                           'quantity': qty,
                           'unit_cost': double.tryParse(costCtrl.text.trim()) ?? item.unitCost,
-                          'department': deptCtrl.text.trim(),
+                          'department': selectedStore?.department ?? item.department,
                           if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
                         });
                         if (!ctx.mounted) return;
@@ -217,6 +205,5 @@ Future<void> showInventoryMovementDialog(
   );
   qtyCtrl.dispose();
   costCtrl.dispose();
-  deptCtrl.dispose();
   notesCtrl.dispose();
 }
