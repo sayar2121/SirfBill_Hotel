@@ -13,7 +13,7 @@ class HousekeepingService {
     try {
       final res = await _dio.get(path, queryParameters: query);
       final data = res.data;
-      final list = data is List ? data : (data is Map ? (data['items'] ?? data['data']) : null);
+      final list = data is List ? data : (data is Map ? (data['items'] ?? data['data'] ?? data['records'] ?? data['reports']) : null);
       if (list is List) {
         return list.whereType<Map>().map((m) => fromJson(Map<String, dynamic>.from(m))).toList();
       }

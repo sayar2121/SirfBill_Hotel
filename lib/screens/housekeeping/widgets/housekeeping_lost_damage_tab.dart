@@ -33,6 +33,12 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
     _load();
   }
 
+  @override
+  void didUpdateWidget(covariant HousekeepingLostAndDamageTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.propertyId != widget.propertyId) _load();
+  }
+
   Future<void> _load() async {
     setState(() => _loading = true);
     final res = await Future.wait([
@@ -94,10 +100,17 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
           if (roomId != null) 'room_id': roomId,
           'item_name': itemCtrl.text.trim(),
           'room_number': rmCtrl.text.trim(),
-          'found_by_name': byCtrl.text.trim(),
+          if (byCtrl.text.trim().isNotEmpty) 'found_by_name': byCtrl.text.trim(),
         });
-        _load();
-      } catch (_) {}
+        await _load();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Lost & Found item logged.')));
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to log Lost & Found: $e')));
+        }
+      }
     }
     itemCtrl.dispose();
     rmCtrl.dispose();
@@ -211,8 +224,15 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
           },
         });
         if (replItemId != null) container.read(hotelInventoryProvider.notifier).loadAll();
-        _load();
-      } catch (_) {}
+        await _load();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Damage report submitted.')));
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to report damage: $e')));
+        }
+      }
     }
     rmCtrl.dispose();
     descCtrl.dispose();
