@@ -1,4 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/banquet_provider.dart';
+import '../providers/guest_crm_provider.dart';
+import '../providers/hotel_dashboard_provider.dart';
+import '../providers/hotel_inventory_provider.dart';
+import '../providers/hotel_property_context_provider.dart';
+import '../providers/hotel_purchase_provider.dart';
+import '../providers/pricing_rules_provider.dart';
+import '../providers/staff_hr_provider.dart';
 import '../services/auth_service.dart';
 
 class AuthState {
@@ -37,6 +45,7 @@ class AuthNotifier extends Notifier<AuthState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final ok = await AuthService.adminLogin(email, password);
+      if (ok) _invalidateHotelProviders();
       state = state.copyWith(
         isLoading: false,
         isAuthenticated: ok,
@@ -49,7 +58,19 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  void _invalidateHotelProviders() {
+    ref.invalidate(hotelPropertyContextProvider);
+    ref.invalidate(hotelDashboardProvider);
+    ref.invalidate(banquetProvider);
+    ref.invalidate(hotelInventoryProvider);
+    ref.invalidate(hotelPurchaseProvider);
+    ref.invalidate(staffHrProvider);
+    ref.invalidate(guestCrmProvider);
+    ref.invalidate(pricingRulesProvider);
+  }
+
   void logout() {
+    _invalidateHotelProviders();
     state = const AuthState();
   }
 }

@@ -361,6 +361,9 @@ class AuthService {
     await prefs.remove('role_login_name');
     await prefs.remove('assigned_outlet_id');
     await prefs.remove('assigned_outlet_name');
+    await prefs.remove('assigned_building_id');
+    await prefs.remove('assigned_building_name');
+    await prefs.remove('selected_hotel_role');
     await prefs.remove('selected_shop_id');
     await prefs.remove('local_staff_users_db');
     AppImageCacheManager.instance.clearMemoryCache();

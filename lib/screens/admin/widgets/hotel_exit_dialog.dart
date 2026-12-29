@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import '../../../services/app_session_manager.dart';
 
 Future<void> showHotelExitDialog(BuildContext context) async {
   final confirmed = await showDialog<bool>(
@@ -34,6 +36,8 @@ Future<void> showHotelExitDialog(BuildContext context) async {
     ),
   );
   if (confirmed == true && context.mounted) {
-    context.go('/dashboard');
+    final container = ProviderScope.containerOf(context, listen: false);
+    await AppSessionManager.resetSession(container: container);
+    if (context.mounted) context.go('/dashboard');
   }
 }
