@@ -80,6 +80,11 @@ class DamageReportRecord {
   final String severity;
   final double estimatedCost;
   final String status;
+  final String? reservationId;
+  final String bookingCode;
+  final String guestName;
+  final String paymentStatus; // Paid | Resolved | Due
+  final double balanceDue;
 
   const DamageReportRecord({
     required this.id,
@@ -88,16 +93,40 @@ class DamageReportRecord {
     this.severity = 'Medium',
     this.estimatedCost = 0,
     this.status = 'Reported',
+    this.reservationId,
+    this.bookingCode = '',
+    this.guestName = '',
+    this.paymentStatus = 'Due',
+    this.balanceDue = 0,
   });
 
-  factory DamageReportRecord.fromJson(Map<String, dynamic> j) => DamageReportRecord(
-        id: (j['id'] ?? '').toString(),
-        roomNumber: (j['room_number'] ?? '').toString(),
-        description: (j['description'] ?? '').toString(),
-        severity: (j['severity'] ?? 'Medium').toString(),
-        estimatedCost: double.tryParse((j['estimated_cost'] ?? '0').toString()) ?? 0,
-        status: (j['status'] ?? 'Reported').toString(),
-      );
+  bool get isPaymentResolved {
+    final p = paymentStatus.trim().toLowerCase();
+    return p == 'paid' || p == 'resolved' || p == 'settled' || status.trim().toLowerCase() == 'resolved';
+  }
+
+  factory DamageReportRecord.fromJson(Map<String, dynamic> j) {
+    final status = (j['status'] ?? 'Reported').toString();
+    final est = double.tryParse((j['estimated_cost'] ?? '0').toString()) ?? 0;
+    final bal = double.tryParse((j['balance_due'] ?? '').toString());
+    final rawPay = (j['payment_status'] ?? '').toString().trim();
+    final derivedPay = rawPay.isNotEmpty
+        ? rawPay
+        : (status == 'Resolved' || (bal != null && bal <= 0) ? 'Resolved' : 'Due');
+    return DamageReportRecord(
+      id: (j['id'] ?? '').toString(),
+      roomNumber: (j['room_number'] ?? '').toString(),
+      description: (j['description'] ?? '').toString(),
+      severity: (j['severity'] ?? 'Medium').toString(),
+      estimatedCost: est,
+      status: status,
+      reservationId: j['reservation_id']?.toString(),
+      bookingCode: (j['booking_code'] ?? '').toString(),
+      guestName: (j['guest_name'] ?? '').toString(),
+      paymentStatus: derivedPay,
+      balanceDue: bal ?? (derivedPay == 'Resolved' ? 0 : est),
+    );
+  }
 }
 
 class HousekeepingRoomRow {
