@@ -5,6 +5,7 @@ import '../../../providers/hotel_dashboard_provider.dart';
 import '../../../providers/hotel_inventory_provider.dart';
 import '../../../providers/hotel_purchase_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
+import '../../../widgets/extra_fines_dashboard_section.dart';
 import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
 
 class HotelDashboardOverview extends ConsumerStatefulWidget {
@@ -73,6 +74,8 @@ class _HotelDashboardOverviewState extends ConsumerState<HotelDashboardOverview>
           ], isDark),
           const SizedBox(height: 24),
           const BanquetDashboardKpiSection(),
+          const SizedBox(height: 24),
+          const ExtraFinesDashboardSection(),
           const SizedBox(height: 24),
           Builder(builder: (_) {
             final hr = ref.watch(staffHrProvider);

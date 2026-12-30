@@ -4,6 +4,7 @@ import '../../../config/api_client.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../providers/staff_hr_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/extra_fines_dashboard_section.dart';
 import '../../front_desk/services/hotel_floor_room_service.dart';
 import '../../front_desk/widgets/room_occupancy_badge.dart';
 import '../models/housekeeping_models.dart';
@@ -245,6 +246,8 @@ class _HotelHousekeepingScreenState extends ConsumerState<HotelHousekeepingScree
             HousekeepingStaffDirectoryTab(cardBg: cardBg, borderColor: borderColor, isDark: isDark)
           else
             HousekeepingGuestChargesTab(propertyId: _propertyId, cardBg: cardBg, borderColor: borderColor),
+          const SizedBox(height: 18),
+          const ExtraFinesDashboardSection(),
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/banquet_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../../widgets/extra_fines_dashboard_section.dart';
 import '../../../widgets/module_screen_header.dart';
 import '../../admin/services/hotel_building_service.dart';
 import '../../banquet/widgets/banquet_dashboard_kpi_section.dart';
@@ -241,6 +242,8 @@ class _HotelReservationDashboardScreenState extends ConsumerState<HotelReservati
                 textPrimary,
                 textSecondary,
               ),
+              const SizedBox(height: 20),
+              const ExtraFinesDashboardSection(),
             ],
           ],
         ),
