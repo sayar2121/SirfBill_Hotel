@@ -5,6 +5,7 @@ import '../../../providers/hotel_property_context_provider.dart';
 import '../../../widgets/app_skeletons.dart';
 import '../models/housekeeping_models.dart';
 import '../services/housekeeping_service.dart';
+import 'damage_report_detail_dialog.dart';
 
 class HousekeepingLostAndDamageTab extends StatefulWidget {
   final String propertyId;
@@ -292,24 +293,31 @@ class _HousekeepingLostAndDamageTabState extends State<HousekeepingLostAndDamage
               else
                 ..._damages.map((d) => ListTile(
                       dense: true,
-                      title: Text('Room ${d.roomNumber} • ${d.description}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('Severity: ${d.severity} • Est. ₹${d.estimatedCost.toStringAsFixed(0)}'),
-                      trailing: d.status != 'Resolved' && d.status != 'ChargedToGuest'
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: () async { await HousekeepingService.updateDamageStatus(d.id, 'ChargedToGuest'); _load(); },
-                                  child: const Text('Charge Guest', style: TextStyle(fontSize: 11)),
-                                ),
-                                const SizedBox(width: 6),
-                                OutlinedButton(
-                                  onPressed: () async { await HousekeepingService.updateDamageStatus(d.id, 'Resolved'); _load(); },
-                                  child: const Text('Resolve', style: TextStyle(fontSize: 11)),
-                                ),
-                              ],
-                            )
-                          : Chip(label: Text(d.status, style: const TextStyle(fontSize: 11, color: Color(0xFF16A34A)))),
+                      onTap: () => showDamageReportDetailDialog(context, report: d, onUpdated: _load),
+                      title: Text('Room ${d.roomNumber}${d.guestName.isNotEmpty ? ' • ${d.guestName}' : ''} • ${d.description}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('Severity: ${d.severity} • Fine: ₹${d.estimatedCost.toStringAsFixed(0)} • Payment: ${d.isPaymentResolved ? 'Resolved' : 'Due'}'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (d.status != 'Resolved' && d.status != 'ChargedToGuest') ...[
+                            OutlinedButton(
+                              onPressed: () async { await HousekeepingService.updateDamageStatus(d.id, 'ChargedToGuest'); _load(); },
+                              child: const Text('Charge Guest', style: TextStyle(fontSize: 11)),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          OutlinedButton(
+                            onPressed: () async {
+                              await HousekeepingService.updateDamageStatus(d.id, d.isPaymentResolved ? 'Due' : 'Resolved');
+                              _load();
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: d.isPaymentResolved ? const Color(0xFFD97706) : const Color(0xFF16A34A),
+                            ),
+                            child: Text(d.isPaymentResolved ? 'Mark as Due' : 'Mark as Resolved', style: const TextStyle(fontSize: 11)),
+                          ),
+                        ],
+                      ),
                     )),
             ],
           ),

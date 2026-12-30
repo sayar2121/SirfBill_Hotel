@@ -174,6 +174,8 @@ class _GuestProfilePanelState extends State<GuestProfilePanel> {
                   _statBox('Total Stays', '${g.totalStays}'),
                   _statBox('Total Spent', '₹${g.totalSpent.toStringAsFixed(0)}'),
                   _statBox('Last Stay', g.lastStayDate.isEmpty ? '—' : g.lastStayDate),
+                  if (g.pendingDamageDues > 0)
+                    _pill('Damage Dues: ₹${g.pendingDamageDues.toStringAsFixed(0)}', const Color(0xFFDC2626)),
                   ElevatedButton.icon(
                     onPressed: widget.onEditProfile,
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
@@ -274,6 +276,7 @@ class _GuestProfilePanelState extends State<GuestProfilePanel> {
         borderColor: widget.borderColor,
         textPrimary: textPrimary,
         textSecondary: textSecondary,
+        onGuestUpdated: widget.onGuestUpdated,
       );
     }
     if (widget.activeTab == 'Personal Info') {

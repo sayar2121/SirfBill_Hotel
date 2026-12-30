@@ -4,6 +4,7 @@ import '../providers/hotel_property_context_provider.dart';
 import '../screens/front_desk/widgets/reservation_detail_panel.dart';
 import '../screens/housekeeping/models/housekeeping_models.dart';
 import '../screens/housekeeping/services/housekeeping_service.dart';
+import '../screens/housekeeping/widgets/damage_report_detail_dialog.dart';
 import 'app_skeletons.dart';
 
 /// Shared KPI & guest/reception-wise list for Damage, Missing Item & Extra Fine charges across Admin, Front Desk, and Housekeeping.
@@ -227,9 +228,8 @@ class _ExtraFinesDashboardSectionState extends ConsumerState<ExtraFinesDashboard
   Widget _buildFlatRow(DamageReportRecord r, Color tp, Color ts) {
     final payColor = r.isPaymentResolved ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
     final who = [if (r.guestName.isNotEmpty) r.guestName, if (r.bookingCode.isNotEmpty) r.bookingCode].join(' • ');
-    final canOpen = (r.reservationId ?? '').isNotEmpty;
     return InkWell(
-      onTap: canOpen ? () => showReservationDetailPanel(context: context, reservationId: r.reservationId!, onMutated: _load) : null,
+      onTap: () => showDamageReportDetailDialog(context, report: r, onUpdated: _load),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(

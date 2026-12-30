@@ -1,3 +1,4 @@
+import '../../housekeeping/models/housekeeping_models.dart';
 import 'front_desk_booking_models.dart';
 
 class GuestCrmStats {
@@ -85,6 +86,8 @@ class GuestCrmProfile {
   final double totalSpent;
   final String lastStayDate;
   final double outstandingBalance;
+  final double pendingDamageDues;
+  final List<DamageReportRecord> damageReports;
   final List<GuestIdDocument> idDocuments;
   final List<GuestCrmReservation> reservations;
   final String createdAt;
@@ -107,6 +110,8 @@ class GuestCrmProfile {
     this.totalSpent = 0,
     this.lastStayDate = '',
     this.outstandingBalance = 0,
+    this.pendingDamageDues = 0,
+    this.damageReports = const [],
     this.idDocuments = const [],
     this.reservations = const [],
     this.createdAt = '',
@@ -121,6 +126,10 @@ class GuestCrmProfile {
     final resList = rawRes is List
         ? rawRes.whereType<Map<String, dynamic>>().map(GuestCrmReservation.fromJson).toList()
         : const <GuestCrmReservation>[];
+    final rawDmg = json['damage_reports'];
+    final dmgList = rawDmg is List
+        ? rawDmg.whereType<Map>().map((e) => DamageReportRecord.fromJson(Map<String, dynamic>.from(e))).toList()
+        : const <DamageReportRecord>[];
     final prefs = json['preferences'] is Map<String, dynamic>
         ? json['preferences'] as Map<String, dynamic>
         : const <String, dynamic>{};
@@ -143,6 +152,8 @@ class GuestCrmProfile {
       totalSpent: double.tryParse((json['total_spent'] ?? json['total_spending'] ?? '0').toString()) ?? 0,
       lastStayDate: (json['last_stay_date']?.toString() ?? '').split('T').first,
       outstandingBalance: double.tryParse((json['outstanding_balance'] ?? '0').toString()) ?? 0,
+      pendingDamageDues: double.tryParse((json['pending_damage_dues'] ?? '0').toString()) ?? 0,
+      damageReports: dmgList,
       idDocuments: docs,
       reservations: resList,
       createdAt: json['created_at']?.toString() ?? '',

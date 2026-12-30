@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../providers/hotel_property_context_provider.dart';
 import '../../../widgets/app_skeletons.dart';
+import '../../housekeeping/services/housekeeping_service.dart';
 import '../models/guest_crm_models.dart';
 import '../models/pms_reservation_models.dart';
+import '../services/guest_crm_service.dart';
 import '../services/pms_reservation_service.dart';
 import 'damage_notice_email_dialog.dart';
 import 'reservation_detail_panel.dart';
@@ -14,6 +16,7 @@ class GuestDamageLogsTab extends StatefulWidget {
   final Color borderColor;
   final Color textPrimary;
   final Color textSecondary;
+  final ValueChanged<GuestCrmProfile>? onGuestUpdated;
 
   const GuestDamageLogsTab({
     super.key,
@@ -21,6 +24,7 @@ class GuestDamageLogsTab extends StatefulWidget {
     required this.borderColor,
     required this.textPrimary,
     required this.textSecondary,
+    this.onGuestUpdated,
   });
 
   @override
@@ -102,17 +106,72 @@ class _GuestDamageLogsTabState extends State<GuestDamageLogsTab> {
       }
     }
 
-    if (entries.isEmpty) {
+    if (entries.isEmpty && widget.guest.damageReports.isEmpty) {
       return Text('No damage, missing item, or housekeeping logs recorded across this guest\'s stays.', style: TextStyle(color: widget.textSecondary));
     }
 
     final damageEntries = entries.where((e) => e.type.toLowerCase() == 'damage' || e.type.toLowerCase() == 'missing').toList();
     final totalDmgAmt = damageEntries.fold<double>(0, (s, e) => s + e.amount);
     final dmgSummary = damageEntries.map((e) => e.note).where((s) => s.isNotEmpty).join('; ');
+    final reports = widget.guest.damageReports;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (reports.isNotEmpty) ...[
+          Row(
+            children: [
+              Expanded(child: Text('Damage & Extra Fines (${reports.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: widget.textPrimary))),
+              if (widget.guest.pendingDamageDues > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: const Color(0xFFDC2626).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                  child: Text('Pending Dues: ₹${widget.guest.pendingDamageDues.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...reports.map((r) {
+            final isRes = r.isPaymentResolved;
+            final c = isRes ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: c.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: c.withValues(alpha: 0.25))),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Room ${r.roomNumber}${r.bookingCode.isNotEmpty ? ' • ${r.bookingCode}' : ''} • ${r.description}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: widget.textPrimary)),
+                        const SizedBox(height: 2),
+                        Text('Fine: ₹${r.estimatedCost.toStringAsFixed(0)} • Severity: ${r.severity} • Status: ${isRes ? 'Resolved' : 'Due'}', style: TextStyle(fontSize: 11, color: widget.textSecondary)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      try {
+                        await HousekeepingService.updateDamageStatus(r.id, isRes ? 'Due' : 'Resolved');
+                        final updated = await GuestCrmService.fetchGuestDetail(widget.guest.id);
+                        widget.onGuestUpdated?.call(updated);
+                        await _load();
+                      } catch (e) {
+                        messenger.showSnackBar(SnackBar(content: Text('Failed to update status: $e')));
+                      }
+                    },
+                    style: OutlinedButton.styleFrom(foregroundColor: isRes ? const Color(0xFFD97706) : const Color(0xFF16A34A)),
+                    child: Text(isRes ? 'Mark as Due' : 'Mark as Resolved', style: const TextStyle(fontSize: 11)),
+                  ),
+                ],
+              ),
+            );
+          }),
+          const Divider(height: 20),
+        ],
         Row(
           children: [
             Expanded(child: Text('Guest Incident, Damage & Housekeeping Logs (${entries.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: widget.textPrimary))),
