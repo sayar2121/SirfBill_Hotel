@@ -82,12 +82,15 @@ class _GuestDamageLogsTabState extends State<GuestDamageLogsTab> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const AppTableSkeleton(rows: 4, columns: 4);
+    final reports = widget.guest.damageReports;
     final entries = <({PmsReservationFullDetails res, String type, String note, double amount, String room, String date})>[];
     for (final d in _details) {
       for (final n in d.housekeepingNotes) {
+        final t = (n['type'] ?? 'Note').toString();
+        if (reports.isNotEmpty && t.toLowerCase() == 'damage') continue;
         entries.add((
           res: d,
-          type: (n['type'] ?? 'Note').toString(),
+          type: t,
           note: (n['note'] ?? '').toString(),
           amount: double.tryParse((n['amount'] ?? 0).toString()) ?? 0,
           room: (n['room_number'] ?? d.summary.roomNumber ?? '').toString(),
@@ -106,106 +109,119 @@ class _GuestDamageLogsTabState extends State<GuestDamageLogsTab> {
       }
     }
 
-    if (entries.isEmpty && widget.guest.damageReports.isEmpty) {
+    if (entries.isEmpty && reports.isEmpty) {
       return Text('No damage, missing item, or housekeeping logs recorded across this guest\'s stays.', style: TextStyle(color: widget.textSecondary));
     }
 
-    final damageEntries = entries.where((e) => e.type.toLowerCase() == 'damage' || e.type.toLowerCase() == 'missing').toList();
-    final totalDmgAmt = damageEntries.fold<double>(0, (s, e) => s + e.amount);
-    final dmgSummary = damageEntries.map((e) => e.note).where((s) => s.isNotEmpty).join('; ');
-    final reports = widget.guest.damageReports;
+    final dueReports = reports.where((r) => !r.isPaymentResolved).toList();
+    final totalDmgAmt = dueReports.fold<double>(0, (s, r) => s + r.estimatedCost);
+    final dmgSummary = dueReports.map((r) => r.description).where((s) => s.isNotEmpty).join('; ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (reports.isNotEmpty) ...[
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(child: Text('Damage & Extra Fines (${reports.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: widget.textPrimary))),
-              if (widget.guest.pendingDamageDues > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0xFFDC2626).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                  child: Text('Pending Dues: ₹${widget.guest.pendingDamageDues.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
-                ),
+              Text('Damage & Extra Fines (${reports.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: widget.textPrimary)),
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (widget.guest.pendingDamageDues > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: const Color(0xFFDC2626).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                      child: Text('Pending Dues: ₹${widget.guest.pendingDamageDues.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+                    ),
+                  if (widget.guest.reservations.isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final propId = ProviderScope.containerOf(context, listen: false).read(hotelPropertyContextProvider).propertyId;
+                        final targetResId = (dueReports.isNotEmpty ? dueReports.first.reservationId : reports.first.reservationId) ?? widget.guest.reservations.first.id;
+                        final targetRes = widget.guest.reservations.where((x) => x.id == targetResId).firstOrNull ?? widget.guest.reservations.first;
+                        final sent = await showDamageNoticeEmailDialog(
+                          context,
+                          propertyId: propId,
+                          reservationId: targetRes.id,
+                          guestName: widget.guest.fullName,
+                          guestEmail: widget.guest.email,
+                          bookingCode: targetRes.bookingCode,
+                          roomNumber: reports.first.roomNumber,
+                          stayDates: '${targetRes.checkInDate} to ${targetRes.checkOutDate}',
+                          defaultDesc: dmgSummary.isNotEmpty ? dmgSummary : null,
+                          defaultAmount: totalDmgAmt > 0 ? totalDmgAmt : null,
+                        );
+                        if (sent && mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(content: Text('Warning email sent to ${widget.guest.email.isNotEmpty ? widget.guest.email : widget.guest.fullName}.')),
+                          );
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                      icon: const Icon(Icons.email_outlined, size: 15),
+                      label: const Text('Send Warning Email', style: TextStyle(fontSize: 12)),
+                    ),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 8),
           ...reports.map((r) {
             final isRes = r.isPaymentResolved;
             final c = isRes ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: c.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: c.withValues(alpha: 0.25))),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Room ${r.roomNumber}${r.bookingCode.isNotEmpty ? ' • ${r.bookingCode}' : ''} • ${r.description}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: widget.textPrimary)),
-                        const SizedBox(height: 2),
-                        Text('Fine: ₹${r.estimatedCost.toStringAsFixed(0)} • Severity: ${r.severity} • Status: ${isRes ? 'Resolved' : 'Due'}', style: TextStyle(fontSize: 11, color: widget.textSecondary)),
-                      ],
+            return InkWell(
+              onTap: (r.reservationId ?? '').isNotEmpty
+                  ? () => showReservationDetailPanel(context: context, reservationId: r.reservationId!, onMutated: _load)
+                  : null,
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: c.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: c.withValues(alpha: 0.25))),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Room ${r.roomNumber}${r.bookingCode.isNotEmpty ? ' • ${r.bookingCode}' : ''} • ${r.description}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: widget.textPrimary)),
+                          const SizedBox(height: 2),
+                          Text('Fine: ₹${r.estimatedCost.toStringAsFixed(0)} • Severity: ${r.severity} • Status: ${isRes ? 'Resolved' : 'Due'}', style: TextStyle(fontSize: 11, color: widget.textSecondary)),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      try {
-                        await HousekeepingService.updateDamageStatus(r.id, isRes ? 'Due' : 'Resolved');
-                        final updated = await GuestCrmService.fetchGuestDetail(widget.guest.id);
-                        widget.onGuestUpdated?.call(updated);
-                        await _load();
-                      } catch (e) {
-                        messenger.showSnackBar(SnackBar(content: Text('Failed to update status: $e')));
-                      }
-                    },
-                    style: OutlinedButton.styleFrom(foregroundColor: isRes ? const Color(0xFFD97706) : const Color(0xFF16A34A)),
-                    child: Text(isRes ? 'Mark as Due' : 'Mark as Resolved', style: const TextStyle(fontSize: 11)),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        try {
+                          await HousekeepingService.updateDamageStatus(r.id, isRes ? 'Due' : 'Resolved');
+                          final updated = await GuestCrmService.fetchGuestDetail(widget.guest.id);
+                          widget.onGuestUpdated?.call(updated);
+                          await _load();
+                        } catch (e) {
+                          messenger.showSnackBar(SnackBar(content: Text('Failed to update status: $e')));
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(foregroundColor: isRes ? const Color(0xFFD97706) : const Color(0xFF16A34A)),
+                      child: Text(isRes ? 'Mark as Due' : 'Mark as Resolved', style: const TextStyle(fontSize: 11)),
+                    ),
+                  ],
+                ),
               ),
             );
           }),
-          const Divider(height: 20),
+          if (entries.isNotEmpty) const Divider(height: 20),
         ],
-        Row(
-          children: [
-            Expanded(child: Text('Guest Incident, Damage & Housekeeping Logs (${entries.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: widget.textPrimary))),
-            if (entries.isNotEmpty)
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final propId = ProviderScope.containerOf(context, listen: false).read(hotelPropertyContextProvider).propertyId;
-                  final targetRes = (damageEntries.isNotEmpty ? damageEntries.first.res : entries.first.res).summary;
-                  final sent = await showDamageNoticeEmailDialog(
-                    context,
-                    propertyId: propId,
-                    reservationId: targetRes.id,
-                    guestName: widget.guest.fullName,
-                    guestEmail: widget.guest.email,
-                    bookingCode: targetRes.bookingCode,
-                    roomNumber: targetRes.roomNumber ?? '',
-                    stayDates: '${targetRes.checkInDate} to ${targetRes.checkOutDate}',
-                    defaultDesc: dmgSummary.isNotEmpty ? dmgSummary : null,
-                    defaultAmount: totalDmgAmt > 0 ? totalDmgAmt : null,
-                  );
-                  if (sent && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Warning email sent to ${widget.guest.email.isNotEmpty ? widget.guest.email : widget.guest.fullName}.')),
-                    );
-                    _load();
-                  }
-                },
-                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
-                icon: const Icon(Icons.email_outlined, size: 15),
-                label: const Text('Send Warning Email', style: TextStyle(fontSize: 12)),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
+        if (entries.isNotEmpty) ...[
+          Text('Other Housekeeping & Lost-Found Logs (${entries.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: widget.textPrimary)),
+          const SizedBox(height: 10),
+        ],
         ...entries.map((e) {
           final c = _typeColor(e.type);
           return InkWell(
